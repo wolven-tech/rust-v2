@@ -14,7 +14,7 @@
 //!
 //! ## Commands
 //!
-//! - `cargo xtask ci` — everything CI's `check` and `wasm32 boundary` jobs run.
+//! - `cargo xtask ci` — all phases of CI's `check` job.
 //! - `cargo xtask styles` — compile each app's Tailwind stylesheet.
 //! - `cargo xtask kit-colours` — the rv2-kit stylesheet colour scan alone.
 //! - `cargo xtask kit-prefixes` — the rv2-kit class-block ownership scan alone.
@@ -43,7 +43,7 @@ use std::process::{Command, Stdio};
 fn main() -> std::process::ExitCode {
     let task = std::env::args().nth(1);
     let result = match task.as_deref() {
-        Some("ci") => ci(),
+        Some("ci") => ci(std::env::args().nth(2).as_deref()),
         Some("styles") => styles::build().map(|sizes| {
             for (app, bytes) in sizes {
                 println!("{app}: {bytes} bytes");
@@ -90,9 +90,7 @@ fn main() -> std::process::ExitCode {
 
 type Fallible = Result<(), Box<dyn std::error::Error>>;
 
-/// Announce a step so a failure inside `cargo xtask ci` names itself. Running
-/// the whole gate as one CI step trades GitHub's per-step UI for the guarantee
-/// that local and CI are the same code; these headers buy the readability back.
+/// Identify the failing check even when the whole gate runs locally.
 fn step(name: &str) {
     println!("\n\x1b[1;36m── {name} ─────────────────────────────────────\x1b[0m");
 }
@@ -109,9 +107,25 @@ fn run(program: &str, args: &[&str]) -> Fallible {
     Ok(())
 }
 
-/// Everything CI's `check` and `wasm32 boundary` jobs run, in the same order:
-/// cheapest first, so a formatting slip does not cost a full compile to find.
-fn ci() -> Fallible {
+fn ci(phase: Option<&str>) -> Fallible {
+    match phase {
+        Some("lint") => ci_lint(),
+        Some("build") => ci_build(),
+        Some("test") => ci_test(),
+        Some("verify") => ci_verify(),
+        Some(_) => Err("usage: cargo xtask ci [lint|build|test|verify]".into()),
+        None => {
+            ci_lint()?;
+            ci_build()?;
+            ci_test()?;
+            ci_verify()?;
+            println!("\n\x1b[1;32mall checks passed\x1b[0m");
+            Ok(())
+        }
+    }
+}
+
+fn ci_lint() -> Fallible {
     step("rustfmt");
     run("cargo", &["fmt", "--all", "--", "--check"])?;
 
@@ -128,14 +142,20 @@ fn ci() -> Fallible {
             "-D",
             "warnings",
         ],
-    )?;
+    )
+}
 
+fn ci_build() -> Fallible {
     step("build");
-    run("cargo", &["build", "--locked", "--workspace"])?;
+    run("cargo", &["build", "--locked", "--workspace"])
+}
 
+fn ci_test() -> Fallible {
     step("test");
-    run("cargo", &["test", "--locked", "--workspace"])?;
+    run("cargo", &["test", "--locked", "--workspace"])
+}
 
+fn ci_verify() -> Fallible {
     step("stylesheets are current");
     styles_are_current()?;
 
@@ -159,10 +179,7 @@ fn ci() -> Fallible {
     rv2_isa::index::check(&styles::workspace_root()?)?;
 
     step("wasm32 boundary");
-    wasm_boundary()?;
-
-    println!("\n\x1b[1;32mall checks passed\x1b[0m");
-    Ok(())
+    wasm_boundary()
 }
 
 /// Every colour names its job, in every app and in the shared kit.

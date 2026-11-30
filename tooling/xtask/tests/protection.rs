@@ -37,8 +37,8 @@ fn every_required_check_is_a_job_the_workflow_reports() {
 
 #[test]
 fn a_renamed_job_leaves_its_required_check_unreported() {
-    let workflow = repo_file(WORKFLOW).replace("name: supply chain", "name: deny");
-    assert_eq!(unknown_contexts(&policy(), &workflow), ["supply chain"]);
+    let workflow = repo_file(WORKFLOW).replace("name: check", "name: gate");
+    assert_eq!(unknown_contexts(&policy(), &workflow), ["check"]);
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn job_names_come_from_jobs_only_not_from_steps_or_the_workflow() {
 
 #[test]
 fn settings_matching_the_policy_have_no_drift() {
-    let live = live(&["live Core", "check", "supply chain"], true);
+    let live = live(&["check"], true);
     assert!(drift(&policy(), Some(&live)).is_empty());
 }
 
@@ -63,7 +63,7 @@ fn an_unprotected_branch_is_drift() {
 
 #[test]
 fn a_missing_check_and_an_admin_bypass_are_each_reported() {
-    let problems = drift(&policy(), Some(&live(&["check"], false)));
+    let problems = drift(&policy(), Some(&live(&[], false)));
     assert_eq!(problems.len(), 2, "{problems:?}");
     assert!(problems[0].starts_with("required checks"));
     assert!(problems[1].starts_with("enforce_admins"));

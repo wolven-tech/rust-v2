@@ -1,0 +1,68 @@
+name: supply chain
+
+# Runs when the dependency graph or its policy changes, and monthly, because a
+# new RustSec advisory arrives without any change here.
+
+on:
+  pull_request:
+    paths:
+      - Cargo.lock
+      - "**/Cargo.toml"
+      - deny.toml
+      - rust-toolchain.toml
+      - .github/workflows/deps.yml
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  supply-chain:
+    name: supply chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # NOT EmbarkStudios/cargo-deny-action: it runs in its own container, which
+      # cannot install the toolchain pinned in rust-toolchain.toml ("override
+      # toolchain '1.97.1-x86_64-unknown-linux-musl' is not installed"). It then
+      # resolves the graph with a different cargo and reports bans that do not
+      # reproduce locally — native-tls was flagged there while `cargo deny check`
+      # was clean on a developer machine. A check that disagrees with local is
+      # noise, so this runs cargo-deny under the repo's own toolchain.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # rust-v1 learned this the hard way: `cargo audit` there only ran against
+      # one crate, so six advisories in `apps/api` — including a quinn-proto
+      # remote memory exhaustion and a reachable panic in rustls-webpki CRL
+      # parsing — sat unnoticed.
+      #
+      # This workspace has ONE root Cargo.lock covering every member, so a single
+      # run at the root genuinely covers all of them. This assertion is what
+      # keeps that true: add a nested lockfile (a member excluded from the
+      # workspace) and CI fails, rather than quietly checking less than it claims.
+      - name: Assert one lockfile covers every member
+        run: |
+          set -euo pipefail
+          nested=$(find . -name Cargo.lock -not -path ./Cargo.lock -not -path './target/*')
+          if [ -n "$nested" ]; then
+            echo "::error::nested lockfile(s) found; a root-level check would not cover them:"
+            echo "$nested"
+            exit 1
+          fi
+          echo "members covered by ./Cargo.lock:"
+          cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name' | sort
+
+      # `cargo deny check advisories` reads the same RustSec database as
+      # `cargo audit` and additionally enforces bans, licences and sources.
+      - run: cargo install cargo-deny --locked
+      - run: cargo deny check advisories bans licenses sources

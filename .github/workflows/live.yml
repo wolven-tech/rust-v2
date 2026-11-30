@@ -1,0 +1,64 @@
+name: live Core
+
+# The tests that need a running AllSource Core. They compile the API and Core,
+# the most expensive run here, so they run only when code that talks to Core
+# changes. `cargo xtask live` runs the same suite locally.
+
+on:
+  pull_request:
+    paths:
+      - apps/api/**
+      - crates/rv2-allsource/**
+      - crates/better-auth-allsource/**
+      - crates/rv2-events/**
+      - crates/rv2-domain/**
+      - tooling/xtask/**
+      - Cargo.lock
+      - .github/workflows/live.yml
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-core:
+    name: live Core
+    runs-on: ubuntu-latest
+    # A hang guard, not a budget: compiling allsource-core on a cache miss
+    # alone ran past 5m on 2026-11-23 (run 45092120595).
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Keyed on the version alone, so a workspace or RUSTFLAGS change that
+      # invalidates rust-cache does not recompile Core.
+      - id: core-bin
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/allsource-core
+          key: allsource-core-0.23.0-${{ runner.os }}
+      # `allsource-core` is a plain crates.io binary, so CI needs no service
+      # container and no registry credentials.
+      - if: steps.core-bin.outputs.cache-hit != 'true'
+        run: cargo install allsource-core --version 0.23.0 --locked
+      - name: Start Core
+        run: |
+          ALLSOURCE_HOST=127.0.0.1 ALLSOURCE_PORT=3900 \
+          ALLSOURCE_DATA_DIR="$RUNNER_TEMP/allsource" ALLSOURCE_DEV_MODE=true \
+            allsource-core &
+          for _ in $(seq 1 30); do
+            curl -sf http://localhost:3900/health && break
+            sleep 1
+          done
+          curl -sf http://localhost:3900/health
+
+      # It verifies Core is reachable, sets the environment variables, and runs
+      # the contract suite BEFORE the slice, so a broken assumption names the
+      # behaviour rather than surfacing as a confusing 404 downstream.
+      - run: cargo xtask live
