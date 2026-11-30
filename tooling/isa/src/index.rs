@@ -298,7 +298,7 @@ fn read_items(
         else {
             continue;
         };
-        if let Some((_, trait_path, _)) = &block.trait_ {
+        if let Some((trait_path, _)) = &block.trait_ {
             if trait_path
                 .segments
                 .last()
