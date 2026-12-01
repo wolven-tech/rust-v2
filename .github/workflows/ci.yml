@@ -98,7 +98,7 @@ jobs:
       # Keyed on the version alone, so a workspace or RUSTFLAGS change that
       # invalidates rust-cache does not recompile Core.
       - id: core-bin
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/allsource-core
           key: allsource-core-0.23.0-${{ runner.os }}
