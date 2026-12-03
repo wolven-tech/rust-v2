@@ -4804,6 +4804,8 @@ version = "0.1.0"
 dependencies = [
  "dioxus",
  "dioxus-ssr",
+ "serde_json",
+ "url",
 ]
 
 [[package]]

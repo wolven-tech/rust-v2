@@ -123,7 +123,7 @@ default.
 |---|---|---|---|
 | Do something | `Button` | `button` | 6 hand-styled buttons |
 | Go somewhere, as a CTA | `LinkButton` | `a` | 3 button-styled anchors |
-| Go somewhere, inline | `TextLink`¹, `ArrowLink` | `a` | underlined raw anchors in `hiring` |
+| Go somewhere, inline | `TextLink`¹, `ArrowLink`, `AffiliateLink` | `a` | underlined raw anchors in `hiring`; Ready Play Days affiliate offers |
 | Enter a value | `TextField`, `TextArea`, `Select`, `Input`¹ | `label` + control | 4 raw inputs |
 | Pick from many | `CommandSelect` | button + combobox | — (named external consumer: A Place Ahead) |
 | Toggle a facet | `Checkbox`, `FieldSet` | native controls | — |
@@ -139,6 +139,7 @@ default.
 | Report state | `EmptyState`, `Skeleton`, `ErrorBanner` | — | — |
 | Navigate | `ProductHeader`, `NavigationRail`, `ProcessRail`, `Tabs`, `Footer` | `header`/`nav` | — |
 | Market | `Hero`, `FeatureCard`, `StepList`, `FactList`, `PricingCard` | composites (UI6) | — |
+| Compose a bet page | `ArticleTemplate`, `ComparisonTemplate`, `DirectoryTemplate`, `ToolTemplate` | composites (UI6) | Ready Play Days guides, Solar Quote comparison, JobBreakdown directory, Sponsor Ledger tool |
 | Do or go, with weight | `PressButton`, `PressLink` | `button`, `a` on a ledge | Ready Play Days: `action-button` overrides on `Button` (UI5) |
 | Keep for later | `SaveToggle` | `button[aria-pressed]` | Ready Play Days: `save-button` + `save-gem` |
 | Narrow a list | `ChipGroup`, `Chip` | `div[role=group]` + `button[aria-pressed]` | Ready Play Days: `.filters button` |

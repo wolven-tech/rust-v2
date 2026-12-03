@@ -47,6 +47,27 @@ fn an_internal_text_link_opens_in_place() {
     assert!(!html.contains("target="), "{html}");
 }
 
+#[test]
+fn sponsored_text_links_keep_the_external_navigation_protection() {
+    let html = render(|| {
+        rsx! {
+            TextLink { href: "https://example.com/offer", external: true, sponsored: true, "Offer" }
+        }
+    });
+    assert!(
+        html.contains(r#"rel="noopener noreferrer sponsored""#),
+        "{html}"
+    );
+    assert!(html.contains(r#"target="_blank""#), "{html}");
+    let html = render(|| {
+        rsx! {
+            TextLink { href: "/offer", sponsored: true, "Offer" }
+        }
+    });
+    assert!(html.contains(r#"rel="sponsored""#), "{html}");
+    assert!(!html.contains("target="), "{html}");
+}
+
 /// The export link this replaced was `pointer-events: none`, which stops a
 /// mouse and nothing else — it stayed in the tab order and Enter followed it.
 #[test]

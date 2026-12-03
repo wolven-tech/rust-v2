@@ -13,6 +13,8 @@ publish = false
 # `devtools` or `logger`. A component library must stay renderer-agnostic: the
 # apps pick `web` / `fullstack`, this crate must not pick for them.
 dioxus = { workspace = true, default-features = false, features = ["lib", "mounted"] }
+serde_json.workspace = true
+url = "2.5"
 
 [dev-dependencies]
 dioxus-ssr.workspace = true

@@ -18,7 +18,8 @@
       "intent": "Go somewhere, inline",
       "instructions": [
         "TextLink",
-        "ArrowLink"
+        "ArrowLink",
+        "AffiliateLink"
       ],
       "emits": "`a`"
     },
@@ -148,6 +149,16 @@
         "StepList",
         "FactList",
         "PricingCard"
+      ],
+      "emits": "composites (UI6)"
+    },
+    {
+      "intent": "Compose a bet page",
+      "instructions": [
+        "ArticleTemplate",
+        "ComparisonTemplate",
+        "DirectoryTemplate",
+        "ToolTemplate"
       ],
       "emits": "composites (UI6)"
     },
@@ -429,7 +440,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 89,
+        "line": 103,
         "code": "Button { size: Size::Small, onclick: move |_| elapsed += 15, \"+15s\" }"
       },
       "guarantees": [],
@@ -529,6 +540,11 @@
       },
       "guarantees": [
         {
+          "test": "comparison_directory_and_tool_render_their_data_and_action",
+          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "docs": ""
+        },
+        {
           "test": "a_disabled_link_button_has_no_href_to_follow",
           "file": "crates/rv2-ui/tests/instructions.rs",
           "docs": "The export link this replaced was `pointer-events: none`, which stops a\nmouse and nothing else — it stayed in the tab order and Enter followed it."
@@ -570,6 +586,13 @@
           "docs": "The link is the subject of its line, not a route off it."
         },
         {
+          "name": "sponsored",
+          "ty": "bool",
+          "required": false,
+          "default": "false",
+          "docs": "Marks a paid or affiliate link for search engines."
+        },
+        {
           "name": "class",
           "ty": "String",
           "required": false,
@@ -597,6 +620,11 @@
         },
         {
           "test": "an_internal_text_link_opens_in_place",
+          "file": "crates/rv2-ui/tests/instructions.rs",
+          "docs": ""
+        },
+        {
+          "test": "sponsored_text_links_keep_the_external_navigation_protection",
           "file": "crates/rv2-ui/tests/instructions.rs",
           "docs": ""
         }
@@ -634,10 +662,44 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 239,
+        "line": 240,
         "code": "ArrowLink { href: \"/#how-it-works\", \"See how it works\" }"
       },
       "guarantees": []
+    },
+    {
+      "name": "AffiliateLink",
+      "module": "affiliate",
+      "in_isa": true,
+      "intent": "Go somewhere, inline",
+      "emits": "`a`",
+      "docs": "Displays an eligible offer with its commission disclosure.",
+      "props": [
+        {
+          "name": "offer",
+          "ty": "AffiliateOffer",
+          "required": true,
+          "default": null,
+          "docs": ""
+        }
+      ],
+      "example": {
+        "file": "apps/web/src/kit_catalogue.rs",
+        "line": 47,
+        "code": "AffiliateLink { offer: AffiliateOffer {\n    label: \"Example offer\".into(),\n    url: \"https://example.com/offer\".into(),\n    merchant_approved: true,\n    placement_approved: true,\n    product_verified: true,\n} }"
+      },
+      "guarantees": [
+        {
+          "test": "approved_offer_renders_sponsored_link_and_disclosure",
+          "file": "crates/rv2-ui/tests/affiliate.rs",
+          "docs": ""
+        },
+        {
+          "test": "unapproved_or_unsafe_offers_are_not_rendered",
+          "file": "crates/rv2-ui/tests/affiliate.rs",
+          "docs": ""
+        }
+      ]
     },
     {
       "name": "TextField",
@@ -1036,7 +1098,7 @@
       ],
       "example": {
         "file": "crates/rv2-ui/tests/instructions.rs",
-        "line": 86,
+        "line": 107,
         "code": "Input { id: \"q\", value: \"\", oninput: |_| {} }"
       },
       "guarantees": [
@@ -1355,7 +1417,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 20,
+        "line": 21,
         "code": "Section { id: \"figures\",\n    Container {\n        Eyebrow { \"Default theme\" }\n        Heading { \"Figures that arrive\" }\n        Text { class: \"mt-2\", tone: Tone::Muted,\n            \"Counts and bars settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves.\"\n        }\n        Figures {}\n    }\n}"
       },
       "guarantees": []
@@ -1392,7 +1454,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 21,
+        "line": 22,
         "code": "Container {\n    Eyebrow { \"Default theme\" }\n    Heading { \"Figures that arrive\" }\n    Text { class: \"mt-2\", tone: Tone::Muted,\n        \"Counts and bars settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves.\"\n    }\n    Figures {}\n}"
       },
       "guarantees": []
@@ -1429,7 +1491,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 48,
+        "line": 62,
         "code": "Grid { columns: 2, class: \"mt-6 items-start gap-8\",\n    div { class: \"space-y-4\",\n        p { class: \"text-5xl font-semibold text-ink\", Tally { value: 174 } }\n        Text { tone: Tone::Muted, \"roles counted this week\" }\n        Bar { label: \"Remote\", count: 92, of: 120, arrive: Arrive::Grow }\n        Bar { label: \"Hybrid\", count: 120, of: 120, arrive: Arrive::Grow, emphasis: true }\n        Bar { label: \"On site\", count: 31, of: 120, arrive: Arrive::Grow }\n    }\n    div { class: \"space-y-6\",\n        SplitBar {\n            label: \"Session cost\",\n            arrive: Arrive::Grow,\n            parts: vec![\n                Part::new(\"Energy\", 4.2, \"£4.20\", \"var(--color-takeable)\"),\n                Part::new(\"Fees\", 1.1, \"£1.10\", \"var(--color-caution)\"),\n                Part::new(\"VAT\", 0.27, \"£0.27\", \"var(--color-ink-muted)\"),\n            ],\n        }\n        div { class: \"flex items-end gap-4\",\n            div { class: \"w-40\", Sparkline { values: vec![61.0, 60.0, 62.0, 59.0, 58.0, 57.0], label: \"Resting heart rate, falling over 6 weeks\" } }\n            p { class: \"text-sm text-ink\", \"57 bpm\" }\n        }\n    }\n}"
       },
       "guarantees": [],
@@ -1468,7 +1530,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 245,
+        "line": 246,
         "code": "Divider {}"
       },
       "guarantees": []
@@ -1538,7 +1600,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 349,
+        "line": 350,
         "code": "Faq {\n    items: vec![\n        QandA::new(\n            \"Is everything event-sourced?\",\n            \"No. Rate-limit counters, session caches, blob bytes and search \\\n             indexes are not. AllSource has no unique index and no \\\n             cross-entity transaction, so uniqueness is enforced elsewhere.\",\n        ),\n        QandA::new(\n            \"What happens when a read model changes shape?\",\n            \"Rename the worker's durable consumer id and it replays from \\\n             zero. Run old and new in parallel, cut reads over, delete the old state.\",\n        ),\n        QandA::new(\n            \"Can an old event stop deserializing?\",\n            \"Not if evolution stays additive. Every post-v1 field carries a \\\n             serde default, and a golden-JSON corpus test proves it.\",\n        ),\n    ],\n}"
       },
       "guarantees": []
@@ -1582,7 +1644,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 23,
+        "line": 24,
         "code": "Heading { \"Figures that arrive\" }"
       },
       "guarantees": [],
@@ -1642,7 +1704,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 24,
+        "line": 25,
         "code": "Text { class: \"mt-2\", tone: Tone::Muted,\n    \"Counts and bars settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves.\"\n}"
       },
       "guarantees": [],
@@ -1688,7 +1750,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 22,
+        "line": 23,
         "code": "Eyebrow { \"Default theme\" }"
       },
       "guarantees": []
@@ -1832,7 +1894,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 190,
+        "line": 191,
         "code": "PageEntrance { {children} }"
       },
       "guarantees": []
@@ -2015,7 +2077,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 52,
+        "line": 66,
         "code": "Bar { label: \"Remote\", count: 92, of: 120, arrive: Arrive::Grow }"
       },
       "guarantees": [
@@ -2252,7 +2314,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 832,
+        "line": 834,
         "code": "NavigationRail {\n    label: \"About sections\",\n    items: vec![\n        NavLink::new(\"01 Foundation\", \"#foundation\"),\n        NavLink::new(\"02 Browser boundary\", \"#boundary\"),\n        NavLink::new(\"03 Release gate\", \"#release\"),\n    ],\n}"
       },
       "guarantees": []
@@ -2393,7 +2455,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 191,
+        "line": 192,
         "code": "Footer {\n    columns: vec![\n        FooterColumn::new(\n            \"Product\",\n            vec![\n                NavLink::new(\"How it works\", \"/#how-it-works\"),\n                NavLink::new(\"Pricing\", \"/#pricing\"),\n                NavLink::new(\"FAQ\", \"/#faq\"),\n            ],\n        ),\n        FooterColumn::new(\n            \"Legal\",\n            vec![\n                NavLink::new(\"Privacy\", \"/privacy\"),\n                NavLink::new(\"Terms\", \"/terms\"),\n            ],\n        ),\n        FooterColumn::new(\n            \"Elsewhere\",\n            vec![NavLink::new(\"AllSource\", \"https://github.com/all-source-os/all-source\").external()],\n        ),\n    ],\n    note: rsx! {\n        p { \"Built on AllSource. One datastore, one language, no TypeScript in the data path.\" }\n    },\n}"
       },
       "guarantees": []
@@ -2444,7 +2506,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 232,
+        "line": 233,
         "code": "Hero {\n    eyebrow: \"Event-sourced by default\",\n    headline: \"See every fact before it reaches your read model\",\n    subheadline: \"One datastore, one language. Every write is an event; every \\\n                  read is a fold you can replay.\",\n    actions: rsx! {\n        LinkButton { href: \"/#pricing\", size: Size::Large, \"Get started\" }\n        ArrowLink { href: \"/#how-it-works\", \"See how it works\" }\n    },\n}"
       },
       "guarantees": []
@@ -2488,7 +2550,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 268,
+        "line": 269,
         "code": "FeatureCard {\n    step: 1,\n    title: \"Complete history\",\n    body: \"Nothing is overwritten. Every state the system has ever been in is still queryable.\",\n    action: rsx! {\n        ArrowLink { href: \"/#faq\", \"Read more\" }\n    },\n}"
       },
       "guarantees": []
@@ -2511,7 +2573,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 252,
+        "line": 253,
         "code": "StepList {\n    steps: vec![\n        Step::new(\"Append\", \"A command validates, then appends one immutable event to AllSource.\"),\n        Step::new(\"Fold\", \"A projection worker folds the stream into a read model, checkpointed as it goes.\"),\n        Step::new(\"Read\", \"The API serves the folded state. Rebuild it any time by replaying from zero.\"),\n    ],\n}"
       },
       "guarantees": []
@@ -2541,7 +2603,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 109,
+        "line": 123,
         "code": "FactList {\n    facts: vec![\n        Fact::new(\"3 slots × £30\", \"£90\"),\n        Fact::total(\"Computed\", \"£90\"),\n        Fact::chosen(\"Your quote\", \"£85\"),\n    ],\n}"
       },
       "guarantees": [
@@ -2605,10 +2667,222 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 320,
+        "line": 321,
         "code": "PricingCard {\n    title: \"Community\",\n    price: \"£0\",\n    cadence: \"forever\",\n    features: vec![\n        \"Full event store\".to_string(),\n        \"Projections and replay\".to_string(),\n        \"Vector and keyword search\".to_string(),\n        \"Apache 2.0\".to_string(),\n    ],\n    action: rsx! {\n        LinkButton {\n            href: \"https://github.com/all-source-os/all-source\",\n            external: true,\n            size: Size::Large,\n            class: \"w-full\",\n            \"Read the source\",\n        }\n    },\n    note: \"Replication and multi-tenancy are BSL 1.1, converting to Apache 2.0 in 2029.\",\n}"
       },
       "guarantees": []
+    },
+    {
+      "name": "ArticleTemplate",
+      "module": "bet_templates",
+      "in_isa": true,
+      "intent": "Compose a bet page",
+      "emits": "composites (UI6)",
+      "docs": "A guide with optional product-owned advertising and partner placements.",
+      "props": [
+        {
+          "name": "title",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "summary",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "sections",
+          "ty": "Vec<ArticleSection>",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "ad",
+          "ty": "Option<Element>",
+          "required": false,
+          "default": "Default",
+          "docs": ""
+        },
+        {
+          "name": "affiliate",
+          "ty": "Option<Element>",
+          "required": false,
+          "default": "Default",
+          "docs": ""
+        }
+      ],
+      "example": {
+        "file": "apps/web/src/kit_templates.rs",
+        "line": 10,
+        "code": "ArticleTemplate {\n    title: \"Example guide\",\n    summary: \"Example content for an editorial bet.\",\n    sections: vec![ArticleSection { heading: \"Before choosing\".into(), paragraphs: vec![\"Compare the details that matter to your situation.\".into()] }],\n    affiliate: rsx! { AffiliateLink { offer: AffiliateOffer {\n        label: \"Example offer\".into(), url: \"https://example.com/offer\".into(),\n        merchant_approved: true, placement_approved: true, product_verified: true,\n    } } },\n}"
+      },
+      "guarantees": [
+        {
+          "test": "article_includes_product_owned_placements_and_escaped_content",
+          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "docs": ""
+        }
+      ]
+    },
+    {
+      "name": "ComparisonTemplate",
+      "module": "bet_templates",
+      "in_isa": true,
+      "intent": "Compose a bet page",
+      "emits": "composites (UI6)",
+      "docs": "A sourced comparison with a responsive row per criterion.",
+      "props": [
+        {
+          "name": "title",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "summary",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "columns",
+          "ty": "Vec<String>",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "rows",
+          "ty": "Vec<CompareRow>",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "affiliate",
+          "ty": "Option<Element>",
+          "required": false,
+          "default": "Default",
+          "docs": ""
+        }
+      ],
+      "example": {
+        "file": "apps/web/src/kit_templates.rs",
+        "line": 19,
+        "code": "ComparisonTemplate {\n    title: \"Example comparison\",\n    summary: \"Example data only.\",\n    columns: vec![\"Criterion\".into(), \"Option A\".into(), \"Option B\".into()],\n    rows: vec![CompareRow::new(\"Price\", vec![\"£10\".into(), \"£20\".into()])],\n}"
+      },
+      "guarantees": [
+        {
+          "test": "comparison_directory_and_tool_render_their_data_and_action",
+          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "docs": ""
+        }
+      ]
+    },
+    {
+      "name": "DirectoryTemplate",
+      "module": "bet_templates",
+      "in_isa": true,
+      "intent": "Compose a bet page",
+      "emits": "composites (UI6)",
+      "docs": "A directory or marketplace discovery page; the product owns its entries.",
+      "props": [
+        {
+          "name": "title",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "summary",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "entries",
+          "ty": "Vec<DirectoryEntry>",
+          "required": true,
+          "default": null,
+          "docs": ""
+        }
+      ],
+      "example": {
+        "file": "apps/web/src/kit_templates.rs",
+        "line": 25,
+        "code": "DirectoryTemplate {\n    title: \"Example directory\",\n    summary: \"Example entries only.\",\n    entries: vec![DirectoryEntry { title: \"Example listing\".into(), description: \"A sample entry.\".into(), href: \"/kit\".into() }],\n}"
+      },
+      "guarantees": [
+        {
+          "test": "comparison_directory_and_tool_render_their_data_and_action",
+          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "docs": ""
+        },
+        {
+          "test": "directory_does_not_turn_untrusted_script_urls_into_links",
+          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "docs": ""
+        }
+      ]
+    },
+    {
+      "name": "ToolTemplate",
+      "module": "bet_templates",
+      "in_isa": true,
+      "intent": "Compose a bet page",
+      "emits": "composites (UI6)",
+      "docs": "A tool or paid product landing page; the product supplies its action.",
+      "props": [
+        {
+          "name": "title",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "summary",
+          "ty": "String",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "steps",
+          "ty": "Vec<Step>",
+          "required": true,
+          "default": null,
+          "docs": ""
+        },
+        {
+          "name": "action",
+          "ty": "Element",
+          "required": true,
+          "default": null,
+          "docs": ""
+        }
+      ],
+      "example": {
+        "file": "apps/web/src/kit_templates.rs",
+        "line": 30,
+        "code": "ToolTemplate {\n    title: \"Example tool\",\n    summary: \"Example workflow for a product bet.\",\n    steps: vec![Step::new(\"Add details\", \"Provide the inputs.\"), Step::new(\"Review\", \"Check the result.\")],\n    action: rsx! { LinkButton { href: \"/kit\", \"Open example\" } },\n}"
+      },
+      "guarantees": [
+        {
+          "test": "comparison_directory_and_tool_render_their_data_and_action",
+          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "docs": ""
+        }
+      ]
     },
     {
       "name": "PressButton",
@@ -2739,7 +3013,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 437,
+        "line": 438,
         "code": "PressLink { href: \"#cards\", icon: STAR_ICON.to_string(), \"Find an activity\" }"
       },
       "guarantees": [
@@ -2796,7 +3070,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 476,
+        "line": 477,
         "code": "SaveToggle {\n    saved: saved.read().contains(&title),\n    icon: HEART_ICON.to_string(),\n    ontoggle: move |next: bool| {\n        let mut list = saved.write();\n        if next { list.push(title) } else { list.retain(|t| *t != title) }\n    },\n    if saved.read().contains(&title) { \"Saved\" } else { \"Save\" }\n}"
       },
       "guarantees": [
@@ -2839,7 +3113,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 449,
+        "line": 450,
         "code": "ChipGroup { label: \"Filter activities\", class: \"mt-6\",\n    for name in FILTERS {\n        Chip {\n            active: filter() == name,\n            icon: (name == \"All\").then(|| STAR_ICON.to_string()),\n            onclick: move |_| filter.set(name),\n            \"{name}\"\n        }\n    }\n}"
       },
       "guarantees": [
@@ -2889,7 +3163,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 451,
+        "line": 452,
         "code": "Chip {\n    active: filter() == name,\n    icon: (name == \"All\").then(|| STAR_ICON.to_string()),\n    onclick: move |_| filter.set(name),\n    \"{name}\"\n}"
       },
       "guarantees": [
@@ -2960,7 +3234,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 469,
+        "line": 470,
         "code": "MediaCard {\n    key: \"{title}\",\n    href: \"#cards\",\n    image: SCENES[i].to_string(),\n    title,\n    label: format!(\"{kind} · Activity idea\"),\n    actions: rsx! {\n        SaveToggle {\n            saved: saved.read().contains(&title),\n            icon: HEART_ICON.to_string(),\n            ontoggle: move |next: bool| {\n                let mut list = saved.write();\n                if next { list.push(title) } else { list.retain(|t| *t != title) }\n            },\n            if saved.read().contains(&title) { \"Saved\" } else { \"Save\" }\n        }\n    },\n    Text { tone: Tone::Muted, \"{body}\" }\n}"
       },
       "guarantees": [
@@ -3038,7 +3312,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 414,
+        "line": 415,
         "code": "Masthead {\n    brand: \"The Play Desk\",\n    mark: STAR_ICON.to_string(),\n    subtitle: \"Tactile controls, in the palette they were drawn in\",\n    strap: (\"rv2-ui · tactile\".to_string(), \"Theme: playful\".to_string()),\n    items: vec![\n        NavLink::route(\"press\", \"Buttons\", \"#press\"),\n        NavLink::route(\"chips\", \"Chips\", \"#chips\"),\n        NavLink::route(\"cards\", \"Cards\", \"#cards\"),\n    ],\n    current: \"press\",\n}"
       },
       "guarantees": [
@@ -3067,7 +3341,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 430,
+        "line": 431,
         "code": "Sparkle {}"
       },
       "guarantees": []
@@ -3104,7 +3378,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 503,
+        "line": 504,
         "code": "StatStrip {\n    density: Density::Hero,\n    stats: vec![\n        Stat::new(\"Sessions\", \"14\"),\n        Stat::new(\"Spent\", \"£212\").note(\"this month\"),\n        Stat::new(\"Budget left\", \"+£38\").lean(Lean::Good),\n        Stat::new(\"Fees\", \"£41\").lean(Lean::Close),\n    ],\n}"
       },
       "guarantees": [
@@ -3184,7 +3458,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 526,
+        "line": 527,
         "code": "ResultPanel { label: \"True cost\", value: \"£18.40\", context: format!(\"per session, {}\", period()),\n    SplitBar {\n        label: \"Session cost\",\n        parts: vec![\n            Part::new(\"Energy\", 14.2, \"£14.20\", \"var(--color-ink)\"),\n            Part::new(\"Fees\", 4.2, \"£4.20\", \"var(--color-caution)\"),\n        ],\n    }\n}"
       },
       "guarantees": [
@@ -3285,7 +3559,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 523,
+        "line": 524,
         "code": "Meter { label: \"Monthly budget\", value: 212.0, max: 250.0, readout: \"£212 of £250\", warn_at: 0.8, critical_at: 0.95, ticks: 10 }"
       },
       "guarantees": [
@@ -3382,7 +3656,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 57,
+        "line": 71,
         "code": "SplitBar {\n    label: \"Session cost\",\n    arrive: Arrive::Grow,\n    parts: vec![\n        Part::new(\"Energy\", 4.2, \"£4.20\", \"var(--color-takeable)\"),\n        Part::new(\"Fees\", 1.1, \"£1.10\", \"var(--color-caution)\"),\n        Part::new(\"VAT\", 0.27, \"£0.27\", \"var(--color-ink-muted)\"),\n    ],\n}"
       },
       "guarantees": [
@@ -3442,7 +3716,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 552,
+        "line": 553,
         "code": "Callout { verdict: Verdict::Clear, title: \"Applies\", \"The offer clears the floor by £38.\" }"
       },
       "guarantees": [
@@ -3536,7 +3810,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 537,
+        "line": 538,
         "code": "Receipt {\n    title: \"Scope sent to client\",\n    status: \"SENT\",\n    verdict: Verdict::Clear,\n    facts: vec![\n        (\"Hours\".to_string(), \"12\".to_string()),\n        (\"Rate\".to_string(), \"£65\".to_string()),\n        (\"Total\".to_string(), \"£780\".to_string()),\n    ],\n    actions: rsx! {\n        Button { variant: Variant::Outline, size: Size::Small, \"Open receipt\" }\n    },\n    \"Logged with the client's reply attached.\"\n}"
       },
       "guarantees": [
@@ -3635,7 +3909,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 515,
+        "line": 516,
         "code": "UnitField { label: \"Price per kWh, pence\", value: price(), suffix: \"p/kWh\", oninput: move |e: FormEvent| price.set(e.value()) }"
       },
       "guarantees": [
@@ -3736,7 +4010,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 100,
+        "line": 114,
         "code": "SegmentedControl {\n    label: \"Tone\",\n    options: vec![(\"plain\".into(), \"Plain and direct\".into()), (\"warm\".into(), \"Warm and brief\".into()), (\"formal\".into(), \"Formal\".into())],\n    value: tone(),\n    onchange: move |next| tone.set(next),\n    flow: SegmentFlow::StackNarrow,\n}"
       },
       "guarantees": [
@@ -4346,7 +4620,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 50,
+        "line": 64,
         "code": "Tally { value: 174 }"
       },
       "guarantees": [
@@ -4392,7 +4666,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 67,
+        "line": 81,
         "code": "Sparkline { values: vec![61.0, 60.0, 62.0, 59.0, 58.0, 57.0], label: \"Resting heart rate, falling over 6 weeks\" }"
       },
       "guarantees": [
@@ -4461,7 +4735,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 142,
+        "line": 156,
         "code": "LedgerTable {\n    caption: \"Current account activity\",\n    columns: vec![LedgerColumn::text(\"Entry\"), LedgerColumn::figure(\"Amount\"), LedgerColumn::figure(\"Balance\")],\n    rows: vec![\n        LedgerRow::new(\"rent\", vec![LedgerCell::new(\"Rent\").note(\"1 Nov\").href(\"#ledgers\"), LedgerCell::new(\"-£900.00\").lean(Lean::Bad), \"£1,100.00\".into()]),\n        refund,\n        LedgerRow::new(\"q4\", vec![\"Quarter end\".into(), \"\".into(), \"£1,140.00\".into()]).milestone(),\n    ],\n    total: LedgerRow::new(\"net\", vec![\"Net this month\".into(), \"-£860.00\".into(), \"\".into()]),\n}"
       },
       "guarantees": [
@@ -4523,7 +4797,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 152,
+        "line": 166,
         "code": "Citation { source: \"the school's inspection report\", date_iso: \"2026-09-24\", date_text: \"24 Sep 2026\", dated: Dated::Checked, href: \"https://reports.ofsted.gov.uk/\" }"
       },
       "guarantees": [
@@ -4587,7 +4861,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 153,
+        "line": 167,
         "code": "AttentionQueue {\n    label: \"Needs review today\",\n    empty: \"Nothing waiting.\",\n    numbered: true,\n    items: vec![\n        QueueItem::go(\"sam\", \"Sam Okafor\", \"3 sessions missed since Monday\", \"Review\", \"#ledgers\"),\n        QueueItem::go(\"ria\", \"Ria Patel\", \"New personal best on deadlift\", \"Open\", \"#ledgers\"),\n        QueueItem::state(\"billing\", \"Billing export\", \"Card on file expires Friday\", \"Blocked\", Verdict::Stop),\n    ],\n}"
       },
       "guarantees": [
@@ -4696,7 +4970,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 125,
+        "line": 139,
         "code": "RowMenu { id: \"kit-row-refund\",\n    Button { variant: Variant::Ghost, size: Size::Small, onclick: move |_| voided.toggle(), if voided() { \"Restore entry\" } else { \"Void entry\" } }\n    Button { variant: Variant::Ghost, size: Size::Small, \"Edit note\" }\n}"
       },
       "guarantees": [
@@ -4746,7 +5020,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 96,
+        "line": 110,
         "code": "HelpTip { id: \"kit-scope-help\", label: \"Explain what counts as a scope change\", title: \"What counts as a scope change?\",\n    \"A new format, version, cutdown or output beyond the written scope.\"\n}"
       },
       "guarantees": [
@@ -4895,7 +5169,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 81,
+        "line": 95,
         "code": "SectionTimer {\n    section: 1,\n    sections: 5,\n    title: \"The demo\",\n    cue: \"Open the ledger before you say the number.\",\n    next: \"Questions\",\n    elapsed_secs: elapsed(),\n    planned_secs: 120,\n    Button { size: Size::Small, onclick: move |_| elapsed += 15, \"+15s\" }\n    Button { size: Size::Small, variant: Variant::Outline, onclick: move |_| elapsed.set(0), \"Restart\" }\n}"
       },
       "guarantees": [
@@ -4924,7 +5198,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 95,
+        "line": 109,
         "code": "BoundaryPill {}"
       },
       "guarantees": [
@@ -4967,7 +5241,7 @@
       ],
       "example": {
         "file": "apps/web/src/kit_catalogue.rs",
-        "line": 107,
+        "line": 121,
         "code": "GroundingNote { cited: 4, noun: \"checklist facts\" }"
       },
       "guarantees": [
@@ -5031,7 +5305,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 625,
+        "line": 627,
         "code": "Blob {\n    mood: mood(),\n    gaze: gaze(),\n    size: 160,\n    on_overpoke: move |()| fed_up.set(true),\n}"
       },
       "guarantees": []
@@ -5068,7 +5342,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 747,
+        "line": 749,
         "code": "Crumple { crumpled: crumpled(),\n    Card {\n        Text { \"Screw this one up and throw it away.\" }\n    }\n}"
       },
       "guarantees": []
@@ -5105,7 +5379,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 787,
+        "line": 789,
         "code": "Fur { tint: \"#a16207\".to_string(),\n    p {\n        class: \"inline-block rounded-md bg-ink px-3 py-1.5 \\\n                text-sm font-medium text-on-ink\",\n        \"Hover to ruffle the coat.\"\n    }\n}"
       },
       "guarantees": []
@@ -5149,7 +5423,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 808,
+        "line": 810,
         "code": "GradientBuilder {}"
       },
       "guarantees": []
@@ -5193,7 +5467,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 710,
+        "line": 712,
         "code": "Hologram {\n    foil: if lights_on() { Foil::Sunburst } else { Foil::Cosmos },\n    intensity: 0.45,\n    p {\n        class: \"text-xs font-semibold uppercase tracking-widest text-on-ink-faint\",\n        \"AllSource\"\n    }\n    p { class: \"mt-1 text-xl font-semibold text-on-ink\", \"Event, holo rare\" }\n    Text { tone: Tone::OnInk, class: \"mt-2\",\n        \"Append-only. Folds on read. Never overwrites.\"\n    }\n}"
       },
       "guarantees": []
@@ -5237,7 +5511,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 724,
+        "line": 726,
         "code": "PullCord {\n    label: \"Change the foil\",\n    on_pull: move |()| lights_on.toggle(),\n}"
       },
       "guarantees": []
@@ -5281,13 +5555,61 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 760,
+        "line": 762,
         "code": "Vacuum {\n    active: vacuumed(),\n    target: (\"40px\".to_string(), \"180px\".to_string()),\n    Card {\n        Text { \"Sucked toward a point you choose.\" }\n    }\n}"
       },
       "guarantees": []
     }
   ],
   "types": [
+    {
+      "name": "AdAudience",
+      "module": "ad_coordinator",
+      "kind": "enum",
+      "docs": "",
+      "variants": [
+        "Adult",
+        "ChildDirected"
+      ],
+      "signatures": []
+    },
+    {
+      "name": "AdCoordinator",
+      "module": "ad_coordinator",
+      "kind": "struct",
+      "docs": "",
+      "variants": [],
+      "signatures": [
+        "fn new(enabled: bool, audience: AdAudience, provider: P) -> Self",
+        "fn consent_update(&mut self, data: &Value, success: bool)",
+        "fn ad_status(&mut self, generation: u64, status: &str)",
+        "fn state(&self) -> SlotState",
+        "fn into_provider(self) -> P"
+      ]
+    },
+    {
+      "name": "AdGate",
+      "module": "ad_gate",
+      "kind": "struct",
+      "docs": "",
+      "variants": [],
+      "signatures": [
+        "fn new(enabled: bool) -> Self",
+        "fn state(&self) -> SlotState",
+        "fn consent_changed(&mut self, allowed: bool) -> Option<u64>",
+        "fn ad_status(&mut self, generation: u64, status: &str)"
+      ]
+    },
+    {
+      "name": "AffiliateOffer",
+      "module": "affiliate",
+      "kind": "struct",
+      "docs": "An offer whose merchant, placement, and destination have been reviewed.",
+      "variants": [],
+      "signatures": [
+        "fn eligible(&self) -> bool"
+      ]
+    },
     {
       "name": "Arrive",
       "module": "arrive",
@@ -5297,6 +5619,14 @@
         "Static — At its length from the first paint.",
         "Grow — Grows from its baseline while it enters the viewport."
       ],
+      "signatures": []
+    },
+    {
+      "name": "ArticleSection",
+      "module": "bet_templates",
+      "kind": "struct",
+      "docs": "",
+      "variants": [],
       "signatures": []
     },
     {
@@ -5416,6 +5746,14 @@
         "Centered — Centred panel, for a decision.",
         "Drawer — Full-height panel from the inline end, for a form or a detail view beside the list it came from."
       ],
+      "signatures": []
+    },
+    {
+      "name": "DirectoryEntry",
+      "module": "bet_templates",
+      "kind": "struct",
+      "docs": "",
+      "variants": [],
       "signatures": []
     },
     {
@@ -5714,6 +6052,14 @@
       ]
     },
     {
+      "name": "RequestFailed",
+      "module": "ad_coordinator",
+      "kind": "struct",
+      "docs": "The provider could not start an ad request; the coordinator removes the slot.",
+      "variants": [],
+      "signatures": []
+    },
+    {
       "name": "RowState",
       "module": "ledger",
       "kind": "enum",
@@ -5745,6 +6091,18 @@
         "Small — Inline with dense content: a demo's controls, a toolbar of many.",
         "Default",
         "Large — Hero call-to-action."
+      ],
+      "signatures": []
+    },
+    {
+      "name": "SlotState",
+      "module": "ad_gate",
+      "kind": "enum",
+      "docs": "",
+      "variants": [
+        "Hidden",
+        "Loading",
+        "Filled"
       ],
       "signatures": []
     },
@@ -5948,6 +6306,16 @@
       "variants": [],
       "signatures": [
         "fn field_description(id: &str, help: Option<&str>, error: Option<&str>) -> Option<String>"
+      ]
+    },
+    {
+      "name": "google_personalized_consent",
+      "module": "ad_gate",
+      "kind": "fn",
+      "docs": "Conservative local prerequisite for a personalized AdSense request.\nA certified CMP and the provider still own signal validity and compliance.",
+      "variants": [],
+      "signatures": [
+        "fn google_personalized_consent(data: &Value, success: bool) -> bool"
       ]
     },
     {

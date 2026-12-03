@@ -77,7 +77,11 @@
 #![forbid(unsafe_code)]
 #![allow(non_snake_case)] // Dioxus components are PascalCase by convention.
 
+pub mod ad_coordinator;
+pub mod ad_gate;
+pub mod affiliate;
 pub mod arrive;
+pub mod bet_templates;
 pub mod command_select;
 pub mod consent_footer;
 pub mod feedback;
@@ -97,7 +101,12 @@ pub mod tactile;
 pub mod timer;
 pub mod typography;
 
+pub use crate::affiliate::{AffiliateLink, AffiliateOffer};
 pub use crate::arrive::{Arrive, Tally};
+pub use crate::bet_templates::{
+    ArticleSection, ArticleTemplate, ComparisonTemplate, DirectoryEntry, DirectoryTemplate,
+    ToolTemplate,
+};
 pub use crate::command_select::CommandSelect;
 pub use crate::consent_footer::ConsentFooter;
 pub use crate::feedback::{
