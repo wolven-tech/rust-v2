@@ -267,12 +267,20 @@ pub fn TextLink(
     /// The link is the subject of its line, not a route off it.
     #[props(default = false)]
     strong: bool,
+    /// Marks a paid or affiliate link for search engines.
+    #[props(default = false)]
+    sponsored: bool,
     #[props(default)] class: String,
     children: Element,
 ) -> Element {
     let tone = if strong { TEXT_LINK_STRONG } else { TEXT_LINK };
     let target = external.then_some("_blank");
-    let rel = external.then_some("noopener noreferrer");
+    let rel = match (external, sponsored) {
+        (true, true) => Some("noopener noreferrer sponsored"),
+        (true, false) => Some("noopener noreferrer"),
+        (false, true) => Some("sponsored"),
+        (false, false) => None,
+    };
     rsx! {
         a { class: "{tone} {class}", href: "{href}", target, rel, {children} }
     }

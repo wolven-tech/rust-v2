@@ -8,10 +8,11 @@
 
 use dioxus::prelude::*;
 use rv2_ui::{
-    Arrive, AttentionQueue, Bar, Boundary, BoundaryPill, Button, Citation, Container, Dated,
-    Eyebrow, Fact, FactList, Grid, GroundingNote, Heading, HelpTip, Lean, LedgerCell, LedgerColumn,
-    LedgerRow, LedgerTable, Part, QueueItem, RowMenu, Section, SectionTimer, SegmentFlow,
-    SegmentedControl, Size, Sparkline, SplitBar, Tally, Text, Tone, Variant, Verdict,
+    AffiliateLink, AffiliateOffer, Arrive, AttentionQueue, Bar, Boundary, BoundaryPill, Button,
+    Citation, Container, Dated, Eyebrow, Fact, FactList, Grid, GroundingNote, Heading, HelpTip,
+    Lean, LedgerCell, LedgerColumn, LedgerRow, LedgerTable, Part, QueueItem, RowMenu, Section,
+    SectionTimer, SegmentFlow, SegmentedControl, Size, Sparkline, SplitBar, Tally, Text, Tone,
+    Variant, Verdict,
 };
 
 #[component]
@@ -37,6 +38,19 @@ pub fn KitCatalogue() -> Element {
             Container {
                 Heading { "Ledgers and queues" }
                 Ledgers {}
+            }
+        }
+        Section { id: "affiliate-example",
+            Container {
+                Heading { "Affiliate link example" }
+                Text { "Illustration only; example.com is not a partner." }
+                AffiliateLink { offer: AffiliateOffer {
+                    label: "Example offer".into(),
+                    url: "https://example.com/offer".into(),
+                    merchant_approved: true,
+                    placement_approved: true,
+                    product_verified: true,
+                } }
             }
         }
     }

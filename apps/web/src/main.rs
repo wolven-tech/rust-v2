@@ -25,6 +25,7 @@
 
 mod kit_catalogue;
 mod kit_records;
+mod kit_templates;
 
 use dioxus::prelude::*;
 use rv2_ui::{
@@ -559,6 +560,7 @@ fn Kit() -> Element {
 
             kit_records::KitRecords {}
             kit_catalogue::KitCatalogue {}
+            kit_templates::KitTemplates {}
         }
     }
 }

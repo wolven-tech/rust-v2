@@ -75,6 +75,29 @@ existing paid-account access needs product-specific eligibility. Claude review
 is independent. Record readiness in `docs/CHAT_DELIVERY.md`; no host-ready claim
 from a local harness. Private founder tools use a separate read-only connection.
 
+## Ad consent state
+
+`rv2_ui::ad_gate` provides the conservative personalized Google ad consent
+check and slot lifecycle used by Ready Play Days. It starts disabled, removes a
+slot on consent withdrawal, and ignores responses from earlier requests.
+Products must provide their own certified consent manager, provider loading,
+slot rendering, and policy review. The helper does not establish compliance or
+handle non-GDPR consent scenarios.
+
+## Bet page templates
+
+`rv2-ui` provides `ArticleTemplate`, `ComparisonTemplate`, `DirectoryTemplate`,
+and `ToolTemplate`. Supply product-owned content and mount the appropriate
+template in the product's routes. The article accepts ad and affiliate slots,
+the comparison accepts an affiliate slot, and the tool accepts an action slot.
+`AffiliateLink` renders only reviewed HTTPS offers and includes a commission
+disclosure. `/kit` contains synthetic examples of each template.
+
+Slots do not configure providers or fulfil purchases. A product must connect
+its consent manager and ad provider, configure approved partner offers, and
+implement and verify its own payment and entitlement flow. The existing app's
+credential login is available at `/login` when its API and AllSource are set up.
+
 ## Low-cost production profile
 
 The copied Fly examples now use `auto_stop_machines = "suspend"` and
