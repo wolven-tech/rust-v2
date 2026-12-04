@@ -13,3 +13,4 @@ pub mod metric_overview_board;
 pub mod plan_comparison_section;
 pub mod run_tree_inspector;
 pub mod sales_metrics_panel;
+pub mod single_agent_dashboard;

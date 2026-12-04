@@ -1,0 +1,414 @@
+/* Work item rotator. Every colour is a kit token, so light and dark follow the
+ * host through [data-theme="dark"] or .dark on an ancestor (kit.css). */
+
+.kit-wir {
+  --kit-wir-peek: 10px;
+  --kit-wir-card-h: 184px;
+  --kit-wir-tint: var(--kit-ink-muted);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-3);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--kit-font);
+  color: var(--kit-ink);
+  container: kit-wir / inline-size;
+}
+
+.kit-wir__stack {
+  position: relative;
+  height: calc(var(--kit-wir-card-h) + var(--kit-wir-peek) * 2);
+}
+
+.kit-wir__card {
+  position: absolute;
+  top: calc(var(--kit-wir-peek) * 2);
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-2);
+  height: var(--kit-wir-card-h);
+  padding: var(--kit-space-3) var(--kit-space-4);
+  overflow: hidden;
+  background: var(--kit-surface);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  box-shadow: var(--kit-shadow-card);
+  transform-origin: 50% 100%;
+  transform: translateY(calc(var(--kit-wir-peek) * var(--kit-wir-depth, 0) * -1))
+    scale(calc(1 - 0.05 * min(var(--kit-wir-depth, 0), 2)));
+  opacity: max(0, calc(1 - 0.35 * var(--kit-wir-depth, 0)));
+  transition: transform var(--kit-slow) var(--kit-ease), opacity var(--kit-slow) var(--kit-ease);
+}
+
+.kit-wir__card[data-front] {
+  touch-action: pan-y;
+}
+
+.kit-wir__card[aria-hidden="true"] {
+  pointer-events: none;
+}
+
+.kit-wir__card[data-leaving] {
+  z-index: 11;
+  transform: none;
+  opacity: 1;
+  animation: kit-wir-drop var(--kit-slow) var(--kit-ease) forwards;
+}
+
+@keyframes kit-wir-drop {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(28px); opacity: 0; }
+}
+
+.kit-wir__cycle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-wir__cycle .kit-wir__card {
+  position: relative;
+  top: 0;
+  transform: none;
+  opacity: 1;
+}
+
+.kit-wir__open {
+  animation: kit-wir-grow var(--kit-slow) var(--kit-ease) both;
+}
+
+.kit-wir__open .kit-wir__text,
+.kit-wir__open .kit-wir__foot {
+  animation: kit-wir-blur-in var(--kit-slow) var(--kit-ease) both;
+}
+
+@keyframes kit-wir-grow {
+  from { opacity: 0; transform: scaleY(0.72); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes kit-wir-blur-in {
+  from { opacity: 0; filter: blur(4px); }
+  to { opacity: 1; filter: none; }
+}
+
+.kit-wir__strip {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 6px var(--kit-space-3);
+  font: inherit;
+  text-align: left;
+  color: var(--kit-ink-muted);
+  background: var(--kit-raised);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius);
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity var(--kit-fast) var(--kit-ease), color var(--kit-fast) var(--kit-ease);
+}
+
+.kit-wir__strip:hover {
+  opacity: 1;
+  color: var(--kit-ink);
+}
+
+.kit-wir__strip:focus-visible {
+  outline: 2px solid var(--kit-ink-hover);
+  outline-offset: 2px;
+}
+
+.kit-wir__strip-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--kit-text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-wir__strip .kit-wir__ref {
+  flex: none;
+  max-width: 40%;
+}
+
+@container kit-wir (max-width: 420px) {
+  .kit-wir__strip .kit-wir__ref {
+    display: none;
+  }
+}
+
+.kit-wir__top {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  min-width: 0;
+  min-height: 20px;
+}
+
+.kit-wir__ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--kit-text-sm);
+  color: var(--kit-ink-muted);
+}
+
+.kit-wir__ref svg {
+  flex: none;
+}
+
+.kit-wir__ref-label {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--kit-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-wir__merged {
+  flex: none;
+  padding: 0 6px;
+  font-size: var(--kit-text-xs);
+  line-height: 16px;
+  color: var(--kit-ok-ink);
+  background: var(--kit-ok-soft);
+  border-radius: var(--kit-radius-pill);
+}
+
+.kit-wir__time {
+  flex: none;
+  max-width: 40%;
+  margin-left: auto;
+  overflow: hidden;
+  font-size: var(--kit-text-sm);
+  color: var(--kit-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-wir__titlerow {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-wir__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--kit-wir-tint);
+  background: color-mix(in srgb, var(--kit-wir-tint) 14%, var(--kit-surface));
+  border-radius: 7px;
+}
+
+.kit-wir__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--kit-text-xl);
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--kit-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-wir__text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--kit-text-md);
+  line-height: 18px;
+  color: var(--kit-ink-muted);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.kit-wir__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kit-space-2) var(--kit-space-3);
+  min-width: 0;
+  margin-top: auto;
+  font-size: var(--kit-text-sm);
+  color: var(--kit-ink-muted);
+}
+
+.kit-wir__prio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.kit-wir__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.kit-wir__bar {
+  width: 3px;
+  background: var(--kit-rule);
+  border-radius: 1px;
+}
+
+.kit-wir__bar:nth-child(1) { height: 5px; }
+.kit-wir__bar:nth-child(2) { height: 8px; }
+.kit-wir__bar:nth-child(3) { height: 11px; }
+
+.kit-wir__bar[data-lit] {
+  background: var(--kit-ink-hover);
+}
+
+.kit-wir__prio[data-urgent] .kit-wir__bar[data-lit] {
+  background: var(--kit-warn);
+}
+
+.kit-wir__prio[data-urgent] .kit-wir__prio-word {
+  color: var(--kit-warn-ink);
+  font-weight: 600;
+}
+
+.kit-wir__users,
+.kit-wir__diff {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.kit-wir__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--kit-ink);
+}
+
+.kit-wir__add {
+  color: var(--kit-ok-ink);
+}
+
+.kit-wir__del {
+  color: var(--kit-fault-ink);
+}
+
+.kit-wir__add,
+.kit-wir__del {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kit-wir__owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.kit-wir__owner-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--kit-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-wir__on {
+  flex: none;
+  white-space: nowrap;
+  color: var(--kit-ok-ink);
+}
+
+.kit-wir__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kit-space-3);
+}
+
+.kit-wir__nav {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  color: var(--kit-ink);
+  background: var(--kit-surface);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-sm);
+  cursor: pointer;
+}
+
+.kit-wir__nav:hover:not(:disabled) {
+  background: var(--kit-raised);
+}
+
+.kit-wir__nav:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.kit-wir__nav:focus-visible {
+  outline: 2px solid var(--kit-ink-hover);
+  outline-offset: 2px;
+}
+
+.kit-wir__counter {
+  font-size: var(--kit-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--kit-ink-muted);
+}
+
+.kit-wir__controls > .kit-wir__counter:only-child {
+  margin: 0 auto;
+}
+
+@media (max-width: 480px) {
+  .kit-wir__card {
+    padding: var(--kit-space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-wir__card,
+  .kit-wir__strip {
+    transition: none;
+  }
+  .kit-wir__open,
+  .kit-wir__open .kit-wir__text,
+  .kit-wir__open .kit-wir__foot,
+  .kit-wir__card[data-leaving] {
+    animation: none;
+  }
+  .kit-wir__card[data-leaving] {
+    opacity: 0;
+  }
+}

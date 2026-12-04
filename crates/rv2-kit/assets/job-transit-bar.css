@@ -1,0 +1,287 @@
+/* The card is the container, so its width (not the viewport) drives the
+ * tighter layout below. Queries reach descendants only, hence the body. */
+.kit-jtb {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-card);
+  color: var(--kit-ink);
+  font-family: var(--kit-font);
+}
+
+.kit-jtb__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-3);
+  min-width: 0;
+  padding: var(--kit-space-4);
+}
+
+.kit-jtb__head {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-jtb__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--kit-space-6);
+  height: var(--kit-space-6);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  color: var(--kit-jtb-accent, var(--kit-accent));
+}
+
+.kit-jtb__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--kit-ink);
+  font-size: var(--kit-text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-jtb__action {
+  flex: none;
+  padding: var(--kit-space-1) var(--kit-space-3);
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius-sm);
+  background: transparent;
+  color: var(--kit-ink);
+  font: inherit;
+  font-size: var(--kit-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kit-jtb__action:hover {
+  background: var(--kit-raised);
+}
+
+.kit-jtb__action:focus-visible {
+  outline: 2px solid var(--kit-ink);
+  outline-offset: 2px;
+}
+
+.kit-jtb__route {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--kit-space-3);
+  min-width: 0;
+}
+
+.kit-jtb__route::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--kit-rule-soft);
+}
+
+.kit-jtb__end {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kit-jtb__end--to {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.kit-jtb__code,
+.kit-jtb__sub {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-jtb__code {
+  color: var(--kit-ink);
+  font-size: var(--kit-text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.kit-jtb__sub {
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+}
+
+.kit-jtb__pill {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  max-width: 100%;
+  padding: 2px var(--kit-space-3);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-surface);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kit-jtb[data-status="done"] .kit-jtb__pill {
+  color: var(--kit-ok-ink);
+}
+
+.kit-jtb[data-status="failed"] .kit-jtb__pill {
+  color: var(--kit-fault-ink);
+}
+
+.kit-jtb__pill-text {
+  display: block;
+}
+
+.kit-jtb__track {
+  position: relative;
+  height: 8px;
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-raised);
+}
+
+.kit-jtb__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-jtb-fill, var(--kit-jtb-accent, var(--kit-accent)));
+  transition: width var(--kit-slow) var(--kit-ease);
+}
+
+.kit-jtb[data-status="failed"] .kit-jtb__fill {
+  background: var(--kit-jtb-failure, var(--kit-fault));
+}
+
+.kit-jtb__sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--kit-on-ink) 50%, transparent),
+    transparent
+  );
+}
+
+/* The mark is centred on the fill's leading edge. Its left is set inline. */
+.kit-jtb__mark {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px solid var(--kit-surface);
+  border-radius: 50%;
+  background: var(--kit-id-1);
+  color: var(--kit-surface);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  transition: left var(--kit-slow) var(--kit-ease);
+}
+
+.kit-jtb__mark[data-tone="1"] { background: var(--kit-id-1); }
+.kit-jtb__mark[data-tone="2"] { background: var(--kit-id-2); }
+.kit-jtb__mark[data-tone="3"] { background: var(--kit-id-3); }
+.kit-jtb__mark[data-tone="4"] { background: var(--kit-id-4); }
+.kit-jtb__mark[data-tone="5"] { background: var(--kit-id-5); }
+.kit-jtb__mark[data-tone="6"] { background: var(--kit-id-6); }
+
+@container (max-width: 360px) {
+  .kit-jtb__body {
+    padding: var(--kit-space-3);
+  }
+
+  .kit-jtb__code {
+    font-size: var(--kit-text-lg);
+  }
+
+  .kit-jtb__pill {
+    padding: 1px var(--kit-space-2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-jtb[data-status="running"] .kit-jtb__sweep {
+    animation: kit-jtb-sweep 1.6s linear infinite;
+  }
+
+  .kit-jtb[data-status="running"] .kit-jtb__mark {
+    animation: kit-jtb-bob 1.2s ease-in-out infinite;
+  }
+
+  .kit-jtb__pill-text {
+    animation: kit-jtb-rise var(--kit-fast) var(--kit-ease) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-jtb__sweep {
+    display: none;
+  }
+
+  .kit-jtb__fill,
+  .kit-jtb__mark {
+    transition: none;
+  }
+}
+
+@keyframes kit-jtb-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes kit-jtb-bob {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, calc(-50% - 2px));
+  }
+}
+
+@keyframes kit-jtb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

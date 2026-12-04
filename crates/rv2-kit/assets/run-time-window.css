@@ -1,0 +1,373 @@
+.kit-run-window {
+  --run-track-h: 56px;
+  container: kit-run-window / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--kit-space-4);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-card);
+  color: var(--kit-ink);
+  font-family: var(--kit-font);
+  font-size: var(--kit-text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-run-window__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-run-window__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-run-window__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--kit-space-6);
+  height: var(--kit-space-6);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+}
+
+.kit-run-window__title {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--kit-text-lg);
+  font-weight: 600;
+}
+
+.kit-run-window__action {
+  flex: none;
+  font: inherit;
+  font-size: var(--kit-text-sm);
+  padding: var(--kit-space-1) var(--kit-space-3);
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-surface);
+  color: var(--kit-ink);
+  cursor: pointer;
+}
+
+.kit-run-window__action:hover {
+  background: var(--kit-raised);
+}
+
+.kit-run-window__action:focus-visible {
+  outline: 2px solid var(--kit-ink);
+  outline-offset: 2px;
+}
+
+.kit-run-window__frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-1);
+  min-width: 0;
+  padding: var(--kit-space-3) var(--kit-space-4);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius);
+  background: var(--kit-ground);
+}
+
+.kit-run-window__ruler {
+  position: relative;
+  height: 34px;
+  border-bottom: 1px solid var(--kit-rule);
+}
+
+.kit-run-window__time {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--kit-text-xs);
+  color: var(--kit-ink-muted);
+  white-space: nowrap;
+}
+
+.kit-run-window__time[data-anchor="start"] {
+  transform: none;
+}
+
+.kit-run-window__time[data-anchor="end"] {
+  transform: translateX(-100%);
+}
+
+.kit-run-window__tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--kit-rule);
+}
+
+.kit-run-window__track {
+  position: relative;
+  height: var(--run-track-h);
+  min-width: 0;
+  user-select: none;
+}
+
+.kit-run-window__block {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--kit-series-1);
+  border-radius: var(--kit-radius-sm);
+  background: color-mix(in srgb, var(--kit-series-1) 16%, var(--kit-surface));
+  transition: left var(--kit-slow) var(--kit-ease), width var(--kit-slow) var(--kit-ease);
+  z-index: 1;
+}
+
+.kit-run-window__block[data-movable="true"] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.kit-run-window__block[data-movable="true"]:hover {
+  border-color: var(--kit-ink-muted);
+}
+
+.kit-run-window__block:focus-visible {
+  outline: 2px solid var(--kit-ink);
+  outline-offset: 2px;
+}
+
+.kit-run-window__block-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--kit-series-1) 42%, var(--kit-surface));
+}
+
+[data-phase="done"] .kit-run-window__block-fill {
+  background: color-mix(in srgb, var(--kit-ok) 36%, var(--kit-surface));
+}
+
+.kit-run-window__sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--kit-surface) 55%, transparent),
+    transparent
+  );
+  animation: kit-run-window-sweep 2.4s linear infinite;
+}
+
+.kit-run-window__agent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kit-space-2);
+  min-width: 0;
+  padding: 0 var(--kit-space-6);
+  pointer-events: none;
+}
+
+.kit-run-window__mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--kit-radius-pill);
+  font-size: var(--kit-text-xs);
+  font-weight: 600;
+}
+
+.kit-run-window__mark[data-identity="1"] { background: var(--kit-id-1-soft); color: var(--kit-id-1); }
+.kit-run-window__mark[data-identity="2"] { background: var(--kit-id-2-soft); color: var(--kit-id-2); }
+.kit-run-window__mark[data-identity="3"] { background: var(--kit-id-3-soft); color: var(--kit-id-3); }
+.kit-run-window__mark[data-identity="4"] { background: var(--kit-id-4-soft); color: var(--kit-id-4); }
+.kit-run-window__mark[data-identity="5"] { background: var(--kit-id-5-soft); color: var(--kit-id-5); }
+.kit-run-window__mark[data-identity="6"] { background: var(--kit-id-6-soft); color: var(--kit-id-6); }
+
+.kit-run-window__agent-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--kit-text-sm);
+  font-weight: 600;
+}
+
+.kit-run-window__edge {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--kit-text-xs);
+  color: var(--kit-ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.kit-run-window__edge[data-edge="start"] {
+  left: var(--kit-space-2);
+}
+
+.kit-run-window__edge[data-edge="end"] {
+  right: var(--kit-space-2);
+}
+
+.kit-run-window__edges--joined {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 100%;
+  font-size: var(--kit-text-xs);
+  color: var(--kit-ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.kit-run-window__grip {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 28px;
+  margin: -14px 0 0 -5px;
+  border: 1px solid var(--kit-series-1);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-surface);
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+  transition: left var(--kit-slow) var(--kit-ease);
+}
+
+.kit-run-window__grip:focus-visible {
+  outline: 2px solid var(--kit-ink);
+  outline-offset: 2px;
+}
+
+.kit-run-window__now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--kit-ink);
+  pointer-events: none;
+  z-index: 3;
+  transition: left var(--kit-slow) var(--kit-ease);
+}
+
+[data-dragging="true"] .kit-run-window__block,
+[data-dragging="true"] .kit-run-window__grip,
+[data-dragging="true"] .kit-run-window__now {
+  transition: none;
+}
+
+.kit-run-window__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--kit-space-1) var(--kit-space-3);
+  margin: 0;
+  min-width: 0;
+  font-size: var(--kit-text-sm);
+  color: var(--kit-ink-muted);
+}
+
+.kit-run-window__window {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kit-run-window__phase {
+  font-weight: 600;
+  color: var(--kit-ink-muted);
+}
+
+.kit-run-window__phase[data-phase="running"] {
+  color: var(--kit-ink);
+}
+
+.kit-run-window__phase[data-phase="done"] {
+  color: var(--kit-ok-ink);
+}
+
+/* A narrow card drops the agent name and the ruler's interior times, and keeps its footprint. */
+@container kit-run-window (max-width: 440px) {
+  .kit-run-window__agent-name {
+    display: none;
+  }
+
+  .kit-run-window__time:not([data-edge]) {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .kit-run-window {
+    padding: var(--kit-space-3);
+  }
+
+  .kit-run-window__frame {
+    padding: var(--kit-space-2) var(--kit-space-3);
+  }
+}
+
+@keyframes kit-run-window-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(calc(100% * 2.5));
+  }
+}
+
+@keyframes kit-run-window-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.12);
+  }
+}
+
+[data-phase="running"] .kit-run-window__mark {
+  animation: kit-run-window-twinkle 3.2s var(--kit-ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-run-window__block,
+  .kit-run-window__grip,
+  .kit-run-window__now {
+    transition: none;
+  }
+
+  .kit-run-window__sweep,
+  .kit-run-window__mark {
+    animation: none;
+  }
+}

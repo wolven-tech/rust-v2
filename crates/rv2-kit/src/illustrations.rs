@@ -1,5 +1,6 @@
 //! Animated illustrations, original art.
 
+pub mod agent_handover_scene;
 pub mod continent_highlight_map;
 pub mod dictation_capture_panel;
 pub mod frosted_folder_mark;
