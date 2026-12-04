@@ -1,0 +1,540 @@
+/* Colours are kit registers only; dark mode comes from the [data-theme] tokens in kit.css. */
+.kit-trn {
+  display: grid;
+  gap: var(--kit-space-3);
+  min-width: 0;
+  padding: var(--kit-space-4);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-card);
+  color: var(--kit-ink);
+  font-family: var(--kit-font);
+  font-size: var(--kit-text-md);
+}
+
+.kit-trn__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kit-space-2) var(--kit-space-3);
+}
+
+.kit-trn__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--kit-text-xl);
+  font-weight: 600;
+}
+
+.kit-trn__counters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kit-space-2);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-trn__counter,
+.kit-trn__status {
+  padding: 2px var(--kit-space-2);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-raised);
+}
+
+.kit-trn__status {
+  color: var(--kit-ink);
+  font-weight: 600;
+}
+
+.kit-trn__status[data-status="running"] {
+  background: var(--kit-id-1-soft);
+  color: var(--kit-id-1);
+}
+
+.kit-trn__status[data-status="done"] {
+  background: var(--kit-ok-soft);
+  color: var(--kit-ok-ink);
+}
+
+.kit-trn__controls {
+  display: flex;
+  gap: var(--kit-space-2);
+  margin-left: auto;
+}
+
+@media (max-width: 480px) {
+  .kit-trn__name {
+    flex-basis: 100%;
+  }
+
+  .kit-trn__controls {
+    margin-left: 0;
+  }
+}
+
+.kit-trn__viewport {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--kit-space-1) 0;
+}
+
+.kit-trn__fit {
+  position: relative;
+}
+
+.kit-trn__stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.kit-trn__arcs {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kit-trn__arc {
+  fill: none;
+  stroke: var(--kit-rule);
+  stroke-width: 1.5px;
+}
+
+.kit-trn__tip {
+  fill: var(--kit-rule);
+}
+
+.kit-trn__light {
+  fill: none;
+  stroke: var(--kit-id-1);
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-dasharray: 14px 1000px;
+  stroke-dashoffset: 14px;
+}
+
+.kit-trn__light--in {
+  animation: kit-trn-travel 2.4s linear infinite;
+}
+
+.kit-trn__light--out {
+  animation: kit-trn-travel 2.4s linear 1.2s infinite;
+}
+
+.kit-trn__light--once {
+  animation: kit-trn-travel 700ms linear both;
+}
+
+@keyframes kit-trn-travel {
+  from {
+    stroke-dashoffset: 14px;
+  }
+  to {
+    stroke-dashoffset: -420px;
+  }
+}
+
+.kit-trn__place {
+  position: absolute;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--kit-rule);
+  border-radius: 50%;
+  background: var(--kit-surface);
+}
+
+.kit-trn__place[data-holding="true"] {
+  border-color: var(--kit-ink-muted);
+}
+
+.kit-trn__place[data-done="true"] {
+  border-color: var(--kit-ok);
+  background: var(--kit-ok-soft);
+  color: var(--kit-ok-ink);
+}
+
+.kit-trn__dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kit-ink);
+  animation: kit-trn-arrive var(--kit-fast) var(--kit-ease) both;
+}
+
+@keyframes kit-trn-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.kit-trn__mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.kit-trn__mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.kit-trn__place-label {
+  position: absolute;
+  width: 140px;
+  transform: translate(-50%, -100%);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.kit-trn__step {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  width: 160px;
+  height: 100px;
+  padding: 10px 10px 8px;
+  overflow: hidden;
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow);
+  color: var(--kit-ink);
+  font: inherit;
+  font-size: var(--kit-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kit-trn__step:hover {
+  border-color: var(--kit-rule);
+}
+
+.kit-trn__step[aria-expanded="true"] {
+  border-color: var(--kit-ink-muted);
+}
+
+.kit-trn__step[data-status="ready"] {
+  border-color: var(--kit-ok);
+}
+
+.kit-trn__step:focus-visible {
+  outline: 2px solid var(--kit-accent);
+  outline-offset: 2px;
+}
+
+.kit-trn__top {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-trn__tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.kit-trn__tile[data-kind="agent"] {
+  color: var(--kit-trn-tint);
+  background: color-mix(in srgb, var(--kit-trn-tint) 16%, var(--kit-surface));
+}
+
+.kit-trn__tile[data-kind="person"] {
+  border-radius: 50%;
+}
+
+.kit-trn__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kit-trn__mark-glyph {
+  width: 14px;
+  height: 14px;
+}
+
+.kit-trn__labels {
+  display: grid;
+  min-width: 0;
+}
+
+.kit-trn__step-name {
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.kit-trn__who {
+  overflow: hidden;
+  color: var(--kit-ink-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-trn__mid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kit-ink-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-trn__ring {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
+}
+
+.kit-trn__ring circle {
+  fill: none;
+  stroke-width: 3px;
+}
+
+.kit-trn__ring-track {
+  stroke: var(--kit-rule-soft);
+}
+
+.kit-trn__ring-fill {
+  stroke: var(--kit-ink);
+  stroke-linecap: round;
+  transition: stroke-dasharray var(--kit-fast) var(--kit-ease);
+}
+
+.kit-trn__foot {
+  color: var(--kit-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.kit-trn__step[data-status="working"] .kit-trn__foot {
+  color: var(--kit-ink);
+}
+
+.kit-trn__step[data-status="fired"] .kit-trn__foot {
+  color: var(--kit-ok-ink);
+}
+
+.kit-trn__step::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kit-trn__step[data-status="working"]::after {
+  opacity: 1;
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    color-mix(in srgb, var(--kit-id-1) 16%, transparent) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: kit-trn-sweep 1.6s var(--kit-ease) infinite;
+}
+
+.kit-trn__step[data-status="approval"]::after {
+  opacity: 1;
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    color-mix(in srgb, var(--kit-ink) 7%, transparent) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  animation: kit-trn-sweep 4.2s linear infinite;
+}
+
+@keyframes kit-trn-sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+.kit-trn__step[data-status="working"] .kit-trn__step-name {
+  background: linear-gradient(90deg, var(--kit-ink) 0%, var(--kit-ink-muted) 45%, var(--kit-ink) 90%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: kit-trn-shimmer 2.6s linear infinite;
+}
+
+@keyframes kit-trn-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+.kit-trn__step[data-status="working"] .kit-trn__mark-glyph {
+  animation: kit-trn-twinkle 1.8s ease-in-out infinite;
+}
+
+@keyframes kit-trn-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.kit-trn__step[data-status="approval"] .kit-trn__tile {
+  animation: kit-trn-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes kit-trn-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--kit-ink) 12%, transparent);
+  }
+}
+
+.kit-trn__pop-body {
+  display: grid;
+  gap: var(--kit-space-2);
+  font-family: var(--kit-font);
+  font-size: var(--kit-text-sm);
+}
+
+.kit-trn__pop-h {
+  margin: var(--kit-space-1) 0 0;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kit-trn__pop-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-trn__pop-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-trn__pop-list li > span:first-child {
+  overflow-wrap: anywhere;
+}
+
+.kit-trn__pop-list li[data-held="false"] > span:last-child {
+  color: var(--kit-ink-muted);
+}
+
+.kit-trn__pop-note {
+  margin: 0;
+  color: var(--kit-ink-muted);
+}
+
+.kit-trn__action {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 var(--kit-space-3);
+  border: 0;
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-primary);
+  color: var(--kit-on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kit-trn__action[aria-disabled="true"] {
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+  cursor: not-allowed;
+}
+
+.kit-trn__action:focus-visible {
+  outline: 2px solid var(--kit-accent);
+  outline-offset: 2px;
+}
+
+.kit-trn__error {
+  margin: 0;
+  color: var(--kit-fault-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-trn__light {
+    display: none;
+  }
+
+  .kit-trn__dot,
+  .kit-trn__step::after,
+  .kit-trn__step[data-status]::after,
+  .kit-trn__step[data-status] .kit-trn__step-name,
+  .kit-trn__step[data-status] .kit-trn__mark-glyph,
+  .kit-trn__step[data-status] .kit-trn__tile,
+  .kit-trn__ring-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .kit-trn__step[data-status]::after {
+    opacity: 0;
+  }
+
+  .kit-trn__step[data-status] .kit-trn__step-name {
+    background: none;
+    color: inherit;
+  }
+}

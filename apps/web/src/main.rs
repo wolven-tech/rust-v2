@@ -26,8 +26,10 @@
 mod kit_catalogue;
 mod kit_records;
 mod kit_templates;
+mod library;
 
 use dioxus::prelude::*;
+use library::{ComponentDetail, ComponentsIndex};
 use rv2_ui::{
     ArrowLink, Blob, Button, Callout, Card, Chip, ChipGroup, Container, Crumple, Density, Divider,
     Eyebrow, Fact, FactList, Faq, FeatureCard, Foil, Footer, FooterColumn, Fur, GradientBuilder,
@@ -78,6 +80,10 @@ enum Route {
     Motion {},
     #[route("/kit")]
     Kit {},
+    #[route("/components")]
+    ComponentsIndex {},
+    #[route("/components/:slug")]
+    ComponentDetail { slug: String },
 }
 
 fn main() {
@@ -102,10 +108,16 @@ fn main() {
 
 #[server(endpoint = "static_routes", output = server_fn::codec::Json)]
 async fn static_routes() -> Result<Vec<String>, ServerFnError> {
-    Ok(Route::static_routes()
+    let mut routes: Vec<String> = Route::static_routes()
         .iter()
         .map(ToString::to_string)
-        .collect())
+        .collect();
+    routes.extend(
+        rv2_gallery::registry::ENTRIES
+            .iter()
+            .map(|entry| format!("/components/{}", entry.slug)),
+    );
+    Ok(routes)
 }
 
 #[component]
@@ -117,7 +129,7 @@ fn App() -> Element {
 }
 
 #[component]
-fn DiscoveryHead(title: String, description: String, path: &'static str) -> Element {
+fn DiscoveryHead(title: String, description: String, path: String) -> Element {
     let origin = PUBLIC_SITE_URL.trim_end_matches('/');
     let canonical = if path == "/" {
         format!("{origin}/")
@@ -183,6 +195,7 @@ fn Shell(current: &'static str, children: Element) -> Element {
                     NavLink::route("home", "Home", "/"),
                     NavLink::route("motion", "Motion", "/motion"),
                     NavLink::route("kit", "Kit", "/kit"),
+                    NavLink::route("components", "Components", "/components"),
                     NavLink::route("about", "About", "/about"),
                 ],
                 current: current,
@@ -225,7 +238,7 @@ fn Home() -> Element {
         DiscoveryHead {
             title: PUBLIC_PRODUCT_NAME.to_string(),
             description: PUBLIC_PRODUCT_SUMMARY.to_string(),
-            path: "/",
+            path: "/".to_string(),
         }
         Shell { current: "home",
             Section { space: Space::Loose,
@@ -408,7 +421,7 @@ fn Kit() -> Element {
         DiscoveryHead {
             title: format!("Tactile component kit | {PUBLIC_PRODUCT_NAME}"),
             description: "Tactile Dioxus buttons, chips, save toggles and media cards in the playful theme, plus dialogs, toasts, gate lists, redlines and comparison tables.".to_string(),
-            path: "/kit",
+            path: "/kit".to_string(),
         }
         Shell { current: "kit",
             div { class: "rv2-theme-playful pb-16",
@@ -596,7 +609,7 @@ fn Motion() -> Element {
         DiscoveryHead {
             title: format!("Motion component coverage | {PUBLIC_PRODUCT_NAME}"),
             description: "Interactive Dioxus motion components used to verify starter rendering, input behaviour, and reduced-motion support.".to_string(),
-            path: "/motion",
+            path: "/motion".to_string(),
         }
         Shell { current: "motion",
             Section {
@@ -820,7 +833,7 @@ fn About() -> Element {
         DiscoveryHead {
             title: format!("About | {PUBLIC_PRODUCT_NAME}"),
             description: format!("Architecture and boundaries of the {PUBLIC_PRODUCT_NAME} AllSource, Axum, and Dioxus product foundation."),
-            path: "/about",
+            path: "/about".to_string(),
         }
         Shell { current: "about",
             Section {

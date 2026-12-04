@@ -279,6 +279,7 @@ dependencies = [
  "rv2-affect",
  "rv2-api-types",
  "rv2-client",
+ "rv2-gallery",
  "rv2-kit",
  "rv2-ui",
  "uuid",
@@ -4762,6 +4763,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rv2-gallery"
+version = "0.1.0"
+dependencies = [
+ "dioxus",
+ "rv2-affect",
+ "rv2-kit",
+ "serde_json",
+]
+
+[[package]]
 name = "rv2-isa"
 version = "0.1.0"
 dependencies = [
@@ -4791,6 +4802,7 @@ dependencies = [
  "futures-channel",
  "js-sys",
  "rv2-affect",
+ "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -6147,6 +6159,7 @@ name = "web"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "rv2-gallery",
  "rv2-ui",
  "serde_json",
  "web-sys",

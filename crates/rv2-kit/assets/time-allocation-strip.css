@@ -1,0 +1,305 @@
+/* Time allocation strip. Every colour is a kit token, so the light and dark
+ * themes come from kit.css. A part's tone is its data-tone attribute, mapped to
+ * a token below; the tick, marker and swatch read --kit-tas-tone. */
+
+.kit-tas {
+  container: kit-tas / inline-size;
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head action"
+    "summary summary"
+    "strip strip"
+    "cells cells";
+  gap: var(--kit-space-3);
+  padding: var(--kit-space-4);
+  font-family: var(--kit-font);
+  font-size: var(--kit-text-md);
+  line-height: 18px;
+  color: var(--kit-ink);
+  background: var(--kit-surface);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  box-shadow: var(--kit-shadow-card);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-tas > *,
+.kit-tas__cells > *,
+.kit-tas__legend > * {
+  min-width: 0;
+}
+
+.kit-tas [data-tone="empty"] { --kit-tas-tone: var(--kit-rule-soft); }
+.kit-tas [data-tone="muted"] { --kit-tas-tone: var(--kit-id-6); }
+.kit-tas [data-tone="ink"] { --kit-tas-tone: var(--kit-ink); }
+.kit-tas [data-tone="ok"] { --kit-tas-tone: var(--kit-ok); }
+.kit-tas [data-tone="warn"] { --kit-tas-tone: var(--kit-warn); }
+.kit-tas [data-tone="fault"] { --kit-tas-tone: var(--kit-fault); }
+.kit-tas [data-tone="series-1"] { --kit-tas-tone: var(--kit-series-1); }
+.kit-tas [data-tone="series-2"] { --kit-tas-tone: var(--kit-series-2); }
+.kit-tas [data-tone="series-3"] { --kit-tas-tone: var(--kit-series-3); }
+.kit-tas [data-tone="series-4"] { --kit-tas-tone: var(--kit-series-4); }
+.kit-tas [data-tone="series-5"] { --kit-tas-tone: var(--kit-series-5); }
+.kit-tas [data-tone="series-6"] { --kit-tas-tone: var(--kit-series-6); }
+
+.kit-tas__head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-tas__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+}
+
+.kit-tas__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.kit-tas__title {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--kit-text-lg);
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.kit-tas__action {
+  grid-area: action;
+  align-self: start;
+  min-height: 32px;
+  padding: 0 var(--kit-space-3);
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-surface);
+  color: var(--kit-ink);
+  font: inherit;
+  font-size: var(--kit-text-md);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--kit-fast) var(--kit-ease);
+}
+
+.kit-tas__action:hover {
+  background: var(--kit-raised);
+}
+
+.kit-tas__action:active {
+  background: var(--kit-rule-soft);
+}
+
+.kit-tas__action:focus-visible,
+.kit-tas__cell:focus-visible {
+  outline: 2px solid var(--kit-accent);
+  outline-offset: 2px;
+}
+
+.kit-tas__summary {
+  grid-area: summary;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--kit-space-2) var(--kit-space-3);
+  min-width: 0;
+}
+
+.kit-tas__total {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+
+.kit-tas__total-label {
+  font-size: var(--kit-text-sm);
+  line-height: 16px;
+  color: var(--kit-ink-muted);
+}
+
+.kit-tas__total-value {
+  font-size: clamp(1.5rem, 8cqi, 2.25rem);
+  font-weight: 600;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.kit-tas__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px var(--kit-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--kit-text-sm);
+  color: var(--kit-ink-muted);
+}
+
+.kit-tas__legend:empty {
+  display: none;
+}
+
+.kit-tas__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kit-space-1);
+  min-width: 0;
+  transition: opacity var(--kit-fast) var(--kit-ease);
+}
+
+.kit-tas__swatch {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kit-tas-tone);
+}
+
+.kit-tas__legend-name {
+  overflow-wrap: anywhere;
+}
+
+.kit-tas__strip {
+  grid-area: strip;
+  display: grid;
+  grid-template-columns: repeat(var(--kit-tas-n, 60), minmax(0, 1fr));
+  height: 28px;
+}
+
+.kit-tas__tick {
+  justify-self: center;
+  width: 60%;
+  min-width: 1px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--kit-tas-tone);
+  transform-origin: 50% 100%;
+  transition: opacity var(--kit-fast) var(--kit-ease);
+}
+
+.kit-tas__tick[data-live="true"] {
+  background-image: linear-gradient(
+    100deg,
+    transparent 35%,
+    color-mix(in srgb, var(--kit-surface) 55%, transparent) 50%,
+    transparent 65%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: kit-tas-shimmer 1.6s linear infinite;
+}
+
+.kit-tas__cells {
+  grid-area: cells;
+  display: grid;
+  grid-template-columns: repeat(var(--kit-tas-cols, 4), minmax(0, 1fr));
+  gap: var(--kit-space-2);
+  min-width: 0;
+}
+
+.kit-tas__cell {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--kit-space-2);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  transition: opacity var(--kit-fast) var(--kit-ease);
+}
+
+.kit-tas__marker {
+  display: block;
+  height: 4px;
+  margin-bottom: var(--kit-space-1);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-tas-tone);
+}
+
+.kit-tas__cell-name {
+  display: none;
+  font-size: var(--kit-text-sm);
+  line-height: 16px;
+  color: var(--kit-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.kit-tas__cell-time {
+  font-size: var(--kit-text-lg);
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.kit-tas__cell-share {
+  font-size: var(--kit-text-sm);
+  line-height: 16px;
+  color: var(--kit-ink-muted);
+}
+
+.kit-tas [data-muted="true"] {
+  opacity: 0.3;
+}
+
+@container kit-tas (max-width: 24rem) {
+  .kit-tas__legend {
+    display: none;
+  }
+
+  .kit-tas__cell-name {
+    display: block;
+  }
+}
+
+.kit-tas[data-names-long="true"] .kit-tas__legend {
+  display: none;
+}
+
+.kit-tas[data-names-long="true"] .kit-tas__cell-name {
+  display: block;
+}
+
+@keyframes kit-tas-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes kit-tas-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* 4ms must match WAVE_STEP_MS in time_allocation_strip.rs. */
+.kit-tas__strip[data-wave="true"] .kit-tas__tick {
+  animation: kit-tas-grow var(--kit-slow) var(--kit-ease) both;
+  animation-delay: calc(var(--kit-tas-i) * 4ms);
+}
+
+.kit-tas__strip[data-wave="true"] .kit-tas__tick[data-live="true"] {
+  animation: kit-tas-grow var(--kit-slow) var(--kit-ease) both,
+    kit-tas-shimmer 1.6s linear infinite;
+  animation-delay: calc(var(--kit-tas-i) * 4ms), 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-tas,
+  .kit-tas * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

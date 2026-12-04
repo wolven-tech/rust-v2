@@ -1,0 +1,13 @@
+[package]
+name = "rv2-gallery"
+description = "Live preview gallery for rv2-kit and rv2-affect: one demo per item, and the registry the public site browses. WASM-safe, opt-in."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+dioxus = { workspace = true, default-features = false, features = ["lib", "mounted"] }
+rv2-affect.workspace = true
+rv2-kit.workspace = true
+serde_json.workspace = true
