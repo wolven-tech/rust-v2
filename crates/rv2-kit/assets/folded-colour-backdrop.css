@@ -1,0 +1,79 @@
+/* Folded colour backdrop. The root paints the paper colour. The field is a canvas the
+   script draws on; the CSS gradient of the same five roles sits behind it and is what
+   shows when the canvas is not live (no 2D context, script not run). The inline style
+   sets --kit-fold-day-* and --kit-fold-night-*; the roles below pick one set per theme. */
+.kit-fold {
+  --kit-fold-paper: var(--kit-fold-day-paper, var(--kit-surface));
+  --kit-fold-light: var(--kit-fold-day-light, color-mix(in srgb, var(--kit-id-1) 22%, var(--kit-surface)));
+  --kit-fold-mid: var(--kit-fold-day-mid, color-mix(in srgb, var(--kit-id-1) 55%, var(--kit-surface)));
+  --kit-fold-deep: var(--kit-fold-day-deep, var(--kit-id-5));
+  --kit-fold-accent: var(--kit-fold-day-accent, color-mix(in srgb, var(--kit-id-4) 55%, var(--kit-surface)));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  background: var(--kit-fold-paper);
+}
+
+[data-theme="dark"] .kit-fold,
+.dark .kit-fold {
+  --kit-fold-paper: var(--kit-fold-night-paper, var(--kit-ground));
+  --kit-fold-light: var(--kit-fold-night-light, color-mix(in srgb, var(--kit-id-2) 30%, var(--kit-ground)));
+  --kit-fold-mid: var(--kit-fold-night-mid, color-mix(in srgb, var(--kit-id-1) 22%, var(--kit-ground)));
+  --kit-fold-deep: var(--kit-fold-night-deep, color-mix(in srgb, var(--kit-id-5) 18%, var(--kit-ground)));
+  --kit-fold-accent: var(--kit-fold-night-accent, color-mix(in srgb, var(--kit-id-3) 60%, var(--kit-ground)));
+}
+
+.kit-fold__art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  opacity: var(--kit-fold-intensity, 0.75);
+}
+
+.kit-fold__still,
+.kit-fold__field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.kit-fold__still {
+  background:
+    radial-gradient(60% 55% at 28% 66%, var(--kit-fold-deep) 0%, transparent 100%),
+    radial-gradient(55% 50% at 74% 46%, var(--kit-fold-mid) 0%, transparent 100%),
+    radial-gradient(48% 42% at 46% 28%, var(--kit-fold-light) 0%, transparent 100%),
+    radial-gradient(16% 20% at 62% 40%, var(--kit-fold-accent) 0%, transparent 100%);
+}
+
+.kit-fold[data-live] .kit-fold__still {
+  display: none;
+}
+
+.kit-fold__fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--kit-fold-paper) calc(var(--kit-fold-fade, 1) * 100%), transparent) 0%,
+    transparent 75%
+  );
+}
+
+.kit-fold__probe {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kit-fold__content {
+  position: relative;
+  z-index: 1;
+}

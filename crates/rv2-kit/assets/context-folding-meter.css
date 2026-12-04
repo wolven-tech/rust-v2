@@ -1,0 +1,480 @@
+/* Context folding meter. Every colour is a kit register; a kind's tone is set once on
+ * its data-kind and inherited by the slice, the row, the legend swatch and the card. */
+.kit-cfm {
+  --kit-cfm-tone: var(--kit-ink-muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--kit-space-4);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow);
+  color: var(--kit-ink);
+  font-family: var(--kit-font);
+  font-size: var(--kit-text-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-cfm [data-kind="system"] { --kit-cfm-tone: var(--kit-id-6); }
+.kit-cfm [data-kind="tools"] { --kit-cfm-tone: var(--kit-id-3); }
+.kit-cfm [data-kind="user"] { --kit-cfm-tone: var(--kit-id-1); }
+.kit-cfm [data-kind="assistant"] { --kit-cfm-tone: var(--kit-id-2); }
+.kit-cfm [data-kind="tool"] { --kit-cfm-tone: var(--kit-id-4); }
+.kit-cfm [data-kind="file"] { --kit-cfm-tone: var(--kit-id-5); }
+.kit-cfm [data-kind="summary"] { --kit-cfm-tone: var(--kit-ok); }
+
+.kit-cfm__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--kit-space-2) var(--kit-space-3);
+  min-width: 0;
+}
+
+.kit-cfm__title {
+  margin: 0;
+  font-size: var(--kit-text-lg);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.kit-cfm__model {
+  padding: 0 var(--kit-space-2);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-pill);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+  line-height: 18px;
+}
+
+.kit-cfm__status {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kit-space-2);
+  margin-left: auto;
+}
+
+.kit-cfm__compacting {
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+  font-weight: 600;
+}
+
+.kit-cfm__pct {
+  font-size: var(--kit-text-xl);
+  font-weight: 650;
+}
+
+.kit-cfm__pct[data-level="warn"],
+.kit-cfm__auto[data-level="warn"] {
+  color: var(--kit-warn-ink);
+}
+
+.kit-cfm__meter {
+  position: relative;
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  box-shadow: inset 0 0 0 1px var(--kit-rule-soft);
+}
+
+.kit-cfm__slice {
+  flex: 0 0 auto;
+  height: 100%;
+  min-width: 0;
+  background: var(--kit-cfm-tone);
+  box-shadow: inset -1px 0 0 var(--kit-surface);
+  transition: filter var(--kit-fast) var(--kit-ease);
+}
+
+.kit-cfm__slice[data-lit="true"] {
+  filter: brightness(1.12) saturate(1.1);
+}
+
+.kit-cfm__slice[data-compacting="true"] {
+  background-color: color-mix(in srgb, var(--kit-cfm-tone) 45%, var(--kit-surface));
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--kit-cfm-tone) 90%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.kit-cfm__fold-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--kit-ink);
+  box-shadow: 0 0 0 1px var(--kit-surface);
+  pointer-events: none;
+}
+
+.kit-cfm__caption {
+  min-height: 1.4em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-cfm__figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--kit-space-1) var(--kit-space-3);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+}
+
+.kit-cfm__figures p {
+  margin: 0;
+}
+
+.kit-cfm__used {
+  color: var(--kit-ink);
+  font-size: var(--kit-text-lg);
+  font-weight: 600;
+}
+
+.kit-cfm__left {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--kit-space-1) var(--kit-space-3);
+  text-align: right;
+}
+
+.kit-cfm__scroll {
+  min-width: 0;
+  max-height: calc(var(--kit-cfm-rows, 7) * 2.25rem + 2 * var(--kit-space-1));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-sm);
+}
+
+.kit-cfm__list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: var(--kit-space-1);
+  list-style: none;
+}
+
+.kit-cfm__item {
+  min-width: 0;
+}
+
+.kit-cfm__row {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  min-height: 2rem;
+  min-width: 0;
+  padding: var(--kit-space-1) var(--kit-space-2);
+  border-radius: var(--kit-radius-sm);
+  cursor: pointer;
+}
+
+.kit-cfm__row:focus-visible {
+  outline: 2px solid var(--kit-ink-faint);
+  outline-offset: -2px;
+}
+
+.kit-cfm__item[data-lit="true"] > .kit-cfm__row {
+  background: var(--kit-raised);
+}
+
+.kit-cfm__icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--kit-cfm-tone);
+}
+
+.kit-cfm__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--kit-ink);
+  font-size: var(--kit-text-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-cfm__folded,
+.kit-cfm__more {
+  flex: 0 0 auto;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+}
+
+.kit-cfm__tag {
+  flex: 0 0 auto;
+  padding: 0 var(--kit-space-2);
+  border: 1px solid var(--kit-cfm-tone);
+  border-radius: var(--kit-radius-pill);
+  color: var(--kit-ink);
+  font-size: var(--kit-text-xs);
+  line-height: 16px;
+}
+
+.kit-cfm__marks {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding-left: 6px;
+}
+
+.kit-cfm__face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: -6px;
+  border: 1.5px solid var(--kit-surface);
+  border-radius: 50%;
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.kit-cfm__before {
+  flex: 0 0 auto;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+  text-decoration: line-through;
+}
+
+.kit-cfm__tokens {
+  flex: 0 0 auto;
+  min-width: 4.5ch;
+  color: var(--kit-ink);
+  font-size: var(--kit-text-sm);
+  font-weight: 600;
+  text-align: right;
+}
+
+.kit-cfm__empty {
+  margin: 0;
+  padding: var(--kit-space-4);
+  border: 1px dashed var(--kit-rule);
+  border-radius: var(--kit-radius);
+  color: var(--kit-ink-muted);
+  text-align: center;
+}
+
+.kit-cfm__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kit-space-1) var(--kit-space-3);
+  margin: 0;
+  padding: 0;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+  list-style: none;
+}
+
+.kit-cfm__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kit-cfm__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--kit-cfm-tone);
+}
+
+.kit-cfm__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.kit-cfm__compact {
+  min-height: 32px;
+  padding: 0 var(--kit-space-3);
+  border: 1px solid var(--kit-primary);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-primary);
+  color: var(--kit-on-primary);
+  font: inherit;
+  font-size: var(--kit-text-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kit-cfm__compact:focus-visible {
+  outline: 2px solid var(--kit-ink-faint);
+  outline-offset: 2px;
+}
+
+.kit-cfm__compact[aria-busy="true"] {
+  opacity: 0.7;
+}
+
+/* The card is a kit popover; the override is scoped under the meter so it wins over the
+ * popover's own sheet. */
+.kit-cfm .kit-cfm__card {
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 16px));
+  padding: var(--kit-space-3);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-pop);
+  color: var(--kit-ink);
+  font-size: var(--kit-text-md);
+}
+
+.kit-cfm__card p {
+  margin: 0;
+}
+
+.kit-cfm__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kit-space-2);
+  margin: var(--kit-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-cfm__cards--list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kit-cfm__card-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--kit-text-sm);
+}
+
+.kit-cfm__card-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-cfm__card-size {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.kit-cfm__card-more {
+  margin-top: var(--kit-space-2);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+}
+
+.kit-cfm__card-foot {
+  margin-top: var(--kit-space-2);
+  padding-top: var(--kit-space-2);
+  border-top: 1px solid var(--kit-rule-soft);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+}
+
+/* Motion runs only when the viewer has not asked for less. The static compacting tag and
+ * the hatched slice carry the state in every case. */
+@media (prefers-reduced-motion: no-preference) {
+  .kit-cfm__item {
+    animation: kit-cfm-in var(--kit-slow) var(--kit-ease) both;
+  }
+
+  .kit-cfm__item[data-kind="summary"] {
+    animation-name: kit-cfm-fold;
+  }
+
+  .kit-cfm__slice {
+    animation: kit-cfm-grow var(--kit-slow) var(--kit-ease) both;
+  }
+
+  .kit-cfm__slice[data-compacting="true"],
+  .kit-cfm__item[data-compacting="true"] > .kit-cfm__row {
+    animation: kit-cfm-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes kit-cfm-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes kit-cfm-fold {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes kit-cfm-grow {
+  from {
+    max-width: 0;
+    opacity: 0.4;
+  }
+}
+
+@keyframes kit-cfm-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 480px) {
+  .kit-cfm {
+    padding: var(--kit-space-3);
+  }
+
+  .kit-cfm__status {
+    margin-left: 0;
+  }
+
+  .kit-cfm__figures {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .kit-cfm__left {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .kit-cfm__icon {
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-cfm__before {
+    display: none;
+  }
+
+  .kit-cfm__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

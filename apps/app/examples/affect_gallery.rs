@@ -1,8 +1,5 @@
-#[path = "affect_gallery/main.rs"]
-mod gallery;
-
-pub use gallery::{Item, Section, glyph};
+//! The standalone affect gallery: `dx serve --package app --example affect_gallery`.
 
 fn main() {
-    gallery::main();
+    dioxus::launch(rv2_gallery::affect::AffectGallery);
 }

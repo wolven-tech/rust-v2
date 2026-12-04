@@ -37,3 +37,6 @@
 
 /* `rv2_ui::overlay`: dialog, drawer and toast, shown on `/kit`. */
 @import "../../../crates/rv2-ui/assets/overlay.css";
+
+/* The component library at `/components`. */
+@import "./library.css";

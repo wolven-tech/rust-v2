@@ -1,0 +1,467 @@
+/* File-manager window: title bar, content area, details pane and a path bar.
+ * Colours are kit registers only, so light and [data-theme="dark"] both follow
+ * the app's tokens. The window is a positioned, untransformed box: the context
+ * menu is position: fixed and must not be placed inside a transformed ancestor. */
+
+.kit-afb {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 60rem;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-card);
+  color: var(--kit-ink);
+  font-family: var(--kit-font);
+  font-size: var(--kit-text-md);
+  line-height: 1.35;
+  overflow: hidden;
+}
+
+.kit-afb__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kit-space-2);
+  padding: var(--kit-space-2) var(--kit-space-3);
+  border-bottom: 1px solid var(--kit-rule-soft);
+  background: var(--kit-raised);
+}
+.kit-afb__nav { display: flex; gap: var(--kit-space-1); }
+.kit-afb__title { flex: 1 1 8rem; min-width: 0; }
+.kit-afb__name {
+  margin: 0;
+  font-size: var(--kit-text-lg);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-afb__sub {
+  margin: 0;
+  font-size: var(--kit-text-sm);
+  color: var(--kit-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-afb__views {
+  display: inline-flex;
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius-sm);
+  overflow: hidden;
+}
+.kit-afb__search {
+  width: 10rem;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--kit-space-1) var(--kit-space-2);
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-surface);
+  color: var(--kit-ink);
+  font: inherit;
+}
+
+.kit-afb__icon-btn,
+.kit-afb__seg,
+.kit-afb__btn {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: var(--kit-space-1) var(--kit-space-2);
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-surface);
+  color: var(--kit-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.kit-afb__icon-btn:disabled { color: var(--kit-ink-muted); cursor: default; }
+.kit-afb__seg { border: 0; border-radius: 0; }
+.kit-afb__seg[aria-pressed="true"] { background: var(--kit-accent); color: var(--kit-on-ink); }
+.kit-afb__icon-btn:focus-visible,
+.kit-afb__seg:focus-visible,
+.kit-afb__btn:focus-visible,
+.kit-afb__search:focus-visible,
+.kit-afb__crumb-btn:focus-visible,
+.kit-afb__more:focus-visible,
+.kit-afb__disclose:focus-visible,
+.kit-afb__item:focus-visible,
+.kit-afb__row:focus-visible,
+.kit-afb__content:focus-visible,
+.kit-afb__menu:focus-visible,
+.kit-afb__quick:focus-visible,
+.kit-afb__pre:focus-visible {
+  outline: 2px solid var(--kit-ink-hover);
+  outline-offset: 2px;
+}
+
+.kit-afb__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.kit-afb__main { min-width: 0; }
+.kit-afb__content {
+  position: relative;
+  min-height: 12rem;
+  max-height: 26rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.kit-afb__empty {
+  margin: 0;
+  padding: var(--kit-space-5) var(--kit-space-4);
+  color: var(--kit-ink-muted);
+  text-align: center;
+}
+
+.kit-afb__icons {
+  position: relative;
+  width: 100%;
+  min-height: 12rem;
+  animation: kit-afb-swap var(--kit-fast) var(--kit-ease);
+}
+.kit-afb__item {
+  position: absolute;
+  width: 92px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kit-space-1);
+  padding: var(--kit-space-1);
+  border-radius: var(--kit-radius);
+  cursor: default;
+  user-select: none;
+  touch-action: none;
+}
+.kit-afb__item[aria-selected="true"] .kit-afb__name {
+  background: var(--kit-accent);
+  color: var(--kit-on-ink);
+}
+.kit-afb__name {
+  max-width: 100%;
+  padding: 0 var(--kit-space-1);
+  border-radius: var(--kit-radius-sm);
+  text-align: center;
+  font-size: var(--kit-text-sm);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.kit-afb__item .kit-afb__name { white-space: normal; }
+
+.kit-afb__glyph {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 38px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--kit-ink-muted) 40%, var(--kit-surface));
+}
+.kit-afb__glyph[data-kind="folder"]::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 0;
+  width: 18px;
+  height: 7px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--kit-ink-muted) 40%, var(--kit-surface));
+}
+.kit-afb__glyph[data-kind="file"] {
+  width: 36px;
+  height: 46px;
+  border: 1px solid var(--kit-rule);
+  background: var(--kit-surface);
+  border-radius: 3px;
+}
+.kit-afb__glyph--lg { width: 64px; height: 52px; }
+.kit-afb__glyph--lg[data-kind="file"] { width: 50px; height: 62px; }
+.kit-afb__logo { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+
+.kit-afb__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--kit-space-2);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+  white-space: nowrap;
+}
+.kit-afb__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.kit-afb__tag[data-status="running"] { color: var(--kit-ink); }
+.kit-afb__tag[data-status="waiting"] {
+  color: var(--kit-warn-ink);
+  background: color-mix(in srgb, var(--kit-warn) 18%, var(--kit-surface));
+}
+.kit-afb__tag[data-status="failed"] {
+  color: var(--kit-fault-ink);
+  background: color-mix(in srgb, var(--kit-fault) 16%, var(--kit-surface));
+}
+.kit-afb__tag[data-status="done"] {
+  color: var(--kit-ok-ink);
+  background: color-mix(in srgb, var(--kit-ok) 18%, var(--kit-surface));
+}
+.kit-afb__item > .kit-afb__tag { position: absolute; top: 4px; left: 4px; }
+
+.kit-afb__track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--kit-rule-soft);
+}
+.kit-afb__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kit-ink-hover);
+  transition: width var(--kit-slow) var(--kit-ease);
+}
+.kit-afb__track[data-indeterminate="true"] .kit-afb__fill {
+  width: 40%;
+  animation: kit-afb-shimmer 1.4s var(--kit-ease) infinite;
+}
+
+.kit-afb__more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kit-radius-sm);
+  background: transparent;
+  color: var(--kit-ink-muted);
+  cursor: pointer;
+}
+.kit-afb__table .kit-afb__more { position: static; }
+
+.kit-afb__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--kit-text-sm);
+  animation: kit-afb-swap var(--kit-fast) var(--kit-ease);
+}
+.kit-afb__table th,
+.kit-afb__table td {
+  padding: var(--kit-space-1) var(--kit-space-2);
+  border-bottom: 1px solid var(--kit-rule-soft);
+  text-align: left;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-afb__table th { color: var(--kit-ink-muted); font-weight: 500; }
+.kit-afb__table td:first-child { padding-inline-start: calc(var(--afb-depth, 0) * 1.25rem + var(--kit-space-2)); }
+.kit-afb__row { cursor: default; }
+.kit-afb__row[aria-selected="true"] { background: var(--kit-raised); }
+.kit-afb__row[aria-selected="true"] .kit-afb__name {
+  background: var(--kit-accent);
+  color: var(--kit-on-ink);
+  border-radius: var(--kit-radius-sm);
+}
+.kit-afb__table td .kit-afb__glyph { width: 20px; height: 16px; vertical-align: middle; margin-inline-end: var(--kit-space-1); }
+.kit-afb__table td .kit-afb__glyph[data-kind="file"] { width: 14px; height: 18px; }
+.kit-afb__table td .kit-afb__glyph[data-kind="folder"]::before { top: -3px; width: 8px; height: 3px; }
+.kit-afb__table .kit-afb__name { display: inline; }
+.kit-afb__table .kit-afb__tag { position: static; }
+.kit-afb__disclose {
+  width: 1.2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kit-ink-muted);
+  cursor: pointer;
+}
+.kit-afb__table .kit-afb__name { padding: 0; }
+
+@container (max-width: 36rem) {
+  .kit-afb__col--model { display: none; }
+}
+@container (max-width: 28rem) {
+  .kit-afb__col--tokens { display: none; }
+}
+@container (max-width: 20rem) {
+  .kit-afb__col--size { display: none; }
+}
+
+.kit-afb__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-2);
+  min-width: 0;
+  padding: var(--kit-space-3) var(--kit-space-4);
+  border-top: 1px solid var(--kit-rule-soft);
+  background: var(--kit-surface);
+}
+.kit-afb__detail-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--kit-space-1);
+}
+.kit-afb__detail-name { margin: 0; font-size: var(--kit-text-lg); font-weight: 600; overflow-wrap: anywhere; }
+.kit-afb__detail-kind { margin: 0; font-size: var(--kit-text-sm); color: var(--kit-ink-muted); }
+.kit-afb__detail-summary { margin: 0; color: var(--kit-ink-muted); overflow-wrap: anywhere; }
+.kit-afb__info { margin: 0; display: grid; gap: var(--kit-space-1); }
+.kit-afb__info-row { display: flex; justify-content: space-between; gap: var(--kit-space-2); font-size: var(--kit-text-sm); }
+.kit-afb__info-row dt { color: var(--kit-ink-muted); }
+.kit-afb__info-row dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+
+.kit-afb__path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kit-space-2);
+  padding: var(--kit-space-2) var(--kit-space-3);
+  border-top: 1px solid var(--kit-rule-soft);
+  background: var(--kit-raised);
+  font-size: var(--kit-text-sm);
+}
+.kit-afb__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kit-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.kit-afb__crumb { display: inline-flex; align-items: center; gap: var(--kit-space-1); min-width: 0; }
+.kit-afb__crumb-btn {
+  padding: 0 var(--kit-space-1);
+  border: 0;
+  border-radius: var(--kit-radius-sm);
+  background: transparent;
+  color: var(--kit-ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.kit-afb__crumb [aria-current="location"] { font-weight: 600; color: var(--kit-ink); }
+.kit-afb__sep { color: var(--kit-ink-muted); }
+.kit-afb__count { margin-inline-start: auto; color: var(--kit-ink-muted); font-variant-numeric: tabular-nums; }
+
+.kit-afb__quick-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--kit-space-4);
+  background: var(--kit-scrim);
+  animation: kit-afb-fade var(--kit-fast) var(--kit-ease);
+}
+.kit-afb__quick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-3);
+  width: 100%;
+  max-width: 40rem;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: var(--kit-space-4);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-pop);
+  overflow: auto;
+}
+.kit-afb__quick-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--kit-space-3); }
+.kit-afb__quick-head h3 { margin: 0; font-size: var(--kit-text-lg); overflow-wrap: anywhere; }
+.kit-afb__quick-meta { margin: 0; font-size: var(--kit-text-sm); color: var(--kit-ink-muted); }
+.kit-afb__quick-body { display: grid; gap: var(--kit-space-3); }
+.kit-afb__block { display: grid; gap: var(--kit-space-1); min-width: 0; }
+.kit-afb__block h4 { margin: 0; font-size: var(--kit-text-sm); color: var(--kit-ink-muted); font-weight: 600; }
+.kit-afb__pre {
+  margin: 0;
+  max-height: 9rem;
+  overflow: auto;
+  padding: var(--kit-space-2) var(--kit-space-3);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  color: var(--kit-ink);
+  font-family: var(--kit-mono);
+  font-size: var(--kit-text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kit-afb__quick-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kit-space-3);
+  font-size: var(--kit-text-sm);
+  color: var(--kit-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.kit-afb__outcome[data-failed="true"] { color: var(--kit-fault-ink); }
+
+.kit-afb__menu {
+  position: fixed;
+  z-index: 20;
+  min-width: 11rem;
+  box-sizing: border-box;
+  padding: var(--kit-space-1);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-pop);
+  color: var(--kit-ink);
+  font-size: var(--kit-text-sm);
+}
+.kit-afb__menu-item {
+  padding: var(--kit-space-1) var(--kit-space-2);
+  border-radius: var(--kit-radius-sm);
+  cursor: default;
+}
+.kit-afb__menu-item[data-active="true"] { background: var(--kit-accent); color: var(--kit-on-ink); }
+
+@container (min-width: 40rem) {
+  .kit-afb__body { grid-template-columns: minmax(0, 1fr) 16rem; }
+  .kit-afb__details { border-top: 0; border-left: 1px solid var(--kit-rule-soft); }
+}
+
+@keyframes kit-afb-swap {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes kit-afb-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes kit-afb-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
+}
+
+/* Reduced motion also comes from kit.css (durations to 1ms). Here the shimmer is
+ * removed outright, so an indeterminate bar shows no fill value and no motion. */
+@media (prefers-reduced-motion: reduce) {
+  .kit-afb__track[data-indeterminate="true"] .kit-afb__fill {
+    animation: none;
+    width: 0;
+  }
+  .kit-afb__fill { transition: none; }
+}
