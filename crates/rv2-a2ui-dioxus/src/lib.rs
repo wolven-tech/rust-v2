@@ -18,6 +18,14 @@ use rv2_a2ui::catalog::{self, Node, Operand};
 use rv2_a2ui::{ActionRequest, Dyn, Surfaces};
 use serde_json::Value;
 
+/// A field draft offered to the host before the model changes.
+pub struct Edit {
+    pub surface_id: String,
+    pub component_id: String,
+    pub path: String,
+    pub value: String,
+}
+
 /// One surface, rendered from `root`. Until `root` arrives it shows a
 /// skeleton, which is v0.9.1's "nothing to render yet".
 #[component]
@@ -25,6 +33,8 @@ pub fn A2uiSurface(
     surfaces: Signal<Surfaces>,
     surface_id: String,
     on_action: EventHandler<ActionRequest>,
+    #[props(default)] on_edit: Option<EventHandler<Edit>>,
+    #[props(default)] field_error: Option<(String, String)>,
 ) -> Element {
     let ready = surfaces
         .read()
@@ -35,7 +45,7 @@ pub fn A2uiSurface(
     }
     rsx! {
         div { "data-a2ui-surface": "{surface_id}",
-            NodeView { surfaces, surface_id: surface_id.clone(), id: "root", on_action }
+            NodeView { surfaces, surface_id: surface_id.clone(), id: "root", on_action, on_edit, field_error: field_error.clone() }
         }
     }
 }
@@ -46,41 +56,41 @@ fn NodeView(
     surface_id: String,
     id: String,
     on_action: EventHandler<ActionRequest>,
+    #[props(default)] on_edit: Option<EventHandler<Edit>>,
+    #[props(default)] field_error: Option<(String, String)>,
 ) -> Element {
-    let (node, data) = {
-        let guard = surfaces.read();
-        let Some(surface) = guard.get(&surface_id) else {
-            return rsx! {};
-        };
-        let Some(node) = surface.node(&id) else {
-            return rsx! { rv2_ui::Skeleton { lines: 1 } };
-        };
-        (node.clone(), surface.data().clone())
+    let guard = surfaces.read();
+    let Some(surface) = guard.get(&surface_id) else {
+        return rsx! {};
     };
-    let text = |value: &Dyn<String>| value.resolve(&data);
-    let maybe = |value: &Option<Dyn<String>>| value.as_ref().map(|v| v.resolve(&data));
+    let Some(node) = surface.node(&id) else {
+        return rsx! { rv2_ui::Skeleton { lines: 1 } };
+    };
+    let data = surface.data();
+    let text = |value: &Dyn<String>| value.resolve(data);
+    let maybe = |value: &Option<Dyn<String>>| value.as_ref().map(|v| v.resolve(data));
     let kids = |ids: &[String]| {
         rsx! {
             for child in ids.iter().cloned() {
-                NodeView { key: "{child}", surfaces, surface_id: surface_id.clone(), id: child, on_action }
+                NodeView { key: "{child}", surfaces, surface_id: surface_id.clone(), id: child, on_action, on_edit, field_error: field_error.clone() }
             }
         }
     };
 
     match node {
         Node::Column { children } => rsx! {
-            div { class: "flex flex-col gap-4", {kids(&children)} }
+            div { class: "flex flex-col gap-4", {kids(children)} }
         },
         Node::Grid { children, columns } => rsx! {
-            rv2_ui::Grid { columns, {kids(&children)} }
+            rv2_ui::Grid { columns: *columns, {kids(children)} }
         },
         Node::Card {
             children,
             pad,
             surface,
         } => rsx! {
-            rv2_ui::Card { pad: map_pad(pad), surface: map_surface(surface), class: "flex flex-col gap-4",
-                {kids(&children)}
+            rv2_ui::Card { pad: map_pad(*pad), surface: map_surface(*surface), class: "flex flex-col gap-4",
+                {kids(children)}
             }
         },
         Node::Heading {
@@ -88,23 +98,23 @@ fn NodeView(
             level,
             size,
         } => rsx! {
-            rv2_ui::Heading { level, size: map_heading(size), "{text(&heading)}" }
+            rv2_ui::Heading { level: *level, size: map_heading(*size), "{text(heading)}" }
         },
         Node::Text { text: body, tone } => rsx! {
-            rv2_ui::Text { tone: map_tone(tone), "{text(&body)}" }
+            rv2_ui::Text { tone: map_tone(*tone), "{text(body)}" }
         },
         Node::Callout {
             text: body,
             title,
             verdict,
         } => rsx! {
-            rv2_ui::Callout { verdict: map_verdict(verdict), title: maybe(&title), "{text(&body)}" }
+            rv2_ui::Callout { verdict: map_verdict(*verdict), title: maybe(title), "{text(body)}" }
         },
         Node::Stamp {
             text: word,
             verdict,
         } => rsx! {
-            rv2_ui::Stamp { verdict: map_verdict(verdict), "{text(&word)}" }
+            rv2_ui::Stamp { verdict: map_verdict(*verdict), "{text(word)}" }
         },
         Node::StatStrip { stats, density } => {
             let stats = stats
@@ -116,7 +126,7 @@ fn NodeView(
                     lean: map_lean(stat.lean),
                 })
                 .collect();
-            rsx! { rv2_ui::StatStrip { stats, density: map_density(density) } }
+            rsx! { rv2_ui::StatStrip { stats, density: map_density(*density) } }
         }
         Node::ResultPanel {
             label,
@@ -125,10 +135,10 @@ fn NodeView(
             lean,
         } => rsx! {
             rv2_ui::ResultPanel {
-                label: text(&label),
-                value: text(&value),
-                context: maybe(&context),
-                lean: map_lean(lean),
+                label: text(label),
+                value: text(value),
+                context: maybe(context),
+                lean: map_lean(*lean),
             }
         },
         Node::Meter {
@@ -140,12 +150,12 @@ fn NodeView(
             critical_at,
         } => rsx! {
             rv2_ui::Meter {
-                label: text(&label),
-                value: value.resolve(&data),
-                max: max.resolve(&data),
-                readout: text(&readout),
-                warn_at,
-                critical_at,
+                label: text(label),
+                value: value.resolve(data),
+                max: max.resolve(data),
+                readout: text(readout),
+                warn_at: *warn_at,
+                critical_at: *critical_at,
             }
         },
         Node::TextField {
@@ -155,18 +165,19 @@ fn NodeView(
             help,
             input_type,
         } => {
-            let current = Dyn::<String>::Bound(value.clone()).resolve(&data);
+            let current = Dyn::<String>::Bound(value.clone()).resolve(data);
             let path = value.path().to_owned();
             let target = surface_id.clone();
             rsx! {
                 rv2_ui::TextField {
                     id: field_id(&surface_id, &id),
-                    label: text(&label),
+                    label: text(label),
                     value: current,
-                    placeholder: maybe(&placeholder).unwrap_or_default(),
-                    help: maybe(&help),
+                    error: field_error.as_ref().filter(|(field,_)| field==&id).map(|(_,msg)|msg.clone()),
+                    placeholder: maybe(placeholder).unwrap_or_default(),
+                    help: maybe(help),
                     r#type: input_type.wire(),
-                    oninput: move |event: FormEvent| write(surfaces, &target, &path, event.value()),
+                    oninput: move |event: FormEvent| edit_field(surfaces, on_edit, &target, &id, &path, event.value()),
                 }
             }
         }
@@ -177,18 +188,19 @@ fn NodeView(
             suffix,
             help,
         } => {
-            let current = Dyn::<String>::Bound(value.clone()).resolve(&data);
+            let current = Dyn::<String>::Bound(value.clone()).resolve(data);
             let path = value.path().to_owned();
             let target = surface_id.clone();
             rsx! {
                 rv2_ui::UnitField {
                     id: field_id(&surface_id, &id),
-                    label: text(&label),
+                    label: text(label),
                     value: current,
-                    prefix: maybe(&prefix),
-                    suffix: maybe(&suffix),
-                    help: maybe(&help),
-                    oninput: move |event: FormEvent| write(surfaces, &target, &path, event.value()),
+                    error: field_error.as_ref().filter(|(field,_)| field==&id).map(|(_,msg)|msg.clone()),
+                    prefix: maybe(prefix),
+                    suffix: maybe(suffix),
+                    help: maybe(help),
+                    oninput: move |event: FormEvent| edit_field(surfaces, on_edit, &target, &id, &path, event.value()),
                 }
             }
         }
@@ -197,11 +209,12 @@ fn NodeView(
             variant,
             action,
         } => {
+            let action = action.clone();
             let disabled = action.is_none();
             let source = id.clone();
             rsx! {
                 rv2_ui::Button {
-                    variant: map_variant(variant),
+                    variant: map_variant(*variant),
                     disabled,
                     onclick: move |_| {
                         let Some(action) = &action else { return };
@@ -215,17 +228,29 @@ fn NodeView(
                             on_action.call(request);
                         }
                     },
-                    "{text(&label)}"
+                    "{text(label)}"
                 }
             }
         }
     }
 }
 
-/// A write fails only for an array index the model does not have; the field
-/// then keeps its previous value, which is visible rather than silent.
-fn write(mut surfaces: Signal<Surfaces>, surface_id: &str, path: &str, typed: String) {
-    if let Some(surface) = surfaces.write().get_mut(surface_id) {
+fn edit_field(
+    mut surfaces: Signal<Surfaces>,
+    handler: Option<EventHandler<Edit>>,
+    surface_id: &str,
+    id: &str,
+    path: &str,
+    typed: String,
+) {
+    if let Some(handler) = handler {
+        handler.call(Edit {
+            surface_id: surface_id.to_owned(),
+            component_id: id.to_owned(),
+            path: path.to_owned(),
+            value: typed,
+        });
+    } else if let Some(surface) = surfaces.write().get_mut(surface_id) {
         let _ = surface.set_value(path, Value::String(typed));
     }
 }

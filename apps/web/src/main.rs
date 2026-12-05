@@ -23,6 +23,8 @@
 
 #![allow(non_snake_case)]
 
+mod collection;
+use collection::Collection;
 mod kit_catalogue;
 mod kit_records;
 mod kit_templates;
@@ -78,6 +80,8 @@ enum Route {
     Motion {},
     #[route("/kit")]
     Kit {},
+    #[route("/a2ui")]
+    Collection {},
 }
 
 fn main() {
@@ -421,6 +425,7 @@ fn Kit() -> Element {
                         NavLink::route("press", "Buttons", "#press"),
                         NavLink::route("chips", "Chips", "#chips"),
                         NavLink::route("cards", "Cards", "#cards"),
+                        NavLink::route("collection", "A2UI collection", "/a2ui"),
                     ],
                     current: "press",
                 }
@@ -826,7 +831,7 @@ fn About() -> Element {
             Section {
                 Container { width: Width::Prose,
                     Eyebrow { "Product foundation" }
-                    Heading { level: 1, size: HeadingSize::Display, "About rust-v2" }
+                    Heading { level: 1, size: HeadingSize::Display, "About {PUBLIC_PRODUCT_NAME}" }
                     Text { class: "mt-4", tone: Tone::Muted,
                         "One Cargo workspace: Axum API, public Dioxus site, browser app, and \
                          AllSource underneath. Product identity stays outside shared crates."

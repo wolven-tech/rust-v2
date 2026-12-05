@@ -12,3 +12,4 @@ publish = false
 rv2-isa = { path = "../isa" }
 serde_json.workspace = true
 sha2.workspace = true
+rv2-a2ui.workspace = true
