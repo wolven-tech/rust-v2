@@ -1,10 +1,7 @@
 name: CI
 
-# One job, on pull requests. Actions minutes are an organisation-wide budget
-# (2,000 a month on the free plan); when it runs out, no job in any repository
-# starts. Each job is billed per started minute, so this workflow runs the
-# fewest jobs that still gate a merge. Every product repository starts from this
-# file, so its cost is multiplied by every bet.
+# Run the inexpensive checks first. The required check job fails if they
+# fail, and spends build and test minutes only after they pass.
 #
 # - No run on push to main: main receives the commit the pull request already
 #   checked.
@@ -13,7 +10,7 @@ name: CI
 # - The supply-chain and live-Core checks are separate workflows that run only
 #   when the files they judge change (`deps.yml`, `live.yml`).
 #
-# Each phase of the local gate gets its own deadline on the same runner.
+# Each phase of the local gate gets its own deadline.
 
 on:
   pull_request:
@@ -25,16 +22,16 @@ on:
 # none is set. Its clippy step already denies warnings.
 env:
   CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: check
+  verify:
+    name: lint and verify
     runs-on: ubuntu-latest
-    # A hang guard, not a budget: a cold-cache run measured 10m on 2026-11-22.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -42,11 +39,33 @@ jobs:
         with:
           # Only main's cache is restorable by every pull request.
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build --locked -p xtask
+        timeout-minutes: 5
       - run: cargo xtask ci lint
+        timeout-minutes: 5
+      - run: cargo xtask ci verify
+        timeout-minutes: 5
+  check:
+    name: check
+    needs: verify
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Require successful lint and verification
+        if: needs.verify.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build --locked -p xtask
         timeout-minutes: 5
       - run: cargo xtask ci build
         timeout-minutes: 5
-      - run: cargo xtask ci test
+      - run: cargo test --locked --workspace --lib --no-run
         timeout-minutes: 5
-      - run: cargo xtask ci verify
+      - run: cargo test --locked --workspace --tests --no-run
+        timeout-minutes: 5
+      - run: cargo xtask ci test
         timeout-minutes: 5
