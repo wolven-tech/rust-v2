@@ -149,6 +149,7 @@ pub fn stage_app() -> Fallible {
 pub fn stage() -> Fallible {
     let root = workspace_root()?;
     let source = root.join(DX_OUTPUT);
+    crate::collection_art::reviewed(&root)?;
     let destination = root.join(STAGED_OUTPUT);
     if !source.join("index.html").is_file() {
         return Err(format!(
@@ -197,6 +198,7 @@ pub fn stage() -> Fallible {
         fs::write(assets.join(name), source)?;
     }
     prune_unreferenced_assets(&destination)?;
+    crate::collection_art::stage(&root, &destination)?;
 
     routes.sort();
     routes.dedup();

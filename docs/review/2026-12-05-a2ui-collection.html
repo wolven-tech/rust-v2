@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A2UI collection rendering review</title>
+<style>
+:root{color-scheme:light dark;font:17px/1.6 system-ui}
+body{margin:3rem auto;padding:0 1rem;max-width:58rem;overflow-wrap:anywhere}
+h1,h2{line-height:1.16}p,li{max-width:74ch}figure{margin:2rem 0}
+img{max-width:100%;height:auto;border:1px solid gray}figcaption,code{font-size:.9rem}
+th,td{text-align:left;padding:.4rem .75rem;border-bottom:1px solid gray}
+pre{white-space:pre-wrap}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+table{width:100%;table-layout:fixed}button{font:inherit;min-height:44px;cursor:pointer}
+</style>
+<a href="#proof">Skip to evidence</a>
+<main id="proof">
+<h1>One print job across 13 A2UI previews</h1>
+<p>On <a href="https://github.com/wolven-tech/rust-v2/commit/cb227a6a21a4fd39c3d8cf6df5e5d8214ffeb509">cb227a6</a>, the site had no <code>/a2ui</code> route. At <code>08d576d</code> the kit links to a local collection that renders the released protocol and discloses the messages for each example. See the <a href="../plans/2026-12-05-a2ui-collection-design.md">approved design</a> and <a href="../plans/2026-12-05-a2ui-collection-code-review.md">independent review</a>.</p>
+
+<h2>Native rendering took 47% less time in the large-model test</h2>
+<table><tr><th>Renderer</th><th>Median</th><th>HTML bytes</th></tr>
+<tr><td>cb227a6 · Copy per node</td><td>1.188 ms</td><td>5,960</td></tr>
+<tr><td>08d576d · Borrow per node</td><td>0.626 ms</td><td>5,960</td></tr></table>
+<p>Apple Silicon, Rust 1.97.1, release profile. The test timed surface setup, virtual DOM construction and HTML rendering across ten warm iterations. Each fixture contained 128 bound leaves and one unused 256 KiB string. The two outputs matched byte for byte. NodeView borrows the node and model during synchronous resolution. The button still reads the current model at activation. An independent run of the same binaries recorded 2.611 ms and 1.012 ms. Timings vary with machine load and model size.</p>
+<p>Baseline renderer blob <code>670eee2a83ea285906b134e06f6a73b69c9a76fc</code>. HTML SHA-256 <code>c3dc0cdd0e59068ce98d72d5ed0238431638a778678ece39e1877975b0b70a3f</code>. To reproduce, run the same test on both revisions by copying the benchmark function to a detached baseline checkout.</p>
+<pre>cargo test --release -p rv2-a2ui-dioxus --test render many_bound -- --nocapture</pre><p><strong>Pass</strong> · Both builds print the same markup and a median.</p>
+
+<h2>Calculate fits above the fold</h2>
+<p>Google Chrome 158.0.8127.108, isolated headless profiles. All 13 names at 320, 390 and 1280 px in both color schemes passed the browser journey and axe-core 4.10.2 checks within the collection. The test serves staged files locally through Playwright request interception. Calculate ends at 493 px on a 390 × 844 viewport. No earlier screenshot exists for this route.</p>
+<p>One artwork request on initial load. The 26 WebPs total 83,084 bytes. Largest file 6,136 bytes. The original sheet stays outside the public build. The 80 px mobile square retained its dimensions when blocked.</p>
+<table><tr><th>Art</th><th>Click to result DOM change</th><th>Layout shift sum</th></tr>
+<tr><td>Loaded</td><td>0.85 ms</td><td>0</td></tr>
+<tr><td>Blocked</td><td>1.00 ms</td><td>0</td></tr></table>
+<p>390 px at 2× pixel density. Median of ten warm submissions. Shift excludes recent input. These local measurements exclude network latency and time to paint. They do not establish field INP, LCP or screen-reader behavior.</p>
+<p>Source revision 08d576d before adding this report. Web tree <code>46c1ce49370fd7566e8646a3946ac94286fa7bf2</code>, renderer tree <code>857606966096978bf24d1113c4cc74a7a39effd8</code>. Screenshots show the accepted result in the actual staged build. The site used Rendergate branding for testing only.</p>
+<figure><img width="390" loading="lazy" src="assets/a2ui-collection/390-light.png" alt="Light mobile view with 12 copies and a result of 24 sheets"><figcaption>390 × 844, light · 2026-12-05 12:55:02 UTC · Chrome 158.0.8127.108, isolated profile · PID 5120 · window 1311340838</figcaption></figure>
+<figure><img width="1280" loading="lazy" src="assets/a2ui-collection/1280-dark.png" alt="Dark desktop view with component list next to the same calculation"><figcaption>1280 × 844, dark · 2026-12-05 12:55:08 UTC · Chrome 158.0.8127.108, isolated profile · PID 5120 · window 1311340844</figcaption></figure>
+<h2>Repeat the browser checks</h2>
+<p>Follow the <a href="../../.github/workflows/collection.yml">release and Chrome workflow</a>. Set PLAYWRIGHT_MODULE to the installed Playwright package and AXE_PATH to axe.min.js. The test requires Google Chrome.</p>
+<pre>node apps/web/tests/collection.browser.cjs</pre><p><strong>Pass</strong> · Six rows of 13 entries and exit code 0.</p>
+<ol>
+<li>Open the kit and follow A2UI collection. Enter 12, tab to Calculate sheets and press Enter. Expand Wire messages. <strong>Pass</strong> · The panel shows 24 and the request carries 12.</li>
+<li>Change 12 to 13 and back. The previous result must stay cleared until resubmission. Try 0, then correct it. <strong>Pass</strong> · Correction restores the answer and Reset restores 10.</li>
+<li>Check both field types with an oversized paste. The draft and focus must survive repeated refusal. Switch examples. <strong>Pass</strong> · The prior draft is gone.</li>
+<li>With a screen reader, check that each changed result and correction is announced once. <strong>Pass</strong> · Focus stays visible after resizing and text remains legible in forced colors.</li>
+</ol>
+<h2>Unstaged images exceed the size budget</h2>
+<p>Dioxus emits lossless copies in its raw build output. Serve the hydrated release under <code>.fly-artifacts/web</code>. A 44,792-byte Column image identifies an unstaged build. Disabled controls after loading indicate missing hydration.</p>
+<h2>The labels fit beside the result</h2>
+<p>The mobile capture shows the sheet count, basis and disclosure together. The desktop capture shows selection and result side by side. A width assertion alone cannot establish legibility.</p>
+<h2>Speech and production performance remain untested</h2>
+<p>No Safari or VoiceOver session, authenticated runway journey or production deployment is included. The shared field write path was tested with native Dioxus events. Static illustrations have no editable 3D geometry.</p>
+</main>
+<script>
+for (const block of document.querySelectorAll('pre')) {
+  const button = document.createElement('button')
+  button.textContent = 'Copy command'
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(block.textContent)
+      button.textContent = 'Copied'
+    } catch {
+      window.getSelection().selectAllChildren(block)
+      button.textContent = 'Command selected. Copy with your keyboard.'
+    }
+  }
+  block.after(button)
+}
+</script>
+</html>

@@ -31,6 +31,7 @@
 //! Not covered here: `cargo deny` (its own job, needs a separate tool install)
 //! and the release bundle (slow, and `meta build` owns it).
 
+mod collection_art;
 mod discovery;
 mod kit_colours;
 mod kit_eval;

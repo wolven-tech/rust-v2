@@ -662,7 +662,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 240,
+        "line": 244,
         "code": "ArrowLink { href: \"/#how-it-works\", \"See how it works\" }"
       },
       "guarantees": []
@@ -1530,7 +1530,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 246,
+        "line": 250,
         "code": "Divider {}"
       },
       "guarantees": []
@@ -1600,7 +1600,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 350,
+        "line": 354,
         "code": "Faq {\n    items: vec![\n        QandA::new(\n            \"Is everything event-sourced?\",\n            \"No. Rate-limit counters, session caches, blob bytes and search \\\n             indexes are not. AllSource has no unique index and no \\\n             cross-entity transaction, so uniqueness is enforced elsewhere.\",\n        ),\n        QandA::new(\n            \"What happens when a read model changes shape?\",\n            \"Rename the worker's durable consumer id and it replays from \\\n             zero. Run old and new in parallel, cut reads over, delete the old state.\",\n        ),\n        QandA::new(\n            \"Can an old event stop deserializing?\",\n            \"Not if evolution stays additive. Every post-v1 field carries a \\\n             serde default, and a golden-JSON corpus test proves it.\",\n        ),\n    ],\n}"
       },
       "guarantees": []
@@ -1894,7 +1894,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 191,
+        "line": 195,
         "code": "PageEntrance { {children} }"
       },
       "guarantees": []
@@ -2314,7 +2314,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 834,
+        "line": 839,
         "code": "NavigationRail {\n    label: \"About sections\",\n    items: vec![\n        NavLink::new(\"01 Foundation\", \"#foundation\"),\n        NavLink::new(\"02 Browser boundary\", \"#boundary\"),\n        NavLink::new(\"03 Release gate\", \"#release\"),\n    ],\n}"
       },
       "guarantees": []
@@ -2455,7 +2455,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 192,
+        "line": 196,
         "code": "Footer {\n    columns: vec![\n        FooterColumn::new(\n            \"Product\",\n            vec![\n                NavLink::new(\"How it works\", \"/#how-it-works\"),\n                NavLink::new(\"Pricing\", \"/#pricing\"),\n                NavLink::new(\"FAQ\", \"/#faq\"),\n            ],\n        ),\n        FooterColumn::new(\n            \"Legal\",\n            vec![\n                NavLink::new(\"Privacy\", \"/privacy\"),\n                NavLink::new(\"Terms\", \"/terms\"),\n            ],\n        ),\n        FooterColumn::new(\n            \"Elsewhere\",\n            vec![NavLink::new(\"AllSource\", \"https://github.com/all-source-os/all-source\").external()],\n        ),\n    ],\n    note: rsx! {\n        p { \"Built on AllSource. One datastore, one language, no TypeScript in the data path.\" }\n    },\n}"
       },
       "guarantees": []
@@ -2506,7 +2506,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 233,
+        "line": 237,
         "code": "Hero {\n    eyebrow: \"Event-sourced by default\",\n    headline: \"See every fact before it reaches your read model\",\n    subheadline: \"One datastore, one language. Every write is an event; every \\\n                  read is a fold you can replay.\",\n    actions: rsx! {\n        LinkButton { href: \"/#pricing\", size: Size::Large, \"Get started\" }\n        ArrowLink { href: \"/#how-it-works\", \"See how it works\" }\n    },\n}"
       },
       "guarantees": []
@@ -2550,7 +2550,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 269,
+        "line": 273,
         "code": "FeatureCard {\n    step: 1,\n    title: \"Complete history\",\n    body: \"Nothing is overwritten. Every state the system has ever been in is still queryable.\",\n    action: rsx! {\n        ArrowLink { href: \"/#faq\", \"Read more\" }\n    },\n}"
       },
       "guarantees": []
@@ -2573,7 +2573,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 253,
+        "line": 257,
         "code": "StepList {\n    steps: vec![\n        Step::new(\"Append\", \"A command validates, then appends one immutable event to AllSource.\"),\n        Step::new(\"Fold\", \"A projection worker folds the stream into a read model, checkpointed as it goes.\"),\n        Step::new(\"Read\", \"The API serves the folded state. Rebuild it any time by replaying from zero.\"),\n    ],\n}"
       },
       "guarantees": []
@@ -2667,7 +2667,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 321,
+        "line": 325,
         "code": "PricingCard {\n    title: \"Community\",\n    price: \"£0\",\n    cadence: \"forever\",\n    features: vec![\n        \"Full event store\".to_string(),\n        \"Projections and replay\".to_string(),\n        \"Vector and keyword search\".to_string(),\n        \"Apache 2.0\".to_string(),\n    ],\n    action: rsx! {\n        LinkButton {\n            href: \"https://github.com/all-source-os/all-source\",\n            external: true,\n            size: Size::Large,\n            class: \"w-full\",\n            \"Read the source\",\n        }\n    },\n    note: \"Replication and multi-tenancy are BSL 1.1, converting to Apache 2.0 in 2029.\",\n}"
       },
       "guarantees": []
@@ -3013,7 +3013,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 438,
+        "line": 443,
         "code": "PressLink { href: \"#cards\", icon: STAR_ICON.to_string(), \"Find an activity\" }"
       },
       "guarantees": [
@@ -3070,7 +3070,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 477,
+        "line": 482,
         "code": "SaveToggle {\n    saved: saved.read().contains(&title),\n    icon: HEART_ICON.to_string(),\n    ontoggle: move |next: bool| {\n        let mut list = saved.write();\n        if next { list.push(title) } else { list.retain(|t| *t != title) }\n    },\n    if saved.read().contains(&title) { \"Saved\" } else { \"Save\" }\n}"
       },
       "guarantees": [
@@ -3113,7 +3113,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 450,
+        "line": 455,
         "code": "ChipGroup { label: \"Filter activities\", class: \"mt-6\",\n    for name in FILTERS {\n        Chip {\n            active: filter() == name,\n            icon: (name == \"All\").then(|| STAR_ICON.to_string()),\n            onclick: move |_| filter.set(name),\n            \"{name}\"\n        }\n    }\n}"
       },
       "guarantees": [
@@ -3163,7 +3163,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 452,
+        "line": 457,
         "code": "Chip {\n    active: filter() == name,\n    icon: (name == \"All\").then(|| STAR_ICON.to_string()),\n    onclick: move |_| filter.set(name),\n    \"{name}\"\n}"
       },
       "guarantees": [
@@ -3234,7 +3234,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 470,
+        "line": 475,
         "code": "MediaCard {\n    key: \"{title}\",\n    href: \"#cards\",\n    image: SCENES[i].to_string(),\n    title,\n    label: format!(\"{kind} · Activity idea\"),\n    actions: rsx! {\n        SaveToggle {\n            saved: saved.read().contains(&title),\n            icon: HEART_ICON.to_string(),\n            ontoggle: move |next: bool| {\n                let mut list = saved.write();\n                if next { list.push(title) } else { list.retain(|t| *t != title) }\n            },\n            if saved.read().contains(&title) { \"Saved\" } else { \"Save\" }\n        }\n    },\n    Text { tone: Tone::Muted, \"{body}\" }\n}"
       },
       "guarantees": [
@@ -3312,8 +3312,8 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 415,
-        "code": "Masthead {\n    brand: \"The Play Desk\",\n    mark: STAR_ICON.to_string(),\n    subtitle: \"Tactile controls, in the palette they were drawn in\",\n    strap: (\"rv2-ui · tactile\".to_string(), \"Theme: playful\".to_string()),\n    items: vec![\n        NavLink::route(\"press\", \"Buttons\", \"#press\"),\n        NavLink::route(\"chips\", \"Chips\", \"#chips\"),\n        NavLink::route(\"cards\", \"Cards\", \"#cards\"),\n    ],\n    current: \"press\",\n}"
+        "line": 419,
+        "code": "Masthead {\n    brand: \"The Play Desk\",\n    mark: STAR_ICON.to_string(),\n    subtitle: \"Tactile controls, in the palette they were drawn in\",\n    strap: (\"rv2-ui · tactile\".to_string(), \"Theme: playful\".to_string()),\n    items: vec![\n        NavLink::route(\"press\", \"Buttons\", \"#press\"),\n        NavLink::route(\"chips\", \"Chips\", \"#chips\"),\n        NavLink::route(\"cards\", \"Cards\", \"#cards\"),\n        NavLink::route(\"collection\", \"A2UI collection\", \"/a2ui\"),\n    ],\n    current: \"press\",\n}"
       },
       "guarantees": [
         {
@@ -3341,7 +3341,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 431,
+        "line": 436,
         "code": "Sparkle {}"
       },
       "guarantees": []
@@ -3378,7 +3378,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 504,
+        "line": 509,
         "code": "StatStrip {\n    density: Density::Hero,\n    stats: vec![\n        Stat::new(\"Sessions\", \"14\"),\n        Stat::new(\"Spent\", \"£212\").note(\"this month\"),\n        Stat::new(\"Budget left\", \"+£38\").lean(Lean::Good),\n        Stat::new(\"Fees\", \"£41\").lean(Lean::Close),\n    ],\n}"
       },
       "guarantees": [
@@ -3458,7 +3458,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 527,
+        "line": 532,
         "code": "ResultPanel { label: \"True cost\", value: \"£18.40\", context: format!(\"per session, {}\", period()),\n    SplitBar {\n        label: \"Session cost\",\n        parts: vec![\n            Part::new(\"Energy\", 14.2, \"£14.20\", \"var(--color-ink)\"),\n            Part::new(\"Fees\", 4.2, \"£4.20\", \"var(--color-caution)\"),\n        ],\n    }\n}"
       },
       "guarantees": [
@@ -3559,7 +3559,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 524,
+        "line": 529,
         "code": "Meter { label: \"Monthly budget\", value: 212.0, max: 250.0, readout: \"£212 of £250\", warn_at: 0.8, critical_at: 0.95, ticks: 10 }"
       },
       "guarantees": [
@@ -3716,7 +3716,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 553,
+        "line": 558,
         "code": "Callout { verdict: Verdict::Clear, title: \"Applies\", \"The offer clears the floor by £38.\" }"
       },
       "guarantees": [
@@ -3810,7 +3810,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 538,
+        "line": 543,
         "code": "Receipt {\n    title: \"Scope sent to client\",\n    status: \"SENT\",\n    verdict: Verdict::Clear,\n    facts: vec![\n        (\"Hours\".to_string(), \"12\".to_string()),\n        (\"Rate\".to_string(), \"£65\".to_string()),\n        (\"Total\".to_string(), \"£780\".to_string()),\n    ],\n    actions: rsx! {\n        Button { variant: Variant::Outline, size: Size::Small, \"Open receipt\" }\n    },\n    \"Logged with the client's reply attached.\"\n}"
       },
       "guarantees": [
@@ -3909,7 +3909,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 516,
+        "line": 521,
         "code": "UnitField { label: \"Price per kWh, pence\", value: price(), suffix: \"p/kWh\", oninput: move |e: FormEvent| price.set(e.value()) }"
       },
       "guarantees": [
@@ -5305,7 +5305,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 627,
+        "line": 632,
         "code": "Blob {\n    mood: mood(),\n    gaze: gaze(),\n    size: 160,\n    on_overpoke: move |()| fed_up.set(true),\n}"
       },
       "guarantees": []
@@ -5342,7 +5342,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 749,
+        "line": 754,
         "code": "Crumple { crumpled: crumpled(),\n    Card {\n        Text { \"Screw this one up and throw it away.\" }\n    }\n}"
       },
       "guarantees": []
@@ -5379,7 +5379,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 789,
+        "line": 794,
         "code": "Fur { tint: \"#a16207\".to_string(),\n    p {\n        class: \"inline-block rounded-md bg-ink px-3 py-1.5 \\\n                text-sm font-medium text-on-ink\",\n        \"Hover to ruffle the coat.\"\n    }\n}"
       },
       "guarantees": []
@@ -5423,7 +5423,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 810,
+        "line": 815,
         "code": "GradientBuilder {}"
       },
       "guarantees": []
@@ -5467,7 +5467,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 712,
+        "line": 717,
         "code": "Hologram {\n    foil: if lights_on() { Foil::Sunburst } else { Foil::Cosmos },\n    intensity: 0.45,\n    p {\n        class: \"text-xs font-semibold uppercase tracking-widest text-on-ink-faint\",\n        \"AllSource\"\n    }\n    p { class: \"mt-1 text-xl font-semibold text-on-ink\", \"Event, holo rare\" }\n    Text { tone: Tone::OnInk, class: \"mt-2\",\n        \"Append-only. Folds on read. Never overwrites.\"\n    }\n}"
       },
       "guarantees": []
@@ -5511,7 +5511,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 726,
+        "line": 731,
         "code": "PullCord {\n    label: \"Change the foil\",\n    on_pull: move |()| lights_on.toggle(),\n}"
       },
       "guarantees": []
@@ -5555,7 +5555,7 @@
       ],
       "example": {
         "file": "apps/web/src/main.rs",
-        "line": 762,
+        "line": 767,
         "code": "Vacuum {\n    active: vacuumed(),\n    target: (\"40px\".to_string(), \"180px\".to_string()),\n    Card {\n        Text { \"Sucked toward a point you choose.\" }\n    }\n}"
       },
       "guarantees": []

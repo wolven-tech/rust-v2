@@ -25,6 +25,7 @@ public/
 
 # meta runtime data
 .meta/
+.allstack/
 meta-logs-*.txt
 
 # OS / editor

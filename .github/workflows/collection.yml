@@ -1,0 +1,53 @@
+name: A2UI collection
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'crates/rv2-a2ui*/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - 'crates/rv2-ui/**'
+      - 'docs/plans/a2ui-art/**'
+      - 'tooling/xtask/src/discovery.rs'
+      - 'tooling/xtask/src/collection*'
+      - '.github/workflows/collection.yml'
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    env:
+      CARGO_INCREMENTAL: 0
+      PUBLIC_SITE_URL: https://www.rendergate.dev
+      PUBLIC_APP_URL: https://app.rendergate.dev
+      PUBLIC_PRODUCT_NAME: Rendergate
+      PUBLIC_PRODUCT_SUMMARY: Explore A2UI controls and inspect the messages that render them.
+      PUBLIC_SOCIAL_IMAGE_URL: https://www.rendergate.dev/og.png
+      PUBLIC_DISCOVERY_RUNTIME: hydrate
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Prepare release tools
+        timeout-minutes: 5
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLo dx.tar.gz https://github.com/DioxusLabs/dioxus/releases/download/v0.7.10/dx-x86_64-unknown-linux-gnu.tar.gz
+          echo '4363e4ed2a3f1eb7f4d38d2d59aed59ce43271c44c16b425e92c89a64761fbe7  dx.tar.gz' | sha256sum -c -
+          tar -xzf dx.tar.gz
+          dirname "$(find "$RUNNER_TEMP" -type f -name dx -print -quit)" >> "$GITHUB_PATH"
+          npm install --ignore-scripts --no-save playwright-core@1.56.1 axe-core@4.10.2
+      - name: Build hydrated collection
+        timeout-minutes: 5
+        run: dx build --package web --platform web --release --ssg --fullstack true --force-sequential true --debug-symbols false
+      - name: Verify release files
+        timeout-minutes: 5
+        run: PUBLIC_LAST_MODIFIED=$(git log -1 --format=%cs) cargo xtask stage-web
+      - name: Test staged site in Chrome
+        timeout-minutes: 3
+        run: |
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/node_modules/playwright-core"
+          export AXE_PATH="$RUNNER_TEMP/node_modules/axe-core/axe.min.js"
+          node apps/web/tests/collection.browser.cjs

@@ -1,0 +1,126 @@
+.print-shop {
+  --color-accent: #622b90;
+  --selection: #f2eafa;
+}
+@media (prefers-color-scheme: dark) {
+  .print-shop {
+    color-scheme: dark;
+    --color-ground: #15151a;
+    --color-surface: #19191f;
+    --color-raised: #27262e;
+    --color-ink: #f6f4fa;
+    --color-ink-hover: #ded9e6;
+    --color-ink-muted: #c0bbc9;
+    --color-ink-faint: #aca6b7;
+    --color-on-ink: #19191f;
+    --color-on-ink-muted: #38333f;
+    --color-rule: #615a69;
+    --color-rule-soft: #46404d;
+    --color-accent: #d7afff;
+    --color-caution-ink: #ffd48a;
+    --color-takeable-ink: #9ce6be;
+    --color-fault-ink: #ffb5af;
+    --selection: #352743;
+  }
+}
+.print-shop .rv2-page-entrance { animation: none; }
+.collection {
+  width: min(64rem, 100% - 2rem);
+  min-inline-size: 0;
+  margin: 2.5rem auto 4rem;
+  overflow-wrap: anywhere;
+}
+.collection h1, .specimen h2 {
+  font-weight: var(--font-weight-heading);
+  line-height: 1.14;
+  letter-spacing: -.035em;
+}
+.collection h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+.catalog-note, .specimen header p { margin-top: .5rem; color: var(--color-ink-muted); }
+.catalog-note { margin-bottom: 1.5rem; }
+.workbench {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: start;
+  border-top: 1px solid var(--color-rule);
+}
+.collection :is(button, input, select, summary) { min-height: 44px; }
+.collection :is(button, summary) { cursor: pointer; }
+.collection :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+#picker-small { display: none; }
+.picker-group { padding-top: 1rem; }
+.picker-group p, .proof-tools h3 { font-size: .8125rem; color: var(--color-ink-muted); margin-bottom: .35rem; }
+.picker-group button.rv2-chip {
+  border: 0;
+  border-radius: 0;
+  color: var(--color-ink);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  display: block;
+  width: 100%;
+  text-align: start;
+  border-inline-start: 3px solid transparent;
+  padding-inline: .875rem;
+}
+.picker-group button:hover { background: var(--color-raised); }
+.picker-group button[aria-pressed=true] {
+  border-color: currentColor;
+  color: var(--color-accent);
+  font-weight: 600;
+  background: var(--selection);
+}
+.specimen { position: sticky; top: 1rem; min-width: 0; }
+.specimen:has(details[open]) { position: static; }
+.specimen header {
+  display: grid;
+  grid-template-columns: 144px minmax(0,1fr);
+  align-items: center;
+  gap: 2rem;
+  padding-block: 1.5rem;
+}
+.specimen header img { width: 100%; aspect-ratio: 1; height: auto; border-radius: .5rem; background: var(--color-raised); }
+.specimen h2 { font-size: 2rem; }
+.proof {
+  padding: clamp(1rem,4vw,2.5rem);
+  border: 1px solid var(--color-rule);
+  border-radius: .625rem;
+  background: var(--color-ground);
+}
+.proof [data-a2ui-surface] { max-width: 31rem; margin-inline: auto; }
+.proof button {
+  background: var(--color-accent);
+  color: var(--color-on-ink);
+}
+.proof button:hover { background: color-mix(in srgb, var(--color-accent) 85%, var(--color-ink)); }
+.proof-tools { margin-top: .625rem; }
+.proof-tools .reset { float: right; padding: 0 .5rem; color: var(--color-ink-muted); }
+.proof-tools summary { width: fit-content; padding-block: .625rem; color: var(--color-accent); }
+.proof-tools :is(button,summary):hover { text-decoration: underline; }
+.proof-tools pre {
+  background: var(--color-raised);
+  padding: 1rem;
+  font-size: .8125rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  margin-bottom: 1rem;
+}
+@media (max-width: 47.99rem) {
+  .collection { margin: 1.25rem auto 2rem; }
+  .catalog-note { margin-bottom: 1rem; font-size: .875rem; }
+  .workbench { display: block; border: 0; }
+  #picker-small { display: block; }
+  #picker-wide { display: none; }
+  .specimen { position: static; }
+  .specimen header { grid-template-columns: 80px 1fr; gap: 1rem; padding-block: 1.125rem; }
+  .specimen h2 { font-size: 1.375rem; }
+  .specimen header p { font-size: .875rem; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .proof[data-result=true] [aria-live=polite] { animation: ink-in 150ms ease-out; }
+  @keyframes ink-in { from { opacity: .65; } }
+}
+@media (forced-colors: active) {
+  .picker-group button[aria-pressed=true] { border-color: Highlight; }
+}

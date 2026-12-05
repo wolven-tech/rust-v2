@@ -4653,6 +4653,7 @@ name = "rv2-a2ui-dioxus"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "dioxus-html",
  "dioxus-ssr",
  "rv2-a2ui",
  "rv2-ui",
@@ -6147,8 +6148,11 @@ name = "web"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "rv2-a2ui",
+ "rv2-a2ui-dioxus",
  "rv2-ui",
  "serde_json",
+ "wasm-bindgen",
  "web-sys",
 ]
 
@@ -6482,6 +6486,7 @@ checksum = "1ffae5123b2d3fc086436f8834ae3ab053a283cfac8fe0a0b8eaae044768a4c4"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "rv2-a2ui",
  "rv2-isa",
  "serde_json",
  "sha2 0.11.3",
