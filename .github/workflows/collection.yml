@@ -19,6 +19,14 @@ jobs:
     timeout-minutes: 16
     env:
       CARGO_INCREMENTAL: 0
+      # Only the browser bundle ships. The native executable generates HTML and exits.
+      CARGO_PROFILE_SERVER_RELEASE_OPT_LEVEL: 0
+      CARGO_PROFILE_SERVER_RELEASE_LTO: "false"
+      CARGO_PROFILE_SERVER_RELEASE_CODEGEN_UNITS: 16
+      # Chrome checks behavior. Keep size optimization, but parallelize codegen
+      # and reserve whole-program LTO for distribution builds.
+      CARGO_PROFILE_WASM_RELEASE_CODEGEN_UNITS: 32
+      CARGO_PROFILE_WASM_RELEASE_LTO: "false"
       PUBLIC_SITE_URL: https://www.rendergate.dev
       PUBLIC_APP_URL: https://app.rendergate.dev
       PUBLIC_PRODUCT_NAME: Rendergate
@@ -39,6 +47,9 @@ jobs:
           tar -xzf dx.tar.gz
           dirname "$(find "$RUNNER_TEMP" -type f -name dx -print -quit)" >> "$GITHUB_PATH"
           npm install --ignore-scripts --no-save playwright-core@1.56.1 axe-core@4.10.2
+      - name: Compile the static page generator
+        timeout-minutes: 5
+        run: dx build --package web --platform server --release --debug-symbols false --skip-assets
       - name: Build hydrated collection
         timeout-minutes: 5
         run: dx build --package web --platform web --release --ssg --fullstack true --force-sequential true --debug-symbols false
