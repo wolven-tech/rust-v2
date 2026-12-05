@@ -386,6 +386,8 @@ fn wasm_boundary() -> Fallible {
             "-p",
             "rv2-kit",
             "-p",
+            "rv2-gallery",
+            "-p",
             "rv2-client",
             "-p",
             "app",

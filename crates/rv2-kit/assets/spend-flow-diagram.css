@@ -1,0 +1,472 @@
+/* Spend flow diagram. Every colour is a kit token, so light and dark follow the host. */
+
+.kit-sfd {
+  --kit-sfd-tone: var(--kit-ink-muted);
+  container: kit-sfd / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--kit-space-4);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow);
+  color: var(--kit-ink);
+  font-family: var(--kit-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-sfd__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--kit-space-2) var(--kit-space-3);
+}
+
+.kit-sfd__titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-1);
+  min-width: 0;
+}
+
+.kit-sfd__title {
+  margin: 0;
+  font-size: var(--kit-text-lg);
+  font-weight: 600;
+}
+
+.kit-sfd__figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--kit-space-1) var(--kit-space-2);
+}
+
+.kit-sfd__headline {
+  font-size: var(--kit-text-xl);
+  font-weight: 650;
+}
+
+.kit-sfd__sub {
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+}
+
+.kit-sfd__change {
+  padding: 2px var(--kit-space-2);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-sm);
+  font-weight: 600;
+}
+
+.kit-sfd__change[data-tone="favourable"] {
+  background: var(--kit-ok-soft);
+  color: var(--kit-ok-ink);
+}
+
+.kit-sfd__change[data-tone="unfavourable"] {
+  background: color-mix(in srgb, var(--kit-fault) 14%, var(--kit-surface));
+  color: var(--kit-fault-ink);
+}
+
+.kit-sfd__empty {
+  margin: 0;
+  padding: var(--kit-space-5);
+  border: 1px dashed var(--kit-rule);
+  border-radius: var(--kit-radius);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-md);
+  text-align: center;
+}
+
+/* Cards and bands share one box. Their px positions come from the layout. */
+.kit-sfd__body {
+  position: relative;
+  min-width: 0;
+  transition: height var(--kit-slow) var(--kit-ease);
+}
+
+.kit-sfd__bands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kit-sfd__band {
+  fill: color-mix(in srgb, var(--kit-sfd-tone) 30%, var(--kit-surface));
+  transition: d var(--kit-slow) var(--kit-ease), fill var(--kit-fast) var(--kit-ease), opacity var(--kit-fast) var(--kit-ease);
+}
+
+.kit-sfd__body[data-focus] .kit-sfd__band[data-lit="true"] {
+  fill: color-mix(in srgb, var(--kit-sfd-tone) 55%, var(--kit-surface));
+}
+
+.kit-sfd__body[data-focus] .kit-sfd__band[data-lit="false"] {
+  opacity: 0.12;
+}
+
+.kit-sfd__stop {
+  stop-color: var(--kit-surface);
+  stop-opacity: 0;
+}
+
+.kit-sfd__stop--peak {
+  stop-opacity: 0.7;
+}
+
+.kit-sfd__sheen {
+  display: none;
+}
+
+.kit-sfd__body[data-streaming] .kit-sfd__sheen {
+  display: block;
+  transform-box: view-box;
+  animation: kit-sfd-sheen 2.4s linear infinite;
+}
+
+.kit-sfd__mark {
+  fill: var(--kit-surface);
+  opacity: 0;
+}
+
+.kit-sfd__body[data-streaming] .kit-sfd__mark {
+  animation: kit-sfd-twinkle 1.6s var(--kit-ease) infinite;
+}
+
+@keyframes kit-sfd-sheen {
+  from {
+    transform: translateX(-40%);
+  }
+  to {
+    transform: translateX(140%);
+  }
+}
+
+@keyframes kit-sfd-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.kit-sfd [data-tone="series-1"] { --kit-sfd-tone: var(--kit-series-1); }
+.kit-sfd [data-tone="series-2"] { --kit-sfd-tone: var(--kit-series-2); }
+.kit-sfd [data-tone="series-3"] { --kit-sfd-tone: var(--kit-series-3); }
+.kit-sfd [data-tone="series-4"] { --kit-sfd-tone: var(--kit-series-4); }
+.kit-sfd [data-tone="series-5"] { --kit-sfd-tone: var(--kit-series-5); }
+.kit-sfd [data-tone="series-6"] { --kit-sfd-tone: var(--kit-series-6); }
+.kit-sfd [data-tone="ok"] { --kit-sfd-tone: var(--kit-ok); }
+.kit-sfd [data-tone="warn"] { --kit-sfd-tone: var(--kit-warn); }
+.kit-sfd [data-tone="fault"] { --kit-sfd-tone: var(--kit-fault); }
+.kit-sfd [data-tone="muted"],
+.kit-sfd [data-tone="ink"],
+.kit-sfd [data-tone="neutral"] { --kit-sfd-tone: var(--kit-ink-muted); }
+
+.kit-sfd__card {
+  position: absolute;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  grid-template-areas:
+    "icon ident figure"
+    "icon share share"
+    "bar bar bar"
+    "apps apps apps";
+  align-items: center;
+  column-gap: var(--kit-space-2);
+  width: 26%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--kit-space-1) var(--kit-space-2);
+  overflow: hidden;
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-surface);
+  color: var(--kit-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: top var(--kit-slow) var(--kit-ease), height var(--kit-slow) var(--kit-ease), opacity var(--kit-fast) var(--kit-ease);
+}
+
+.kit-sfd__card:hover,
+.kit-sfd__card[data-open="true"] {
+  background: var(--kit-raised);
+}
+
+.kit-sfd__card[data-open="true"] {
+  border-color: var(--kit-ink-muted);
+  box-shadow: var(--kit-shadow-card);
+}
+
+.kit-sfd__card[data-dim="true"] {
+  opacity: 0.4;
+}
+
+.kit-sfd__card:focus-visible {
+  outline: 2px solid var(--kit-ink-faint);
+  outline-offset: 2px;
+}
+
+.kit-sfd__card[data-overflow="true"] {
+  grid-template-rows: auto;
+  grid-template-areas: "icon ident figure";
+}
+
+.kit-sfd__card[data-overflow="true"] .kit-sfd__share,
+.kit-sfd__card[data-overflow="true"] .kit-sfd__meta,
+.kit-sfd__card[data-overflow="true"] .kit-sfd__bar,
+.kit-sfd__card[data-overflow="true"] .kit-sfd__apps {
+  display: none;
+}
+
+.kit-sfd__icon,
+.kit-sfd__logo,
+.kit-sfd__mark-glyph {
+  grid-area: icon;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--kit-radius-sm);
+  background: color-mix(in srgb, var(--kit-sfd-tone) 16%, var(--kit-surface));
+  color: var(--kit-sfd-tone);
+  font-size: var(--kit-text-sm);
+  font-weight: 600;
+}
+
+.kit-sfd__avatar,
+.kit-sfd__logo-img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.kit-sfd__ident {
+  grid-area: ident;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kit-sfd__name {
+  overflow: hidden;
+  font-size: var(--kit-text-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-sfd__meta {
+  overflow: hidden;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-sfd__figure {
+  grid-area: figure;
+  font-size: var(--kit-text-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kit-sfd__share {
+  grid-area: share;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+  white-space: nowrap;
+}
+
+.kit-sfd__bar {
+  grid-area: bar;
+  display: block;
+  height: 4px;
+  margin-top: 2px;
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-raised);
+  overflow: hidden;
+}
+
+.kit-sfd__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kit-sfd-tone);
+}
+
+.kit-sfd__apps {
+  grid-area: apps;
+  display: flex;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.kit-sfd__tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  border: 1px solid var(--kit-surface);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+}
+
+.kit-sfd__tile-img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.kit-sfd__more {
+  margin-left: var(--kit-space-2);
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+}
+
+.kit-sfd__ext {
+  color: var(--kit-ink-muted);
+}
+
+.kit-sfd__panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kit-space-2);
+  padding: var(--kit-space-3);
+  border: 1px solid var(--kit-rule-soft);
+  border-radius: var(--kit-radius);
+  background: var(--kit-surface);
+  box-shadow: var(--kit-shadow-pop);
+  color: var(--kit-ink);
+  font-size: var(--kit-text-sm);
+  animation: kit-sfd-lift var(--kit-fast) var(--kit-ease);
+}
+
+@keyframes kit-sfd-lift {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kit-sfd__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px var(--kit-space-3);
+  margin: 0;
+}
+
+.kit-sfd__facts dt {
+  color: var(--kit-ink-muted);
+}
+
+.kit-sfd__facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.kit-sfd__section-title {
+  margin: var(--kit-space-1) 0 2px;
+  color: var(--kit-ink-muted);
+  font-size: var(--kit-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kit-sfd__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container kit-sfd (max-width: 560px) {
+  .kit-sfd__card--source .kit-sfd__ident,
+  .kit-sfd__card--source .kit-sfd__share,
+  .kit-sfd__card--source .kit-sfd__bar,
+  .kit-sfd__card--source .kit-sfd__apps,
+  .kit-sfd__card--outcome .kit-sfd__ident,
+  .kit-sfd__card--outcome .kit-sfd__share,
+  .kit-sfd__card--outcome .kit-sfd__bar,
+  .kit-sfd__card--model .kit-sfd__share,
+  .kit-sfd__card--model .kit-sfd__extra,
+  .kit-sfd__card--model .kit-sfd__bar,
+  .kit-sfd__card--model .kit-sfd__apps {
+    display: none;
+  }
+
+  .kit-sfd__card--source,
+  .kit-sfd__card--outcome {
+    grid-template-rows: auto;
+    grid-template-areas: "icon figure";
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .kit-sfd__card--source .kit-sfd__figure,
+  .kit-sfd__card--outcome .kit-sfd__figure {
+    grid-area: figure;
+    justify-self: end;
+  }
+
+  .kit-sfd__card--model {
+    grid-template-rows: auto;
+    grid-template-areas: "icon ident figure";
+  }
+
+  .kit-sfd__card--source .kit-sfd__icon,
+  .kit-sfd__card--outcome .kit-sfd__mark-glyph {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 480px) {
+  .kit-sfd {
+    padding: var(--kit-space-3);
+  }
+
+  .kit-sfd__card {
+    padding: 2px var(--kit-space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-sfd__body,
+  .kit-sfd__band,
+  .kit-sfd__card,
+  .kit-sfd__panel {
+    transition: none;
+    animation: none;
+  }
+
+  .kit-sfd__sheen,
+  .kit-sfd__mark {
+    display: none;
+    animation: none;
+  }
+}

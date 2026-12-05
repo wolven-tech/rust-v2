@@ -186,10 +186,10 @@ The arrow is `aria-hidden` — it is decoration, and a screen reader reading
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:240`:
+Example, `apps/web/src/library/page.rs:85`:
 
 ```rust
-ArrowLink { href: "/#how-it-works", "See how it works" }
+ArrowLink { href: "/components", "Back to the library" }
 ```
 
 
@@ -603,7 +603,7 @@ Horizontal rule.
 |---|---|---|---|
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:246`:
+Example, `apps/web/src/main.rs:259`:
 
 ```rust
 Divider {}
@@ -645,7 +645,7 @@ the same place.
 |---|---|---|---|
 | `items` | `Vec<QandA>` | required |  |
 
-Example, `apps/web/src/main.rs:350`:
+Example, `apps/web/src/main.rs:363`:
 
 ```rust
 Faq {
@@ -820,7 +820,7 @@ Opt-in finite page entrance. Reduced-motion users receive no animation.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:191`:
+Example, `apps/web/src/main.rs:204`:
 
 ```rust
 PageEntrance { {children} }
@@ -1046,7 +1046,7 @@ Compact route, policy, or article index.
 | `current` | `Option<String>` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:834`:
+Example, `apps/web/src/main.rs:847`:
 
 ```rust
 NavigationRail {
@@ -1132,7 +1132,7 @@ Site footer.
 | `columns` | `Vec<FooterColumn>` | `Default` |  |
 | `note` | `Option<Element>` | `Default` | Attribution or copyright line. |
 
-Example, `apps/web/src/main.rs:192`:
+Example, `apps/web/src/main.rs:205`:
 
 ```rust
 Footer {
@@ -1181,7 +1181,7 @@ belongs here.
 | `actions` | `Option<Element>` | `Default` | Call-to-action row. |
 | `media` | `Option<Element>` | `Default` | Illustration or screenshot, rendered beside the copy on wide screens. |
 
-Example, `apps/web/src/main.rs:233`:
+Example, `apps/web/src/main.rs:246`:
 
 ```rust
 Hero {
@@ -1210,7 +1210,7 @@ Numbered card in a feature grid.
 | `step` | `Option<u8>` | `Default` |  |
 | `action` | `Option<Element>` | `Default` | Trailing link, e.g. an `ArrowLink`. |
 
-Example, `apps/web/src/main.rs:269`:
+Example, `apps/web/src/main.rs:282`:
 
 ```rust
 FeatureCard {
@@ -1238,7 +1238,7 @@ a step is inserted.
 |---|---|---|---|
 | `steps` | `Vec<Step>` | required |  |
 
-Example, `apps/web/src/main.rs:253`:
+Example, `apps/web/src/main.rs:266`:
 
 ```rust
 StepList {
@@ -1298,7 +1298,7 @@ One-off or subscription price block.
 | `action` | `Option<Element>` | `Default` |  |
 | `note` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/main.rs:321`:
+Example, `apps/web/src/main.rs:334`:
 
 ```rust
 PricingCard {
@@ -1491,7 +1491,7 @@ Pinned by tests:
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:438`:
+Example, `apps/web/src/main.rs:451`:
 
 ```rust
 PressLink { href: "#cards", icon: STAR_ICON.to_string(), "Find an activity" }
@@ -1523,7 +1523,7 @@ State is the caller's: `saved` in, `ontoggle` with the next value out.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:477`:
+Example, `apps/web/src/main.rs:490`:
 
 ```rust
 SaveToggle {
@@ -1558,16 +1558,20 @@ toggles.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:450`:
+Example, `apps/web/src/library/index.rs:50`:
 
 ```rust
-ChipGroup { label: "Filter activities", class: "mt-6",
-    for name in FILTERS {
+ChipGroup { label: "Filter by group", class: "lib-chips",
+    Chip {
+        active: selected.is_none(),
+        onclick: move |_| filter.set(None),
+        "All {total}"
+    }
+    for (group, count) in counts {
         Chip {
-            active: filter() == name,
-            icon: (name == "All").then(|| STAR_ICON.to_string()),
-            onclick: move |_| filter.set(name),
-            "{name}"
+            active: selected == Some(group),
+            onclick: move |_| filter.set(Some(group)),
+            {format!("{} {}", group.label(), count)}
         }
     }
 }
@@ -1592,14 +1596,13 @@ colour alone.
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:452`:
+Example, `apps/web/src/library/index.rs:51`:
 
 ```rust
 Chip {
-    active: filter() == name,
-    icon: (name == "All").then(|| STAR_ICON.to_string()),
-    onclick: move |_| filter.set(name),
-    "{name}"
+    active: selected.is_none(),
+    onclick: move |_| filter.set(None),
+    "All {total}"
 }
 ```
 
@@ -1629,7 +1632,7 @@ once per card rather than twice.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:470`:
+Example, `apps/web/src/main.rs:483`:
 
 ```rust
 MediaCard {
@@ -1679,7 +1682,7 @@ where [`crate::ProductHeader`]'s sticky app bar would read as software.
 | `current` | `Option<String>` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:415`:
+Example, `apps/web/src/main.rs:428`:
 
 ```rust
 Masthead {
@@ -1712,7 +1715,7 @@ it inside a `position: relative` parent.
 |---|---|---|---|
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:431`:
+Example, `apps/web/src/main.rs:444`:
 
 ```rust
 Sparkle {}
@@ -1742,7 +1745,7 @@ Placed by an agent with these wire props:
 | `stats` | `[{label, value, note?, lean?}]` | required | The figures, in order. |
 | `density` | `compact / hero` | — | compact: a summary row. hero: the band the page is about. |
 
-Example, `apps/web/src/main.rs:504`:
+Example, `apps/web/src/main.rs:517`:
 
 ```rust
 StatStrip {
@@ -1791,7 +1794,7 @@ Placed by an agent with these wire props:
 | `context` | `string \| {path}` | — | The period or basis. |
 | `lean` | `neutral / good / close / bad` | — | Whether the figure is good news. |
 
-Example, `apps/web/src/main.rs:527`:
+Example, `apps/web/src/main.rs:540`:
 
 ```rust
 ResultPanel { label: "True cost", value: "£18.40", context: format!("per session, {}", period()),
@@ -1840,7 +1843,7 @@ Placed by an agent with these wire props:
 | `warnAt` | `number 0–1` | — | Share of max from which the fill shows caution. |
 | `criticalAt` | `number 0–1` | — | Share of max from which the fill shows fault. |
 
-Example, `apps/web/src/main.rs:524`:
+Example, `apps/web/src/main.rs:537`:
 
 ```rust
 Meter { label: "Monthly budget", value: 212.0, max: 250.0, readout: "£212 of £250", warn_at: 0.8, critical_at: 0.95, ticks: 10 }
@@ -1918,7 +1921,7 @@ Placed by an agent with these wire props:
 | `title` | `string \| {path}` | — | The verdict in words. |
 | `verdict` | `note / clear / caution / stop` | — | What the callout is telling the reader. stop is announced as an alert. |
 
-Example, `apps/web/src/main.rs:553`:
+Example, `apps/web/src/main.rs:566`:
 
 ```rust
 Callout { verdict: Verdict::Clear, title: "Applies", "The offer clears the floor by £38." }
@@ -1946,7 +1949,7 @@ a note and what to do next.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:538`:
+Example, `apps/web/src/main.rs:551`:
 
 ```rust
 Receipt {
@@ -2006,7 +2009,7 @@ Placed by an agent with these wire props:
 | `suffix` | `string \| {path}` | — | A unit after the number. |
 | `help` | `string \| {path}` | — | A line under the field. |
 
-Example, `apps/web/src/main.rs:516`:
+Example, `apps/web/src/main.rs:529`:
 
 ```rust
 UnitField { label: "Price per kWh, pence", value: price(), suffix: "p/kWh", oninput: move |e: FormEvent| price.set(e.value()) }

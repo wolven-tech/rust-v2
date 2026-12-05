@@ -22,7 +22,7 @@ blocks and 17 illustrations. The licence notice is
 
 ## Not ported
 
-- **affectUI Pro** (163 items). Rebuilt clean-room instead; see AF7.
+- **affectUI Pro** (203 items as of 2026-12-03). Rebuilt clean-room instead; see AF7.
 - **The Classic variant of the 51 components.** Clean replaces it; see AF8.
 
 ## Previewing
