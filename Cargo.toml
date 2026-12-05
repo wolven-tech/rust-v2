@@ -100,7 +100,7 @@ posthog-rs = "1.2.1"
 # trips the deny.toml ban. That is now the SECOND dependency here whose default
 # is native TLS, so treat it as the expectation rather than the exception —
 # check the TLS feature of anything new that speaks HTTP.
-resend-rs = { version = "0.38.0", default-features = false, features = [
+resend-rs = { version = "0.39.0", default-features = false, features = [
   "rustls-tls",
 ] }
 tera = "2.1.1"
@@ -157,12 +157,12 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 # A facade, so a crate can record a metric without knowing whether an exporter
 # is installed. With no recorder every macro compiles to approximately nothing,
 # which is what makes "metrics are opt-in" cost nothing when they are off.
-metrics = "0.24.6"
+metrics = "0.25.1"
 # `default-features = false`: the default set includes `push-gateway`, which
 # pulls hyper-rustls with the aws-lc-rs provider — a SECOND crypto backend
 # alongside ring, in a workspace that already carries two HTTP stacks (R7). The
 # scrape listener needs none of it.
-metrics-exporter-prometheus = { version = "0.18.3", default-features = false, features = [
+metrics-exporter-prometheus = { version = "0.19.0", default-features = false, features = [
   "http-listener",
 ] }
 
