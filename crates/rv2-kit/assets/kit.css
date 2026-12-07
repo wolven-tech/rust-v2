@@ -112,6 +112,10 @@
 
   /* Reads the accent and identity registers, so each theme sets its own gradient. */
   --kit-gradient-accent: linear-gradient(135deg, var(--kit-accent), color-mix(in srgb, var(--kit-accent) 45%, var(--kit-id-1)));
+  /* For gradient text on the page surface: identity stops only, since the accent is
+   * near-ink there. Repeated in the dark block because a var() here resolves
+   * against this element's registers. */
+  --kit-gradient-spectrum: linear-gradient(90deg, var(--kit-id-1), var(--kit-id-3) 35%, var(--kit-id-4) 70%, var(--kit-id-1));
 }
 
 /* Must follow the block above: same specificity as [data-theme], so order
@@ -143,6 +147,8 @@
   --kit-scrim: rgb(0 0 0 / 0.5);
   --kit-glass: rgb(255 255 255 / 0.06);
   --kit-think: oklch(80% 0.11 290);
+
+  --kit-gradient-spectrum: linear-gradient(90deg, var(--kit-id-1), var(--kit-id-3) 35%, var(--kit-id-4) 70%, var(--kit-id-1));
 }
 
 /* Soft fills derive from the identity colour and the surface, so they follow

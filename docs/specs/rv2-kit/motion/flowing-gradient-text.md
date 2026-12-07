@@ -75,3 +75,26 @@ Acceptance checks (continued):
 7. The headline uses the display heading token and sets on two lines at desktop width.
 8. Only the emphasised phrase carries the gradient; the first line is plain text.
 9. The replay control is centred under the headline.
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** none. Checks 1 to 9 stand. The Responsive line "Phone width: unchanged behaviour; text wraps" is made concrete below.
+
+**Dark theme:**
+- The emphasised span is painted with its gradient clipped to its glyphs. Letters outside the span keep the base text token.
+- The gradient token the caller names must have a dark-theme value. When it has none in the active theme, the span falls back to the plain text token. The span is never rendered empty or transparent.
+- After the sweep, the letters of the emphasised span show more than one fill value.
+- The replay control's label, border and focus ring take dark-theme tokens and stay visible against the page surface.
+
+**Narrow width (390):**
+- The headline wraps to as many lines as it needs. The emphasised span keeps its gradient on every line segment it occupies.
+- No word is split across lines to make the text fit.
+- The replay control stays centred below the text and keeps a touch-sized target.
+
+**Acceptance checks (continued)**
+10. In a dark 1280 render, after the sweep, the letters of the emphasised span show more than one fill value and the letters outside it show one fill value.
+11. Markup marks the emphasised span as the only element carrying the gradient; the other spans of the headline carry none.
+12. With a gradient token that has no dark-theme value, the emphasised span renders in the plain text token and stays readable.
+13. In dark, the replay control's border, label and focus ring each meet the non-text contrast requirement against the page surface.
+14. At 390 the headline wraps without splitting any word, and the emphasised span keeps its gradient on each line it occupies.
+15. At 390 the replay control is centred below the text, reachable by keyboard, and the page has no horizontal scroll.

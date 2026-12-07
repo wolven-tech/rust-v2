@@ -288,6 +288,7 @@ pub fn WorkspaceFrame(
     #[props(default)] side_panel: Option<Element>,
     #[props(default = "Workspace".to_string(), into)] panel_title: String,
     #[props(default)] panel_heading: Option<String>,
+    #[props(default = true)] default_sidebar_open: bool,
     #[props(default = true)] default_panel_open: bool,
     #[props(default = WidthRange::new(340.0, 260.0, 560.0))] panel_width: WidthRange,
     #[props(default)] artifacts: Vec<Artifact>,
@@ -305,7 +306,7 @@ pub fn WorkspaceFrame(
     let width_now = use_element_width(frame_id.clone());
     let narrow = width_now.is_some_and(|w| w < NARROW_PX);
 
-    let mut sidebar_open = use_signal(|| true);
+    let mut sidebar_open = use_signal(|| default_sidebar_open);
     let mut work_open = use_signal(|| default_panel_open);
     let mut drawer = use_signal(|| None::<Drawer>);
     let mut sidebar_w = use_signal(|| sidebar_width.default);

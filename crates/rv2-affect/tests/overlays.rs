@@ -425,11 +425,18 @@ fn placed_style_always_states_its_visibility_so_a_stale_hidden_cannot_survive_a_
         top: 1.0,
         left: 1.0,
         max_height: None,
+        on_screen: true,
     };
     assert!(placed_style(Some(placed), None).contains("visibility:visible;"));
     assert!(!placed_style(Some(placed), None).contains("hidden"));
     assert!(placed_style(None, None).contains("visibility:hidden;"));
     assert!(placed_style(Some(placed), None).contains("max-height:none;"));
+    let off = Placement {
+        on_screen: false,
+        ..placed
+    };
+    assert!(placed_style(Some(off), None).contains("visibility:hidden;"));
+    assert_ne!(placed_style(Some(off), None), placed_style(None, None));
 }
 
 #[test]
@@ -441,11 +448,51 @@ fn placed_style_hides_the_card_until_it_is_placed() {
         top: 12.4,
         left: 3.0,
         max_height: Some(200.0),
+        on_screen: true,
     };
     let style = placed_style(Some(p), Some("280px"));
     assert!(style.contains("top:12px;left:3px;"));
     assert!(style.contains("max-height:200px;"));
     assert!(style.contains("width:280px;"));
+}
+
+#[test]
+fn a_trigger_scrolled_wholly_out_of_the_window_hides_its_card() {
+    let view = Size {
+        width: 1280.0,
+        height: 900.0,
+    };
+    let below = Rect {
+        left: 40.0,
+        top: 950.0,
+        width: 120.0,
+        height: 32.0,
+    };
+    let above = Rect {
+        left: 40.0,
+        top: -80.0,
+        width: 120.0,
+        height: 32.0,
+    };
+    let partly = Rect {
+        left: 40.0,
+        top: 880.0,
+        width: 120.0,
+        height: 32.0,
+    };
+    let touching_top = Rect {
+        left: 40.0,
+        top: -32.0,
+        width: 120.0,
+        height: 32.0,
+    };
+    assert!(rv2_affect::popover::trigger_outside_view(below, view));
+    assert!(rv2_affect::popover::trigger_outside_view(above, view));
+    assert!(!rv2_affect::popover::trigger_outside_view(partly, view));
+    assert!(!rv2_affect::popover::trigger_outside_view(
+        touching_top,
+        view
+    ));
 }
 
 #[test]

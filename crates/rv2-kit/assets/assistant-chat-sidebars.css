@@ -10,20 +10,55 @@
   font-family: var(--kit-font);
 }
 
-.kit-sb__menu {
+.kit-sb__top {
   display: none;
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 3;
-  min-height: 32px;
-  padding: 0 10px;
+}
+
+.kit-sb__menu,
+.kit-sb__work-toggle {
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   border: 1px solid var(--kit-rule);
   border-radius: var(--kit-radius);
   background: var(--kit-surface);
   color: var(--kit-ink);
   font: inherit;
   font-size: 13px;
+  cursor: pointer;
+}
+
+.kit-sb__menu {
+  display: none;
+}
+
+.kit-sb__menu-glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.kit-sb__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-sb__work-toggle {
+  display: inline-flex;
+  padding: 0 10px;
+}
+
+.kit-sb__messages {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
 }
 
 .kit-sb__drawer {
@@ -286,6 +321,7 @@
 }
 
 .kit-sb__chip {
+  max-width: 100%;
   min-height: 30px;
   padding: 0 10px;
   border: 1px solid var(--kit-rule-soft);
@@ -294,7 +330,19 @@
   color: var(--kit-ink);
   font: inherit;
   font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.kit-sb__chip-short,
+.kit-sb__scrim,
+.kit-sb__sheet-close {
+  display: none;
+}
+
+.kit-sb__head {
+  display: contents;
 }
 
 .kit-sb__composer {
@@ -477,6 +525,17 @@
 @media (max-width: 959px) {
   .kit-sb {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .kit-sb__top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    border-bottom: 1px solid var(--kit-rule-soft);
+    background: var(--kit-surface);
   }
 
   .kit-sb__menu {
@@ -490,12 +549,14 @@
     display: flex;
     width: min(88%, 300px);
     transform: translateX(-100%);
-    transition: transform var(--kit-slow) var(--kit-ease);
+    visibility: hidden;
+    transition: transform var(--kit-slow) var(--kit-ease), visibility var(--kit-slow) var(--kit-ease);
     box-shadow: var(--kit-shadow-pop);
   }
 
   .kit-sb[data-drawer="open"] .kit-sb__drawer {
     transform: none;
+    visibility: visible;
   }
 
   .kit-sb__edge,
@@ -508,5 +569,73 @@
 
   .kit-sb__edge {
     display: none;
+  }
+}
+
+/* Phone sheet over a scrim. Its inert state on the rail, list and conversation is set in Rust. */
+@media (max-width: 640px) {
+  /* Reversed column: the scroll origin is the bottom, so the newest message is in view at rest. */
+  .kit-sb__thread {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .kit-sb__chip-full {
+    display: none;
+  }
+
+  .kit-sb__chip-short {
+    display: inline;
+  }
+
+  .kit-sb__scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: var(--kit-scrim);
+  }
+
+  .kit-sb__work {
+    inset: auto 0 0 0;
+    top: auto;
+    height: 70%;
+    width: 100% !important;
+    min-width: 0;
+    border-left: 0;
+    border-top: 1px solid var(--kit-rule-soft);
+    border-radius: var(--kit-radius-lg) var(--kit-radius-lg) 0 0;
+    box-shadow: var(--kit-shadow-pop);
+  }
+
+  .kit-sb__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: 8px;
+    border-bottom: 1px solid var(--kit-rule-soft);
+  }
+
+  .kit-sb__head .kit-sb__tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    border-bottom: 0;
+  }
+
+  .kit-sb__sheet-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-left: 4px;
+    border: 0;
+    border-radius: var(--kit-radius);
+    background: transparent;
+    color: var(--kit-ink-muted);
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
   }
 }

@@ -262,11 +262,13 @@
 @keyframes ui-src-swap { from { opacity: 0; transform: translateY(2px); } }
 @keyframes ui-src-drop { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
 
-/* Narrow cards (phones) */
 @container (max-width: 340px) {
   .ui-src__head { padding: 0 10px 0 14px; }
   .ui-src__reason { padding: 0 14px; }
-  .ui-src__foot { padding: 10px 10px 10px 14px; }
+  .ui-src__foot { flex-direction: column; align-items: stretch; padding: 10px 10px 10px 14px; }
+  .ui-src__actions { margin-left: 0; max-width: none; justify-content: flex-end; }
+  .ui-src__btn { white-space: normal; height: auto; min-height: 28px; padding: 4px 10px; }
+  .ui-src__btn-text { overflow: visible; text-overflow: clip; white-space: normal; }
 }
 /* Touch screens: bigger tap targets */
 @media (pointer: coarse) {

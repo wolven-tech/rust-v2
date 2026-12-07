@@ -103,3 +103,18 @@ Acceptance checks (continued):
 9. The totals block shows Subtotal, Tax and Total, and Total equals Subtotal plus Tax.
 10. The line table shows two fixed lines and one metered line under a "Metered usage" group heading.
 11. At rest the second sheet's top edge shows behind the invoice, and the switch shows Invoice selected.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none. Above the phone width the header row stays on one line as set in Amendment 6.
+
+At the 390px test viewport:
+- The header row stacks. The switch takes the first line at the leading edge. The download and credit actions take the following line and share its width; if they do not fit one line, they wrap onto another line.
+- The credit action shows its full text label. The download action may show only its icon, and it keeps its accessible name.
+- The header row, the sheet and the parties block share one leading gutter and one trailing gutter. Every control sits inside those gutters.
+- The page does not scroll sideways.
+
+Acceptance checks, continued:
+12. At 390px the header row stacks: the switch is on the first line, the download and credit actions follow on the next line or lines, and every control's edges sit inside the sheet's gutters (SSR class check, plus a 390px screenshot).
+13. At 390px the credit action shows its full label; the download action may show only its icon, and its accessible name is unchanged (SSR test on both controls).
+14. At 390px the header row, the sheet and the parties block share one leading and one trailing gutter, and the page has no horizontal scroll.

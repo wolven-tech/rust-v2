@@ -73,5 +73,5 @@
 
 /* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
 :where(.dark, [data-theme="dark"]) .ui-gb {
-  --ui-gb-color: rgba(255, 255, 255, 0.07);
+  --ui-gb-color: rgba(255, 255, 255, 0.13);
 }

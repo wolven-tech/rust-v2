@@ -112,3 +112,61 @@ Container card (header and panel), canvas with absolutely positioned nodes over 
 13. Every link has at most one right-angle bend, and no two links leaving the same side of a node cross.
 14. Each outer node has exactly one link, and no outer node links to another outer node.
 15. Analyst's card lists its recent exchanges with target and duration, and its waiting condition text is inside its accessible name.
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** none. Checks 1 to 15 stand. The Responsive line "the graph never requires horizontal scrolling at phone width" stays. The visually hidden text list is never the visible result at phone width: the canvas stays.
+
+**Narrow width (390):**
+- The canvas keeps the two-ring layout and its link layer. Nothing is replaced by a stacked list.
+- The canvas height grows with the measured width so both rings fit inside it. Ring radii, node sizes and label room are computed from that width.
+- Labels stay inside the canvas. A label that would pass the canvas edge is moved inside it, and no label sits over another node.
+- Each link keeps at most one right-angle bend at phone width.
+- Header chips wrap onto a second row when the header has no room; they do not shrink the canvas below its minimum size.
+- The node card opens as a sheet at the lower edge of the panel. It scrolls inside itself, and the activated node stays visible above its top edge.
+
+**Dark theme:**
+- Node surfaces, node borders, glyph badges, condition badges (waiting, error, done), link lines, exchange pulses and the centre glow take tokens with dark-theme values.
+- The idle link stays distinguishable from the canvas background in dark.
+- Each exchange kind (request, reply, waiting on the person, error) has its own glow token and its own line or shape, so the four kinds differ without hue alone.
+- The attention and critical tokens meet text contrast for the condition text lines in dark.
+
+**Acceptance checks (continued)**
+16. At 390 the canvas draws both rings and one link path per linked pair. No stacked list replaces the canvas, and the visually hidden text list is still present.
+17. At 390 every node glyph and label sits inside the canvas bounds.
+18. At 390 the canvas is taller than it is wide, and its ring radii and node sizes are smaller than at wide width.
+19. At 390 a node card opens as a sheet inside the panel, scrolls within itself, and leaves the activated node visible above its top edge.
+20. In the dark theme, the link layer, node borders and condition badges resolve to tokens with dark-theme values, and the idle link stays distinguishable from the canvas background.
+21. In the dark theme, request, reply, waiting and error glows differ by line or shape as well as hue.
+
+## Amendment 10: legend and narrow rest state
+
+**Replaces:** none. Every Amendment 9 line stands. This amendment extends the Amendment 9 dark-theme bullet on exchange kinds (own glow token and own line or shape) to the legend marks below. The legend sits outside the canvas, so the Amendment 9 rule that the canvas height grows with the measured width is unchanged.
+
+**Legend (a part that must exist)**
+- Placement: one row below the canvas, inside the panel. In DOM and reading order it follows the canvas and precedes the node card. It is never drawn over the canvas.
+- Entries, in this order: Request, Reply, Needs you, Failed. All four are present at rest and at every width, whether or not that kind has traffic in the last minute.
+- Marks: each mark is the pulse shape and token of its kind, so the legend and the canvas share one definition.
+  - `request`: a solid round mark in the request accent token, with the request glow.
+  - `reply`: a round ring with no fill and a stroke in the success token, with the reply glow.
+  - `waiting` (labelled Needs you): a solid square turned 45 degrees, in the attention token, with the waiting glow.
+  - `error` (labelled Failed): a solid square with slightly rounded corners, in the critical token, with the error glow.
+  - Each mark is the size of the pulse of its kind and carries the same `data-kind` value as that pulse.
+- Labels take the text style of the header counts. Each label is plain text in the DOM. Marks are hidden from assistive technology.
+- The legend is a list of four items with the accessible name "Exchange kinds".
+- The label "Needs you" uses the same words as the header chip, so the chip and the legend entry read as one term.
+
+**Behaviour**
+- At 1280: the four entries share one row, marks before labels, left-aligned, with a gap between entries. The row does not wrap.
+- At 390: entries wrap onto a further row only when the panel's inner width cannot hold the next entry. A mark stays on the line of its own label. No label breaks mid-word. The legend never scrolls horizontally.
+- At 390 with a node card open: the legend stays above the card's top edge. The card keeps its Amendment 9 sheet behaviour.
+- Reduced motion: the legend is static; nothing in it animates.
+- Dark theme: each mark takes the dark-theme value of its pulse token, and the four marks stay distinguishable by shape alone.
+
+**Acceptance checks (continued)**
+22. The legend follows the canvas and precedes the node card in DOM order, and lists Request, Reply, Needs you, Failed in that order with no exchange in flight.
+23. Each legend mark has the same `data-kind` value as the pulse of its kind, so one shape rule styles both.
+24. At 1280 the four entries share one row. At 390 the legend has no horizontal scroll, no label is cut or broken mid-word, and each mark stays on its label's line (390 screenshot plus SSR class check).
+25. At 390 with a node card open, the legend's bottom edge sits above the card's top edge.
+26. The four legend labels are present as text in the markup, and the marks are hidden from assistive technology.
+27. In the dark theme, each legend mark resolves to the same token as its pulse, and the four marks differ by shape (dark screenshot at 1280).

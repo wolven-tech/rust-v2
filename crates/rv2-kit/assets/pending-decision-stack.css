@@ -9,6 +9,13 @@
   font-family: var(--kit-font);
   font-size: var(--kit-text-lg);
   line-height: 1.45;
+  --kit-pds-edge: var(--kit-rule-soft);
+}
+
+/* Dark surfaces sit close in value to the soft rule, so the edge is lifted there. */
+[data-theme="dark"] .kit-pds,
+.dark .kit-pds {
+  --kit-pds-edge: color-mix(in srgb, var(--kit-ink-muted) 60%, var(--kit-surface));
 }
 
 .kit-pds__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--kit-space-1) var(--kit-space-3); }
@@ -28,7 +35,7 @@
 .kit-pds__stack { position: relative; padding: var(--kit-space-2) 10px 0; }
 .kit-pds__peek {
   position: absolute; inset: 0 10px auto; height: 100%; margin: 0;
-  border: 1px solid var(--kit-rule-soft); border-radius: var(--kit-radius);
+  border: 1px solid var(--kit-pds-edge); border-radius: var(--kit-radius);
   background: var(--kit-raised); padding: 0; cursor: pointer;
   transform: translateY(calc(var(--kit-depth, 1) * -6px)) scale(calc(1 - var(--kit-depth, 1) * 0.03));
   z-index: 0;
@@ -38,7 +45,7 @@
 
 .kit-pds__card {
   position: relative; z-index: 1; display: grid; gap: var(--kit-space-3); padding: var(--kit-space-4) 18px;
-  border: 1px solid var(--kit-rule-soft); border-radius: var(--kit-radius-card);
+  border: 1px solid var(--kit-pds-edge); border-radius: var(--kit-radius-card);
   background: var(--kit-surface); box-shadow: var(--kit-shadow); box-sizing: border-box;
 }
 
@@ -97,11 +104,22 @@
 
 .kit-pds__history { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--kit-space-1); }
 .kit-pds__row-toggle {
-  width: 100%; display: flex; align-items: center; gap: var(--kit-space-2); min-height: 32px;
-  text-align: left; background: var(--kit-ground); border-color: var(--kit-rule-soft); font-weight: 400;
+  width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--kit-space-1) var(--kit-space-2); min-height: 32px;
+  text-align: left; background: var(--kit-ground); border-color: var(--kit-pds-edge); font-weight: 400;
 }
-.kit-pds__row-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kit-pds__row-status { flex: none; font-size: var(--kit-text-sm); color: var(--kit-ink-muted); }
+.kit-pds__row-label { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kit-pds__row-requester, .kit-pds__row-time { flex: none; font-size: var(--kit-text-sm); color: var(--kit-ink-muted); }
+.kit-pds__row-time { font-variant-numeric: tabular-nums; }
+.kit-pds__row-status { flex: none; font-size: var(--kit-text-sm); color: var(--kit-ink); font-weight: 600; }
+
+.kit-pds__pager { display: flex; align-items: center; justify-content: space-between; gap: var(--kit-space-2); font-size: var(--kit-text-md); color: var(--kit-ink-muted); font-variant-numeric: tabular-nums; }
+.kit-pds__page {
+  min-height: 32px; padding: 0 var(--kit-space-3); border-radius: var(--kit-radius-sm);
+  font: inherit; font-size: var(--kit-text-md); font-weight: 600; cursor: pointer;
+  border: 1px solid var(--kit-rule); background: var(--kit-surface); color: var(--kit-ink);
+}
+.kit-pds__page:focus-visible { outline: 2px solid var(--kit-ink-hover); outline-offset: 2px; }
+.kit-pds__more summary { cursor: pointer; color: var(--kit-ink-muted); font-size: var(--kit-text-sm); }
 
 .kit-pds__live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -110,8 +128,11 @@
 
 @container (max-width: 28rem) {
   .kit-pds__counters { margin-left: 0; }
-  .kit-pds__actions > button { flex: 1 1 auto; }
-  .kit-pds__history .kit-pds__row-status { display: none; }
+  .kit-pds__card { padding: var(--kit-space-4) 14px; }
+  .kit-pds__actions > button { flex: 1 1 auto; padding: 0 var(--kit-space-3); white-space: nowrap; }
+  .kit-pds__file { overflow-x: auto; }
+  .kit-pds__line code { white-space: pre; }
+  .kit-pds__waiting { overflow-wrap: normal; }
 }
 
 @media (pointer: coarse) {

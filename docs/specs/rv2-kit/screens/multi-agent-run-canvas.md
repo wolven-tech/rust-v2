@@ -99,3 +99,20 @@ Replaces: none (no earlier amendment in this spec).
 11. Each failed node's retry is a separate trace row directly beneath the failed row, with its own time bar.
 12. At 1280 by 800 the header, canvas, summary tiles and trace are all visible in one screen without a sideways page scroll.
 13. The zoom controls change the canvas scale only. The trace and tiles do not change.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none.
+
+At the 390px test viewport:
+- The canvas opens with the orchestrator and every card of the first lane wholly inside the canvas's visible edges. The initial pan places the tree's leading edge at the canvas's leading edge.
+- A node card keeps its name, role, state badge, model, cost and duration inside its own bounds. When a name and its badge do not fit on one line, the badge moves to a line beneath the name inside the card. Text truncates with an ellipsis before any badge or figure is shortened.
+- The zoom and fit controls sit in one corner of the canvas, outside the tree area, and do not cover a card at rest.
+- Fit to view brings every node inside the visible canvas edges at once.
+- The page does not scroll sideways. Only the canvas pans inside itself.
+
+Acceptance checks, continued:
+14. At 390px at rest, the orchestrator and every card in the first lane lie wholly inside the canvas's visible edges (screenshot, plus the initial pan offset in the SSR markup).
+15. At 390px each card's state badge is fully visible. When a name and its badge do not fit on one line, the badge sits on its own line inside the card and the name truncates first (SSR test on a card with a long name and a badge, plus a screenshot).
+16. At 390px the zoom and fit controls cover no node card at rest (screenshot).
+17. At 390px Fit to view brings all 16 gallery nodes inside the visible canvas edges, and the page has no horizontal scroll (interaction test plus screenshot).

@@ -93,6 +93,9 @@
 
 @media (max-width: 640px) {
   .kit-inv__bar, .kit-inv__stack { width: 100%; }
+  .kit-inv__bar { padding: 0 15px; }
+  .kit-inv__actions { flex: 1 1 100%; }
+  .kit-inv__actions button { flex: 1 1 auto; }
   .kit-inv__parties { grid-template-columns: minmax(0, 1fr); }
   .kit-inv__col-rate { display: none; }
   .kit-inv__sheet { padding: 14px; }

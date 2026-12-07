@@ -52,8 +52,8 @@
 :where(.dark, [data-theme="dark"]) .ui-fldc {
   --ui-fldc-title: var(--aui-ink, rgba(255, 255, 255, 0.92));
   --ui-fldc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-fldc-muted: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-fldc-subtle: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-fldc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
+  --ui-fldc-muted: var(--aui-muted, rgba(255, 255, 255, 0.72));
+  --ui-fldc-subtle: var(--aui-muted, rgba(255, 255, 255, 0.62));
+  --ui-fldc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.56));
   --ui-fldc-danger: var(--aui-danger, #ff8a7a);
 }

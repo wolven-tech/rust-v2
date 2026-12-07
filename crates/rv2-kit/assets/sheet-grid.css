@@ -18,7 +18,9 @@
 .kit-sg__dir { flex: none; width: var(--kit-space-3); text-align: center; color: var(--kit-ink); }
 .kit-sg__check { width: 36px; text-align: center; }
 .kit-sg__check .ui-chkc__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.kit-sg__cell { min-width: 120px; min-height: 40px; padding: 0 var(--kit-space-2); cursor: cell; font-variant-numeric: tabular-nums; }
+.kit-sg__cell { min-width: 120px; min-height: 40px; cursor: cell; font-variant-numeric: tabular-nums; }
+/* Beats the table-wide `.kit-sg__table td` reset, which would otherwise zero the side inset and sit chips on the column rule. */
+.kit-sg__table .kit-sg__cell { padding: 0 var(--kit-space-2); }
 .kit-sg__cell[data-selected] { background: var(--kit-raised); }
 .kit-sg__cell[data-active] { box-shadow: inset 0 0 0 2px var(--kit-accent); }
 .kit-sg__tile { float: left; display: inline-grid; place-items: center; width: var(--kit-space-6); height: var(--kit-space-6); margin: var(--kit-space-2) var(--kit-space-2) var(--kit-space-2) 0; border-radius: var(--kit-radius-sm); background: color-mix(in srgb, var(--sg-id) 16%, var(--kit-surface)); color: var(--kit-ink); font-size: var(--kit-text-xs); font-weight: 600; }
@@ -26,7 +28,7 @@
 .kit-sg__link { display: block; padding: var(--kit-space-2) 0; color: var(--kit-ink); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kit-sg__link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .kit-sg__value { display: block; padding: var(--kit-space-2) 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kit-sg__chip { display: inline-block; margin: var(--kit-space-1) var(--kit-space-1) var(--kit-space-1) 0; padding: 1px var(--kit-space-2); border-radius: var(--kit-radius-pill); font-size: var(--kit-text-xs); font-weight: 600; background: var(--kit-raised); color: var(--kit-ink-muted); }
+.kit-sg__chip { display: inline-block; white-space: nowrap; margin: var(--kit-space-1) var(--kit-space-1) var(--kit-space-1) 0; padding: 1px var(--kit-space-2); border-radius: var(--kit-radius-pill); font-size: var(--kit-text-xs); font-weight: 600; background: var(--kit-raised); color: var(--kit-ink-muted); }
 .kit-sg__chip[data-tone="info"] { background: color-mix(in srgb, var(--kit-id-1) 16%, var(--kit-surface)); color: var(--kit-ink); }
 .kit-sg__chip[data-tone="brand"] { background: color-mix(in srgb, var(--kit-accent) 16%, var(--kit-surface)); color: var(--kit-ink); }
 .kit-sg__chip[data-tone="highlight"] { background: color-mix(in srgb, var(--kit-id-4) 16%, var(--kit-surface)); color: var(--kit-ink); }
@@ -36,6 +38,7 @@
 .kit-sg__foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--kit-space-3); }
 .kit-sg__add { min-height: 34px; padding: 0 var(--kit-space-3); font: inherit; font-size: var(--kit-text-md); border: 1px dashed var(--kit-rule); background: transparent; border-radius: var(--kit-radius-sm); color: var(--kit-ink-muted); cursor: pointer; }
 .kit-sg__add:hover { color: var(--kit-ink); border-color: var(--kit-ink-faint); }
-.kit-sg__count { margin-left: auto; font-size: var(--kit-text-sm); color: var(--kit-ink-muted); font-variant-numeric: tabular-nums; }
+.kit-sg__status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--kit-space-1) var(--kit-space-3); margin-left: auto; }
+.kit-sg__count { font-size: var(--kit-text-sm); color: var(--kit-ink-muted); font-variant-numeric: tabular-nums; }
 .kit-sg__hint { font-size: var(--kit-text-sm); color: var(--kit-ink-muted); }
-@media (max-width: 640px) { .kit-sg__cell { min-height: 44px; } .kit-sg__sort { min-height: 44px; } }
+@media (max-width: 640px) { .kit-sg__cell { min-height: 44px; } .kit-sg__sort { min-height: 44px; } .kit-sg__status { flex: 1 1 100%; margin-left: 0; } }

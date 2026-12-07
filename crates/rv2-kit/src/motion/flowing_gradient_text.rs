@@ -2,8 +2,8 @@
 //! once when first viewed, then drifts slowly through the letters.
 //!
 //! Design choice: `gradient_token` maps to the design-system variable
-//! `--kit-gradient-<token>`; an undefined token falls back to the accent-to-identity
-//! gradient, so the fill never uses a status colour.
+//! `--kit-gradient-<token>`; an undefined token falls back to a solid ink fill, so
+//! the span reads as plain text and never uses a status colour.
 //! Design choice: replay remounts the fill (keyed by a counter), so the sweep
 //! restarts from its first frame even when the fill is already flowing.
 //! Design choice: `play_on_view: false` starts the sweep at mount.
@@ -78,7 +78,7 @@ pub fn token_name(token: &str) -> String {
 
 /// CSS `background-image` for the fill.
 pub fn gradient_fill(token: &str) -> String {
-    let fallback = "linear-gradient(90deg, var(--kit-accent), var(--kit-id-1))";
+    let fallback = "linear-gradient(var(--kit-ink), var(--kit-ink))";
     let name = token_name(token);
     if name.is_empty() {
         fallback.to_string()

@@ -1,4 +1,5 @@
 .kit-dq {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
   width: 100%;
@@ -666,6 +667,17 @@
 @media (max-width: 1100px) {
   .kit-dq__columns {
     grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  }
+
+  .kit-dq__task {
+    display: none;
+  }
+}
+
+/* Viewport queries miss this width: the app frame takes space from the queue. */
+@container (max-width: 900px) {
+  .kit-dq__columns {
+    grid-template-columns: minmax(200px, 240px) minmax(0, 1fr);
   }
 
   .kit-dq__task {

@@ -112,4 +112,28 @@ Acceptance checks:
 15. The footer tray shows first-token time and price for the highlighted row, not for the selected row, when the two differ.
 16. The selected row carries a check mark at its trailing edge, so the selection is visible without colour.
 17. With thinking off, the effort group is absent from the gallery render of the menu (SSR test on both states).
-</content>
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** none. Checks 1 to 17 stand. The Responsive line "At the narrowest width, row icons and key hints are dropped and the gauges tighten" stays; the rules below add to it.
+
+**Narrow width (390):**
+- The menu is a popover whose width is anchored to the trigger and clamped so it stays inside the viewport with a gutter on both sides. Its border is drawn on all four sides.
+- The model list and the settings block share a scroll region inside the menu when the menu is taller than the space above or below the trigger. The footer tray stays visible at the bottom of the menu.
+- Row columns keep fixed slots. The name column takes the remaining width; the three gauge columns and a trailing slot for the selected mark keep their width. No column is clipped.
+- The footer tray puts the first-token time and the price on separate lines, each with its label, aligned to the leading edge.
+- The effort choice keeps three segments in one row. Each segment shows its full label and the segments share the width evenly.
+- The router row's "Varies" stays inside the gauge columns and does not reach the selected-mark slot.
+
+**Dark theme:**
+- The menu surface, its border, the divider, the highlighted row fill, the gauge segments (filled and empty), the selected mark, both switch states and the effort segments take tokens with dark-theme values.
+- Empty gauge segments and the off-state switch track stay distinguishable from the menu surface in dark.
+- The selected mark is a glyph, so the selection does not depend on fill.
+
+**Acceptance checks (continued)**
+18. At 390 the menu's left and right edges lie inside the viewport with a gutter on each side, and its border is present on all four sides.
+19. At 390 the selected mark and the cost gauge column sit fully inside the menu; no column is clipped.
+20. At 390 the footer tray shows the highlighted row's first-token time and price on separate lines, each with its label.
+21. At 390, with the menu taller than the space available, the list region scrolls inside the menu and the footer tray stays visible.
+22. In the dark theme, the menu surface, border, divider, highlighted row, empty gauge segments and both switch states resolve to tokens with dark-theme values, and each stays distinguishable from the surface behind it.
+23. At 390 the effort group shows three segments in one row, each with its full label visible.

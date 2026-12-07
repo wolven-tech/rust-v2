@@ -89,4 +89,19 @@ Transitions: a job's state change updates its row in place without changing the 
 7. All row heights are equal whether the row is running, paused or needs you.
 8. A job with zero total steps shows an empty ring and no division error.
 9. With a narrow viewport the trigger keeps its numbers and the popover stays within the screen width.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none. Check 10 refines check 9 at the 390px test viewport.
+
+At the 390px test viewport:
+- The popover sits inside the viewport with a gutter on both sides. If the trigger's alignment would push it past one edge, it aligns to the other edge.
+- Each row's trailing control (pause, resume or open) sits inside the popover's inner padding. Nothing in a row extends past the popover.
+- Within a row, the title and the step line are the flexible area. They truncate with an ellipsis before any control or badge is shortened. The needs-you badge keeps its full label and stays in the row's text column.
+- The row height rule in Responsive holds: a truncated or badged row keeps the same height as the others.
+
+Acceptance checks, continued:
+10. At 390px the popover's leading and trailing edges sit inside the viewport with a gutter on each side, for both alignment settings (SSR style hook on the popover, plus 390px screenshots with the trigger at each edge).
+11. At 390px every row's trailing control is fully inside the popover's inner padding, and the title and step text truncate before it does (SSR test on the row markup, plus a screenshot).
+12. At 390px a needs-you badge keeps its full label inside the row's text column, and the row keeps the height from check 7 (SSR test with a long title and a badge).
 </content>

@@ -95,7 +95,8 @@ color: oklch(var(--kit-tint-ink-l) var(--kit-tint-ink-c) var(--kit-x-hue));
 
 | Token | Default | Job |
 |---|---|---|
-| `--kit-gradient-accent` | 135deg, `--kit-accent` to 45% `--kit-accent` over `--kit-id-1` | The accent gradient: a card face or the fill of gradient text. Reads the accent and identity registers, so light, dark and any app theme each get their own. Pair it with `--kit-on-ink` text only |
+| `--kit-gradient-accent` | 135deg, `--kit-accent` to 45% `--kit-accent` over `--kit-id-1` | The accent gradient for a card face. Reads the accent and identity registers, so light, dark and any app theme each get their own. Pair it with `--kit-on-ink` text only |
+| `--kit-gradient-spectrum` | 90deg, `--kit-id-1`, `--kit-id-3`, `--kit-id-4`, back to `--kit-id-1` | The fill of gradient text on the page surface (`gradient_token: "spectrum"`). Identity stops only, because the accent is near-ink on the page in both themes |
 
 Gradient text takes a gradient name and reads `--kit-gradient-<name>`; an
 undefined name falls back to a plain accent-to-identity gradient, never a status colour.

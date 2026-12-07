@@ -22,6 +22,8 @@
 .kit-drq__title { margin: 0; font-size: var(--kit-text-xl); font-weight: 600; }
 .kit-drq__progress, .kit-drq__oldest { color: var(--kit-ink-muted); font-size: var(--kit-text-md); font-variant-numeric: tabular-nums; }
 .kit-drq__oldest { margin-left: auto; }
+.kit-drq__meter { flex: 0 1 6rem; min-width: 4rem; height: 6px; border-radius: var(--kit-radius-pill); background: var(--kit-raised); overflow: hidden; }
+.kit-drq__meter-fill { display: block; height: 100%; border-radius: inherit; background: var(--kit-accent); }
 
 /* Body row fills the card, so the queue and the pane scroll inside it. */
 .kit-drq__body { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
@@ -68,7 +70,7 @@
 
 .kit-drq__pane { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; overflow: hidden; }
 .kit-drq__content {
-  display: grid; gap: var(--kit-space-3); align-content: start; min-height: 0; overflow-y: auto;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--kit-space-3); align-content: start; min-height: 0; overflow-y: auto;
   padding: var(--kit-space-4) calc(var(--kit-space-4) + var(--kit-space-1) / 2) calc(var(--kit-space-6) + var(--kit-space-1));
 }
 .kit-drq__item-title { margin: 0; font-size: var(--kit-text-xl); line-height: 20px; font-weight: 600; text-transform: none; letter-spacing: normal; overflow-wrap: anywhere; }
@@ -126,11 +128,8 @@
 
 .kit-drq__back { display: none; }
 @container (max-width: 34rem) {
-  .kit-drq__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .kit-drq__side { border-right: 0; }
-  .kit-drq[data-pane="open"] .kit-drq__side { display: none; }
-  .kit-drq[data-pane="list"] .kit-drq__pane { display: none; }
-  .kit-drq__back { display: inline-flex; justify-self: start; align-self: center; margin: var(--kit-space-2) var(--kit-space-3) 0; min-height: 32px; padding: 0 var(--kit-space-3); border: 1px solid var(--kit-rule); border-radius: var(--kit-radius-sm); background: var(--kit-surface); color: var(--kit-ink); font: inherit; font-size: var(--kit-text-md); cursor: pointer; }
+  .kit-drq__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 12rem) minmax(0, 1fr); }
+  .kit-drq__side { border-right: 0; border-bottom: 1px solid var(--kit-rule-soft); }
   .kit-drq__key { display: none; }
 }
 

@@ -37,6 +37,13 @@
   overflow: hidden;
 }
 
+/* Phone width: the plot keeps its height setting and the viewBox stretches to fit the width. */
+@media (max-width: 640px) {
+  .kit-trend__svg {
+    height: var(--kit-trend-height);
+  }
+}
+
 .kit-trend__grid {
   stroke: var(--kit-rule-soft);
   stroke-width: 1;
@@ -417,6 +424,14 @@
 @media (max-width: 560px) {
   .kit-series-block__sparks {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kit-series-block__modes {
+    flex: 1 1 100%;
+  }
+
+  .kit-series-block__mode {
+    white-space: nowrap;
   }
 }
 

@@ -124,3 +124,30 @@ Replaces, from Amendment 5 (this amendment wins where they differ):
 16. Generate sits below the last Brief field and has one line naming what it produces.
 17. The files list has three rows, each with name and kind. The Activity tab is not active at rest and holds at least three entries, newest first.
 18. At 1280 x 720 without page scroll, the thread, worker chips, composer, work area tabs, every Brief section through Generate, and the files list are all visible.
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** the Responsive line "Narrow: the sidebar collapses; the work area becomes a sheet or drawer" stays and is made concrete below. Check 7 stands.
+
+**Narrow width (390):**
+- The conversation is the primary view. The thread, the worker chips under it, the orchestrator line and the composer are visible with the work area closed.
+- The composer stays at the bottom of the viewport. The thread scrolls above it inside its own region. The page itself does not scroll.
+- The sidebar collapses to a menu control. Opening it shows the navigation as a sheet over the conversation.
+- The work area is closed by default at phone width. A control in the top bar, labelled with the count of open work tabs, opens it as a full-height sheet over the conversation. Its tab row and body scroll inside the sheet. Closing the sheet returns to the conversation at its previous scroll position.
+- While the sheet is open, the conversation is hidden from assistive technology and focus stays in the sheet.
+- Worker chips wrap onto a second row when needed; each keeps its name and state word.
+- Brief fields stack in one column at the field width.
+
+**Dark theme:**
+- The sidebar, message bubbles, composer, worker chips, tabs, product card, file tiles and the form controls (inputs, choice marks, switches) take tokens with dark-theme values.
+- Each form control's boundary stays distinguishable from the work-area surface in dark.
+- A selected choice carries a mark in addition to its fill, so the selection holds in dark.
+- The working indicator's pulse stops under reduced motion; the state word remains.
+
+**Acceptance checks (continued)**
+19. At 390 with the work area closed, the thread, worker chips, orchestrator line and composer are visible at first paint, and the page does not scroll.
+20. At 390 the composer stays at the bottom of the viewport while the thread scrolls in its own region.
+21. At 390 opening the work area shows it as a sheet over the conversation. The conversation is hidden from assistive technology while the sheet is open, and closing the sheet restores it.
+22. At 390 the sheet's tab row scrolls inside itself when its tabs exceed its width, and Generate and the files list are reachable inside the sheet's scroll region.
+23. At 390 the sidebar appears only as a menu control, and its entries are reachable from the opened sheet.
+24. In the dark theme, every form control, tab, worker chip and composer boundary resolves to tokens with dark-theme values and stays distinguishable from the work-area surface. A selected choice carries a mark as well as its fill.

@@ -27,6 +27,10 @@ const CSS: Asset = asset!("/assets/assistant-chat-sidebars.css");
 const MIN_WORK_WIDTH: f64 = 280.0;
 const DEFAULT_WORK_WIDTH: f64 = 360.0;
 const KEY_STEP: f64 = 16.0;
+/// At or below this root width the work area is a sheet over the conversation, not a column beside it.
+const PHONE_WIDTH: f64 = 640.0;
+/// Characters of an output's name kept on a phone chip before the middle is cut.
+const CHIP_NAME_CHARS: usize = 26;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Section {
@@ -200,6 +204,38 @@ pub fn can_send(text: &str, loading: bool, empty: bool) -> bool {
     !loading && !empty && !text.trim().is_empty()
 }
 
+/// Whether the root is at phone width. Until the root has been measured, the phone layout is assumed.
+pub fn is_phone(bounds: Option<(f64, f64)>) -> bool {
+    bounds.is_none_or(|(_, width)| width <= PHONE_WIDTH)
+}
+
+/// Whether the work area is presented as a sheet.
+pub fn sheet_presented(work_open: bool, bounds: Option<(f64, f64)>) -> bool {
+    work_open && is_phone(bounds)
+}
+
+/// A file name cut to `max` characters: the stem's middle is replaced by an ellipsis and the extension stays.
+pub fn middle_truncate(name: &str, max: usize) -> String {
+    let chars: Vec<char> = name.chars().collect();
+    if chars.len() <= max {
+        return name.to_string();
+    }
+    let dot = chars
+        .iter()
+        .rposition(|c| *c == '.')
+        .filter(|&at| at > 0 && chars.len() - at <= 8);
+    let (stem, tail): (&[char], String) = match dot {
+        Some(at) => (&chars[..at], chars[at..].iter().collect()),
+        None => (&chars[..], String::new()),
+    };
+    let keep = max.saturating_sub(tail.chars().count() + 1);
+    let head_len = keep.div_ceil(2);
+    let end_len = keep - head_len;
+    let head: String = stem[..head_len].iter().collect();
+    let end: String = stem[stem.len() - end_len..].iter().collect();
+    format!("{head}…{end}{tail}")
+}
+
 /// Shows an output in the work area, reusing its tab when one is already open.
 fn open_work_tab(
     mut tabs: Signal<Vec<String>>,
@@ -218,6 +254,24 @@ fn open_work_tab(
     tabs.set(list);
     active.set(index);
     open.set(true);
+}
+
+/// The output the work-area control opens when no tab is open: the first one. With a tab open the
+/// control reopens the area on its last active tab, so there is nothing to add.
+pub fn control_target(tabs: &[String], outputs: &[OutputFile]) -> Option<String> {
+    if tabs.is_empty() {
+        outputs.first().map(|file| file.entry_name.clone())
+    } else {
+        None
+    }
+}
+
+/// Closes the work area and returns focus to the output chip that opened it.
+fn close_sheet(mut open: Signal<bool>, opener: Signal<Option<String>>) {
+    open.set(false);
+    if let Some(chip) = opener.peek().clone() {
+        focus_after_frame(&chip);
+    }
 }
 
 /// Rows of a sheet's content: one line per row, cells separated by commas. The first row is the header.
@@ -389,6 +443,38 @@ pub fn AssistantChatSidebars(
     let mut typing = use_signal(|| None::<(String, usize)>);
     let mut typing_ticket = use_signal(|| 0u32);
     let mut announce = use_signal(String::new);
+    let mut opener = use_signal(|| None::<String>);
+    let mut rest_checked = use_signal(|| false);
+
+    // Phone rest state: open tabs at mount leave the work area closed once the root width is known.
+    use_effect(move || {
+        if rest_checked() {
+            return;
+        }
+        if let Some((_, width)) = bounds() {
+            rest_checked.set(true);
+            if width <= PHONE_WIDTH {
+                work_open.set(false);
+            }
+        }
+    });
+
+    // The sheet-or-column decision reads the root width, so a resize across the phone width re-measures.
+    use_hook(move || {
+        spawn(async move {
+            loop {
+                if document::eval(
+                    "await new Promise((resolve) => window.addEventListener('resize', resolve, { once: true })); return true;",
+                )
+                .await
+                .is_err()
+                {
+                    break;
+                }
+                measure_bounds(root_mount, bounds);
+            }
+        });
+    });
 
     // Only answers that arrive while their chat is open type out; the live region gets the whole answer once.
     use_effect(use_reactive(
@@ -489,11 +575,27 @@ pub fn AssistantChatSidebars(
         model_note: None,
     }];
 
+    let sheet_open = sheet_presented(work_open(), bounds());
+    let phone = is_phone(bounds());
+    let work_id = format!("{id}-work");
+    let toggle_id = format!("{id}-work-toggle");
+    let toggle_shown = phone && (!output_list.is_empty() || !tabs_now.is_empty());
+    let toggle_name = format!("Work area, {} outputs", output_list.len());
+    let control_outputs = output_list.clone();
+    let chat_title = active_chat_id
+        .as_deref()
+        .and_then(|cid| chat_list.iter().find(|chat| chat.id == cid))
+        .map(|chat| chat.entry_title.clone())
+        .unwrap_or_default();
+
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
         div { class: "kit-sb", "data-drawer": drawer_open().then_some("open"), "data-dragging": dragging().then_some("true"),
-            onmounted: move |event: Event<MountedData>| root_mount.set(Some(event.data())),
+            onmounted: move |event: Event<MountedData>| {
+                root_mount.set(Some(event.data()));
+                measure_bounds(root_mount, bounds);
+            },
             onkeydown: move |event: KeyboardEvent| {
                 if event.key() == Key::Escape {
                     if menu_open() {
@@ -513,16 +615,50 @@ pub fn AssistantChatSidebars(
                 }
             },
             onpointerup: move |_| dragging.set(false),
-            button {
-                r#type: "button",
-                class: "kit-sb__menu",
-                "aria-expanded": if drawer_open() { "true" } else { "false" },
-                "aria-controls": "{drawer_id}",
-                onclick: move |_| drawer_open.toggle(),
-                "Menu"
+            header { class: "kit-sb__top",
+                button {
+                    r#type: "button",
+                    class: "kit-sb__menu",
+                    "aria-label": "Open navigation",
+                    "aria-expanded": if drawer_open() { "true" } else { "false" },
+                    "aria-controls": "{drawer_id}",
+                    onclick: move |_| drawer_open.toggle(),
+                    svg { class: "kit-sb__menu-glyph", view_box: "0 0 16 16", "aria-hidden": "true", fill: "none", stroke: "currentColor", stroke_width: "1.5", stroke_linecap: "round",
+                        path { d: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11" }
+                    }
+                }
+                span { class: "kit-sb__title", title: "{chat_title}", "{chat_title}" }
+                if toggle_shown {
+                    button {
+                        id: "{toggle_id}",
+                        r#type: "button",
+                        class: "kit-sb__work-toggle",
+                        "aria-label": "{toggle_name}",
+                        "aria-expanded": if sheet_open { "true" } else { "false" },
+                        "aria-controls": "{work_id}",
+                        onclick: {
+                            let toggle_dom = toggle_id.clone();
+                            move |_| {
+                                let tabs = work_tabs.peek().clone();
+                                match control_target(&tabs, &control_outputs) {
+                                    Some(name) => {
+                                        open_work_tab(work_tabs, work_active, work_open, &name);
+                                        if let Some(open) = on_open_output {
+                                            open.call(name);
+                                        }
+                                    }
+                                    None => work_open.set(true),
+                                }
+                                opener.set(Some(toggle_dom.clone()));
+                                measure_bounds(root_mount, bounds);
+                            }
+                        },
+                        span { "aria-hidden": "true", "{output_list.len()}" }
+                    }
+                }
             }
             div { id: "{drawer_id}", class: "kit-sb__drawer",
-                nav { class: "kit-sb__rail", "aria-label": "Sections",
+                nav { class: "kit-sb__rail", "aria-label": "Sections", "inert": sheet_open.then_some("true"),
                     div { class: "kit-sb__mark", "aria-hidden": "true", "{initial}" }
                     for section in section_list.iter() {
                         {
@@ -560,7 +696,7 @@ pub fn AssistantChatSidebars(
                     }
                     div { class: "kit-sb__avatar", "aria-hidden": "true", "{account_initial}" }
                 }
-                aside { class: "kit-sb__list", "aria-label": "Chats",
+                aside { class: "kit-sb__list", "aria-label": "Chats", "inert": sheet_open.then_some("true"),
                     div { class: "kit-sb__switcher",
                         button {
                             id: "{trigger_id}",
@@ -699,9 +835,10 @@ pub fn AssistantChatSidebars(
                 }
             }
             main { class: "kit-sb__main",
-                section { class: "kit-sb__conversation", "aria-label": "Conversation",
+                section { class: "kit-sb__conversation", "aria-label": "Conversation", "inert": sheet_open.then_some("true"),
                     p { class: "kit-sr", role: "status", "aria-live": "polite", "{announce()}" }
                     div { class: "kit-sb__thread", role: "log", "aria-live": "off", "aria-busy": loading.then_some("true"),
+                        div { class: "kit-sb__messages",
                         if loading {
                             Skeleton { width: "60%", height: "40px" }
                             Skeleton { width: "100%", height: "96px" }
@@ -750,21 +887,29 @@ pub fn AssistantChatSidebars(
                                                     p { class: "kit-sb__text", "aria-hidden": typing_now.then_some("true"), "{shown_text}" }
                                                     if !outputs.is_empty() {
                                                         div { class: "kit-sb__chips",
-                                                            for name in outputs.iter() {
+                                                            for (position, name) in outputs.iter().enumerate() {
                                                                 {
                                                                     let open_name = name.clone();
                                                                     let label = name.clone();
+                                                                    let short = middle_truncate(name, CHIP_NAME_CHARS);
+                                                                    let chip_dom = format!("{id}-chip-{key}-{position}");
                                                                     rsx! {
                                                                         button {
+                                                                            id: "{chip_dom}",
                                                                             r#type: "button",
                                                                             class: "kit-sb__chip",
+                                                                            title: "{label}",
+                                                                            "aria-label": "{label}",
                                                                             onclick: move |_| {
                                                                                 open_work_tab(work_tabs, work_active, work_open, &open_name);
+                                                                                opener.set(Some(chip_dom.clone()));
+                                                                                measure_bounds(root_mount, bounds);
                                                                                 if let Some(open) = on_open_output {
                                                                                     open.call(open_name.clone());
                                                                                 }
                                                                             },
-                                                                            "{label}"
+                                                                            span { class: "kit-sb__chip-full", "{label}" }
+                                                                            span { class: "kit-sb__chip-short", "aria-hidden": "true", "{short}" }
                                                                         }
                                                                     }
                                                                 }
@@ -777,6 +922,7 @@ pub fn AssistantChatSidebars(
                                     }
                                 }
                             }
+                        }
                         }
                     }
                     div { class: "kit-sb__composer",
@@ -805,6 +951,13 @@ pub fn AssistantChatSidebars(
                         }
                     }
                 }
+                if sheet_open {
+                    div {
+                        class: "kit-sb__scrim",
+                        "aria-hidden": "true",
+                        onclick: move |_| close_sheet(work_open, opener),
+                    }
+                }
                 if work_open() {
                     div {
                         class: "kit-sb__edge",
@@ -828,7 +981,20 @@ pub fn AssistantChatSidebars(
                             }
                         },
                     }
-                    aside { class: "kit-sb__work", style: "{width_css}", "aria-label": "Work area",
+                    aside { id: "{work_id}", class: "kit-sb__work", style: "{width_css}", "aria-label": "Work area",
+                        onkeydown: move |event: KeyboardEvent| {
+                            if event.key() == Key::Escape && sheet_presented(work_open(), bounds()) {
+                                close_sheet(work_open, opener);
+                            }
+                        },
+                        div { class: "kit-sb__head",
+                        button {
+                            r#type: "button",
+                            class: "kit-sb__sheet-close",
+                            "aria-label": "Close work area",
+                            onclick: move |_| close_sheet(work_open, opener),
+                            "×"
+                        }
                         div { class: "kit-sb__tabs", role: "tablist",
                             for (index, name) in tabs_now.iter().enumerate() {
                                 {
@@ -864,6 +1030,7 @@ pub fn AssistantChatSidebars(
                                     }
                                 }
                             }
+                        }
                         }
                         div { class: "kit-sb__panel", role: "tabpanel",
                             if let Some(file) = shown_output.clone() {

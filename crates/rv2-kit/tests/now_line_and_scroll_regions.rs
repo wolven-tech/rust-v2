@@ -57,7 +57,7 @@ fn decision_queue_body_fills_the_card_so_each_region_scrolls_inside_it() {
 #[test]
 fn multi_select_list_is_a_grid_of_whole_rows_that_snaps_between_them() {
     let css = include_str!("../assets/multi-select-lookup.css");
-    let list = css_block(css, ".kit-msl__list {");
+    let list = css_block(css, "\n.kit-msl__list {");
     assert!(list.contains("grid-auto-rows: var(--kit-msl-unit)"));
     assert!(list.contains("max-height: calc(var(--kit-msl-unit) * 7 + 2px)"));
     assert!(list.contains("scroll-snap-type: y mandatory"));

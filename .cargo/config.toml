@@ -6,3 +6,9 @@
 # CI runs.
 [alias]
 xtask = "run --quiet --package xtask --"
+
+# Incremental caches were 12.5 of a worktree's 19 GiB `target/` (2026-11-25),
+# and every worktree keeps its own. Cargo still skips unchanged crates without
+# them; only within-crate recompiles get slower. `CARGO_INCREMENTAL=1` opts back in.
+[build]
+incremental = false

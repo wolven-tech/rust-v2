@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, next_id, sleep};
+use crate::internal::{KIT_CSS, class_list, keep_in_gutter, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/background-jobs-popover.css");
 
@@ -187,13 +187,6 @@ fn focus_later(id: String) {
         sleep(16).await;
         focus_id(&id);
     });
-}
-
-/// Shifts the panel horizontally so it stays inside the 16px gutter of the viewport.
-fn clamp_panel(id: &str) {
-    document::eval(&format!(
-        "const p = document.getElementById({id:?}); if (p) {{ p.style.translate = '0px 0px'; const r = p.getBoundingClientRect(); const margin = 16; let shift = 0; if (r.right > innerWidth - margin) shift = innerWidth - margin - r.right; else if (r.left < margin) shift = margin - r.left; p.style.translate = shift + 'px 0px'; }}"
-    ));
 }
 
 /// A pill summarising background jobs, opening a dialog with one row per job.
@@ -377,7 +370,7 @@ pub fn BackgroundJobsPopover(
                     "aria-label": "{heading}",
                     onmounted: {
                         let panel_id = panel_id.clone();
-                        move |_: MountedEvent| clamp_panel(&panel_id)
+                        move |_: MountedEvent| keep_in_gutter(&panel_id)
                     },
                     onkeydown: rows_key,
                     h2 { class: "kit-jobs__heading", "{heading}" }

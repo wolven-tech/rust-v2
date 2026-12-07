@@ -350,7 +350,7 @@ pub fn MultiSelectLookup(
                     "aria-controls": "{id}-list",
                     "aria-autocomplete": "list",
                     "aria-activedescendant": active_id,
-                    placeholder: if picked.is_empty() { empty_hint.clone() } else { String::new() },
+                    placeholder: if query().is_empty() { empty_hint.clone() } else { String::new() },
                     value: "{query}",
                     oninput: move |event| {
                         query.set(event.value());
@@ -406,6 +406,7 @@ pub fn MultiSelectLookup(
                         }
                     },
                 }
+                span { class: "kit-msl__disclosure", "aria-hidden": "true" }
             }
             if is_open {
                 div {

@@ -72,10 +72,10 @@
 .kit-jobs__all:focus-visible { outline: 2px solid var(--kit-ink-hover); outline-offset: 2px; }
 .kit-jobs__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 480px) {
-  .kit-jobs__open { flex-wrap: wrap; row-gap: 2px; }
-  .kit-jobs__text { flex-basis: 7.5rem; }
-  .kit-jobs__meta { flex: 1 0 100%; justify-content: space-between; }
-  .kit-jobs__steps { width: auto; text-align: left; }
+  .kit-jobs__text { flex: 1 1 0; min-width: 0; }
+  .kit-jobs__title, .kit-jobs__step { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  .kit-jobs__steps { width: auto; }
+  .kit-jobs__slot { width: auto; }
 }
 @media (max-width: 360px) {
   .kit-jobs__full { display: none; }

@@ -421,10 +421,12 @@
   to { background-position: 0% 0; }
 }
 
-/* Narrow (phones): a little less padding, the summary gives way first */
 @container (max-width: 360px) {
   .ui-tclc__head { gap: 8px; padding: 0 12px; }
   .ui-tclc__sections { padding: 12px 12px 12px; }
+  .ui-tclc__main { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .ui-tclc__name { max-width: 100%; }
+  .ui-tclc__summary { flex: none; max-width: 100%; white-space: normal; }
 }
 /* Touch screens: bigger tap targets */
 @media (pointer: coarse) {

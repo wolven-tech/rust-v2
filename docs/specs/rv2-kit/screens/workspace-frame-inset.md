@@ -24,6 +24,7 @@ The application frame for an assistant, internal tool, or dashboard: a collapsib
 | side_panel | node | Plain content shown in the work area as its one tab. |
 | panel_title | string | Defaults to "Workspace". The name of the work area, used by its tab list and its open and close controls. |
 | panel_heading | node | Tab label of a plain panel, when it differs from `panel_title`. |
+| default_sidebar_open | boolean | Defaults to true. When false, the sidebar begins folded to its icon rail. |
 | default_panel_open | boolean | Defaults to true. When false, the work area begins collapsed and its icon sits at the top-right. |
 | panel_width | { default?; min?; max? } | Work area width with default, min, and max. With plenty of room, the default and max scale up together, so the work area keeps the same share of the page. |
 | frame_style | "inset" \| "flat" | Defaults to "inset". "Flat" runs the page edge to edge. A host-level setting can switch every frame at once. |

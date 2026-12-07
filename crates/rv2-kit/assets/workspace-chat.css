@@ -103,6 +103,17 @@
 
 .kit-wc__agent[data-state="Working"]::before {
   background: var(--kit-primary);
+  animation: kit-wc-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes kit-wc-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
 
 .kit-wc__agent-state {
@@ -110,6 +121,7 @@
 }
 
 .kit-wc__status {
+  flex: none;
   margin: 0;
   padding: 4px 20px 0;
   color: var(--kit-ink-muted);
@@ -117,6 +129,7 @@
 }
 
 .kit-wc__composer {
+  flex: none;
   padding: 8px 16px 16px;
   min-width: 0;
 }
@@ -439,6 +452,35 @@
   cursor: pointer;
 }
 
+.kit-wc__top,
+.kit-wc__sheet-head {
+  display: none;
+}
+
+.kit-wc__sheet-open {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius);
+  background: var(--kit-surface);
+  color: var(--kit-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.kit-wc__sheet-close {
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--kit-radius-sm);
+  background: transparent;
+  color: var(--kit-ink-muted);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
 @media (min-width: 960px) {
   .kit-wc[data-work="open"] {
     grid-template-columns: minmax(0, 1fr) minmax(360px, 42%);
@@ -451,20 +493,46 @@
 }
 
 @media (max-width: 959px) {
-  .kit-wc[data-work="open"] .kit-wc__work {
+  .kit-wc {
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .kit-wc__top {
+    display: flex;
+    justify-content: flex-end;
+    padding: 8px 14px 0;
+  }
+
+  .kit-wc__open {
+    display: none;
+  }
+
+  .kit-wc__work {
+    display: none;
+  }
+
+  .kit-wc[data-sheet="open"] .kit-wc__work {
+    display: flex;
     position: absolute;
-    inset: 0 0 0 auto;
-    width: min(94%, 460px);
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(100%, 460px);
+    border-top: 0;
+    border-left: 1px solid var(--kit-rule-soft);
     box-shadow: var(--kit-shadow-pop);
     z-index: 2;
+  }
+
+  .kit-wc__sheet-head {
+    display: flex;
+    justify-content: flex-end;
+    padding: 6px 8px 0;
   }
 }
 
 @media (max-width: 559px) {
-  .kit-wc[data-work="open"] .kit-wc__work {
-    width: 100%;
-  }
-
   .kit-wc__fields {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -472,4 +540,172 @@
   .kit-wc__thread {
     padding: 12px 14px 8px;
   }
+}
+
+@media (pointer: coarse) {
+  .kit-wc__tab > [role="tab"],
+  .kit-wc__tab-close,
+  .kit-wc__tab-new,
+  .kit-wc__sheet-open,
+  .kit-wc__sheet-close,
+  .kit-wc__option,
+  .kit-wc__chip,
+  .kit-wc__file,
+  .kit-wc__open {
+    min-height: 44px;
+  }
+
+  .kit-wc__tab-close,
+  .kit-wc__tab-new,
+  .kit-wc__sheet-close {
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-wc__agent[data-state="Working"]::before {
+    animation: none;
+  }
+}
+
+/* Native radios and checkboxes take their colours from color-scheme, not from tokens, so dark draws its own. */
+[data-theme="dark"] .kit-wc,
+.dark .kit-wc {
+  --kit-wc-edge: color-mix(in srgb, var(--kit-ink-muted) 70%, var(--kit-surface));
+}
+
+[data-theme="dark"] .kit-wc__agent, .dark .kit-wc__agent,
+[data-theme="dark"] .kit-wc__product, .dark .kit-wc__product,
+[data-theme="dark"] .kit-wc__badge, .dark .kit-wc__badge,
+[data-theme="dark"] .kit-wc__chip, .dark .kit-wc__chip,
+[data-theme="dark"] .kit-wc__file, .dark .kit-wc__file,
+[data-theme="dark"] .kit-wc__open, .dark .kit-wc__open,
+[data-theme="dark"] .kit-wc__swatch, .dark .kit-wc__swatch,
+[data-theme="dark"] .kit-wc__field input[type="text"], .dark .kit-wc__field input[type="text"],
+[data-theme="dark"] .kit-wc__field input[type="number"], .dark .kit-wc__field input[type="number"],
+[data-theme="dark"] .kit-wc__field input[type="date"], .dark .kit-wc__field input[type="date"],
+[data-theme="dark"] .kit-wc__input .kit-pib__field, .dark .kit-wc__input .kit-pib__field {
+  border-color: var(--kit-wc-edge);
+}
+
+[data-theme="dark"] .kit-wc__field input[type="text"], .dark .kit-wc__field input[type="text"],
+[data-theme="dark"] .kit-wc__field input[type="number"], .dark .kit-wc__field input[type="number"],
+[data-theme="dark"] .kit-wc__field input[type="date"], .dark .kit-wc__field input[type="date"] {
+  background: var(--kit-ground);
+}
+
+[data-theme="dark"] .kit-wc__file, .dark .kit-wc__file {
+  background: var(--kit-raised);
+}
+
+[data-theme="dark"] .kit-wc__choice .kit-wc__option input[type="radio"],
+.dark .kit-wc__choice .kit-wc__option input[type="radio"] {
+  display: grid;
+  place-content: center;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--kit-wc-edge);
+  border-radius: 50%;
+  background: var(--kit-ground);
+}
+
+[data-theme="dark"] .kit-wc__choice .kit-wc__option input[type="radio"]:checked,
+.dark .kit-wc__choice .kit-wc__option input[type="radio"]:checked {
+  border-color: var(--kit-primary);
+  background: var(--kit-primary);
+}
+
+[data-theme="dark"] .kit-wc__choice .kit-wc__option input[type="radio"]:checked::after,
+.dark .kit-wc__choice .kit-wc__option input[type="radio"]:checked::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kit-on-primary);
+}
+
+[data-theme="dark"] .kit-wc__swatches .kit-wc__option:has(input:checked) .kit-wc__swatch,
+.dark .kit-wc__swatches .kit-wc__option:has(input:checked) .kit-wc__swatch {
+  box-shadow: 0 0 0 2px var(--kit-surface), 0 0 0 3px var(--kit-primary);
+}
+
+[data-theme="dark"] .kit-wc__multi:not(.kit-wc__chips):not(.kit-wc__switches) .kit-wc__option input[type="checkbox"],
+.dark .kit-wc__multi:not(.kit-wc__chips):not(.kit-wc__switches) .kit-wc__option input[type="checkbox"] {
+  display: grid;
+  place-content: center;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--kit-wc-edge);
+  border-radius: 4px;
+  background: var(--kit-ground);
+}
+
+[data-theme="dark"] .kit-wc__multi:not(.kit-wc__chips):not(.kit-wc__switches) .kit-wc__option input[type="checkbox"]:checked,
+.dark .kit-wc__multi:not(.kit-wc__chips):not(.kit-wc__switches) .kit-wc__option input[type="checkbox"]:checked {
+  border-color: var(--kit-primary);
+  background: var(--kit-primary);
+}
+
+[data-theme="dark"] .kit-wc__multi:not(.kit-wc__chips):not(.kit-wc__switches) .kit-wc__option input[type="checkbox"]:checked::after,
+.dark .kit-wc__multi:not(.kit-wc__chips):not(.kit-wc__switches) .kit-wc__option input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--kit-on-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+[data-theme="dark"] .kit-wc__switches .kit-wc__option input[type="checkbox"],
+.dark .kit-wc__switches .kit-wc__option input[type="checkbox"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  appearance: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  padding: 0 2px;
+  box-sizing: border-box;
+  border: 1px solid var(--kit-wc-edge);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-ground);
+}
+
+[data-theme="dark"] .kit-wc__switches .kit-wc__option input[type="checkbox"]::before,
+.dark .kit-wc__switches .kit-wc__option input[type="checkbox"]::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--kit-ink-muted);
+}
+
+[data-theme="dark"] .kit-wc__switches .kit-wc__option input[type="checkbox"]:checked,
+.dark .kit-wc__switches .kit-wc__option input[type="checkbox"]:checked {
+  justify-content: flex-end;
+  border-color: var(--kit-primary);
+  background: var(--kit-primary);
+}
+
+[data-theme="dark"] .kit-wc__switches .kit-wc__option input[type="checkbox"]:checked::before,
+.dark .kit-wc__switches .kit-wc__option input[type="checkbox"]:checked::before {
+  background: var(--kit-on-primary);
+}
+
+[data-theme="dark"] .kit-wc__chip:has(input:checked),
+.dark .kit-wc__chip:has(input:checked) {
+  border-color: var(--kit-primary);
+  background: color-mix(in srgb, var(--kit-primary) 22%, var(--kit-raised));
+}
+
+[data-theme="dark"] .kit-wc__chip:has(input:checked)::before,
+.dark .kit-wc__chip:has(input:checked)::before {
+  content: "\2713";
+  margin-right: 4px;
 }

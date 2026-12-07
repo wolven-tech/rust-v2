@@ -133,3 +133,20 @@ Replaces amendment 1 in three places. The three stacked instances become one com
 18. When the block is engaged, its tooltip sits inside the block and does not extend onto the sparkline row.
 19. Tooltip values use the value formatter, and axis ticks use the compact formatter when one is given (check 8).
 20. At narrow widths the sparkline tiles stack into one column and the middle date label is hidden (check 9).
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none. Check 23 restates the null rule of check 16 at the 390px test viewport.
+
+At the 390px test viewport:
+- The plot keeps the height its height setting gives. The header row, the mode control and the legend take their own rows around the plot and do not reduce it.
+- The header row wraps the mode control onto its own line beneath the title. All three mode options keep their full labels.
+- Each series draws the same points as at 1280px. In Completed, the null at W4 is the only gap, and the segments that touch it are the only ones omitted. The area fill under every drawn point is present.
+- The legend wraps beneath the plot, and no entry is truncated.
+- The sparkline tiles stack into one column, and each tile keeps its own sparkline height.
+
+Acceptance checks, continued:
+21. At 390px the plot height equals the plot height at 1280px for the same settings (SSR height hook, plus both screenshots).
+22. At 390px the mode control sits beneath the title on its own line, with all three options fully labelled and reachable by keyboard (SSR markup, plus a screenshot).
+23. At 390px Completed and Opened draw the same points as at 1280px; the area fill under every drawn point is present, and the only gap in Completed is at W4 (screenshot comparison in area mode).
+24. At 390px the legend wraps beneath the plot and no entry is truncated (SSR markup, plus a screenshot).

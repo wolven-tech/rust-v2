@@ -1,4 +1,6 @@
 .kit-wf {
+  --kit-wf-edge: var(--kit-rule-soft);
+  --kit-wf-grid: var(--kit-rule-soft);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -6,7 +8,7 @@
   width: 100%;
   min-width: 0;
   padding: var(--kit-space-4);
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-wf-edge);
   border-radius: var(--kit-radius);
   background: var(--kit-surface);
   box-shadow: var(--kit-shadow);
@@ -221,7 +223,7 @@
   border-radius: var(--kit-radius-sm);
   background: repeating-linear-gradient(
     90deg,
-    var(--kit-rule-soft) 0 1px,
+    var(--kit-wf-grid) 0 1px,
     transparent 1px 25%
   );
 }
@@ -283,13 +285,23 @@
   text-align: right;
 }
 
+.kit-wf__figure-time {
+  display: none;
+}
+
+[data-theme="dark"] .kit-wf,
+.dark .kit-wf {
+  --kit-wf-edge: color-mix(in srgb, var(--kit-ink-muted) 60%, var(--kit-surface));
+  --kit-wf-grid: color-mix(in srgb, var(--kit-ink-muted) 35%, var(--kit-surface));
+}
+
 .kit-wf__timeline-axis {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 8rem;
   gap: 0 var(--kit-space-3);
   height: 22px;
   margin-top: var(--kit-space-1);
-  border-top: 1px solid var(--kit-rule-soft);
+  border-top: 1px solid var(--kit-wf-grid);
 }
 
 .kit-wf__ticks {
@@ -346,7 +358,7 @@
   flex-direction: column;
   gap: var(--kit-space-2);
   padding: var(--kit-space-3);
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-wf-edge);
   border-radius: var(--kit-radius-sm);
   background: var(--kit-surface);
   box-shadow: var(--kit-shadow-pop);
@@ -480,6 +492,51 @@
   .kit-wf__toggle {
     width: 28px;
     height: 28px;
+  }
+
+  .kit-wf {
+    padding: var(--kit-space-3);
+  }
+
+  .kit-wf__totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kit-wf__label {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .kit-wf__name {
+    flex: 1 1 8rem;
+    overflow: hidden;
+    overflow-wrap: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .kit-wf__tag {
+    white-space: nowrap;
+  }
+
+  .kit-wf__figures {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .kit-wf__figure-time {
+    display: inline;
+  }
+
+  .kit-wf__panel {
+    width: 100%;
+    box-sizing: border-box;
+    max-height: min(70vh, 30rem);
+    overflow-y: auto;
   }
 }
 
