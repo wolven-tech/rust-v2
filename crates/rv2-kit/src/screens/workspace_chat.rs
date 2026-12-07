@@ -241,6 +241,26 @@ pub fn WorkspaceChat(
     let mut work_open = use_signal(|| true);
     let mut tabs = use_signal(fixed_keys);
     let mut active = use_signal(|| 0usize);
+    let mut sheet_open = use_signal(|| false);
+    let work_id = format!("{id}-work");
+    let top_id = format!("{id}-sheet");
+    let escape_top = top_id.clone();
+    let sheet_close_top = top_id.clone();
+    let sheet_tabs = id.clone();
+    use_hook(move || {
+        spawn(async move {
+            loop {
+                let changed = document::eval(
+                    "const wide = window.matchMedia('(min-width: 960px)'); await new Promise((resolve) => wide.addEventListener('change', resolve, { once: true })); return true;",
+                )
+                .await;
+                if changed.is_err() {
+                    break;
+                }
+                sheet_open.set(false);
+            }
+        });
+    });
     let brief = brief_record.clone();
     let models = vec![Model {
         model_id: "standard".to_string(),
@@ -252,6 +272,8 @@ pub fn WorkspaceChat(
     let active_now = active().min(tabs_now.len().saturating_sub(1));
     let key_id = id.clone();
     let key_open = open_id.clone();
+    let key_top = top_id.clone();
+    let tab_count = tabs_now.len();
     let loading = is_loading;
     let empty = is_empty;
     let brief_title = brief
@@ -267,13 +289,37 @@ pub fn WorkspaceChat(
         .as_ref()
         .and_then(|name| artifact_list.iter().find(|a| &a.name == name).cloned());
     let work_state = if work_open() { "open" } else { "closed" };
+    let sheet_state = if sheet_open() { "open" } else { "closed" };
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
         document::Link { rel: "stylesheet", href: FRAME_CSS }
-        div { class: "kit-wc", "data-work": work_state,
+        div { class: "kit-wc", "data-work": work_state, "data-sheet": sheet_state,
+            div { class: "kit-wc__top",
+                button {
+                    id: "{top_id}",
+                    r#type: "button",
+                    class: "kit-wc__sheet-open",
+                    "aria-haspopup": "dialog",
+                    "aria-expanded": if sheet_open() { "true" } else { "false" },
+                    "aria-controls": "{work_id}",
+                    onclick: move |_| {
+                        if !work_open() {
+                            tabs.set(fixed_keys());
+                            active.set(0);
+                            work_open.set(true);
+                        }
+                        let index = (*active.peek()).min(tabs.peek().len().saturating_sub(1));
+                        sheet_open.set(true);
+                        focus_after_frame(&format!("{sheet_tabs}-tab-{index}"));
+                    },
+                    "Work tabs: {tab_count} open"
+                }
+            }
             section { class: "kit-wc__conversation", "aria-label": "Conversation",
+                "aria-hidden": sheet_open().then_some("true"),
+                "inert": sheet_open().then_some("true"),
                 div { class: "kit-wc__thread", role: "log", "aria-live": "polite", "aria-busy": loading.then_some("true"),
                     if loading {
                         Skeleton { width: "60%", height: "40px" }
@@ -364,7 +410,24 @@ pub fn WorkspaceChat(
                 }
             }
             if work_open() {
-                aside { class: "kit-wc__work", "aria-label": "Work area",
+                aside { id: "{work_id}", class: "kit-wc__work", "aria-label": "Work area",
+                    role: sheet_open().then_some("dialog"),
+                    "aria-modal": sheet_open().then_some("true"),
+                    onkeydown: move |event: KeyboardEvent| {
+                        if event.key() == Key::Escape && sheet_open() {
+                            sheet_open.set(false);
+                            focus_after_frame(&escape_top);
+                        }
+                    },
+                    div { class: "kit-wc__sheet-head",
+                        button {
+                            r#type: "button",
+                            class: "kit-wc__sheet-close",
+                            "aria-label": "Close work area",
+                            onclick: move |_| close_sheet_to(sheet_open, &sheet_close_top),
+                            "×"
+                        }
+                    }
                     div { class: "kit-wc__tabs", role: "tablist", "aria-label": "Open items",
                         onkeydown: move |event: KeyboardEvent| {
                             let count = tabs.peek().len();
@@ -378,7 +441,14 @@ pub fn WorkspaceChat(
                                 }
                                 Key::Delete => {
                                     event.prevent_default();
-                                    close_at(&mut tabs, &mut active, &mut work_open, index, &key_open);
+                                    close_at(
+                                        &mut tabs,
+                                        &mut active,
+                                        &mut work_open,
+                                        &mut sheet_open,
+                                        index,
+                                        [key_open.as_str(), key_top.as_str()],
+                                    );
                                 }
                                 _ => {}
                             }
@@ -390,6 +460,7 @@ pub fn WorkspaceChat(
                                 let dom = format!("{id}-tab-{index}");
                                 let close_label = format!("Close {title}");
                                 let close_open = open_id.clone();
+                                let close_top = top_id.clone();
                                 rsx! {
                                     div { key: "{key}", class: "kit-wc__tab", "data-selected": selected.then_some("true"),
                                         button {
@@ -405,7 +476,14 @@ pub fn WorkspaceChat(
                                             r#type: "button",
                                             class: "kit-wc__tab-close",
                                             "aria-label": "{close_label}",
-                                            onclick: move |_| close_at(&mut tabs, &mut active, &mut work_open, index, &close_open),
+                                            onclick: move |_| close_at(
+                                                &mut tabs,
+                                                &mut active,
+                                                &mut work_open,
+                                                &mut sheet_open,
+                                                index,
+                                                [close_open.as_str(), close_top.as_str()],
+                                            ),
                                             "×"
                                         }
                                     }
@@ -723,13 +801,15 @@ fn open_file_tab(
     work_open.set(true);
 }
 
-/// Closes the tab at `index`. Closing the last tab folds the work area and returns focus to its control.
+/// Closes the tab at `index`. Closing the last tab folds the work area and returns focus to the open
+/// control that is shown: the fold control on a wide page, the top-bar control on a phone.
 fn close_at(
     tabs: &mut Signal<Vec<String>>,
     active: &mut Signal<usize>,
     work_open: &mut Signal<bool>,
+    sheet_open: &mut Signal<bool>,
     index: usize,
-    open_id: &str,
+    open_ids: [&str; 2],
 ) {
     let before = tabs.peek().len();
     if index >= before {
@@ -739,8 +819,25 @@ fn close_at(
     tabs.write().remove(index);
     if tabs.peek().is_empty() {
         work_open.set(false);
-        focus_after_frame(open_id);
+        sheet_open.set(false);
+        focus_shown(open_ids);
     } else {
         active.set(next.min(before - 2));
     }
+}
+
+/// Closes the phone sheet and returns focus to the top-bar control that opened it.
+fn close_sheet_to(mut sheet_open: Signal<bool>, top_id: &str) {
+    sheet_open.set(false);
+    focus_after_frame(top_id);
+}
+
+/// Focuses the first of two ids that is rendered. Of the fold control and the top-bar control, one is
+/// hidden by layout at each width, and a hidden element cannot take focus.
+fn focus_shown(ids: [&str; 2]) {
+    document::eval(&format!(
+        "requestAnimationFrame(() => requestAnimationFrame(() => {{ \
+         const shown = {ids:?}.map((id) => document.getElementById(id)).find((el) => el && el.offsetParent !== null); \
+         shown?.focus({{ preventScroll: true }}); }}));"
+    ));
 }

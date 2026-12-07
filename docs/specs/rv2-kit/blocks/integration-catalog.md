@@ -103,3 +103,30 @@ Acceptance checks (continued):
 9. The grid has three columns. Cards in the third column end inside the grid with a clear margin, and none is cut at the grid's right edge at any supported width.
 10. The category rail lists 13 entries at rest, each with its count, beginning with Essentials and All apps.
 11. The connected count in the header equals the number of connected cards at rest.
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** the Responsive clause "the search field moves to full width and the filter control sits below it", and acceptance check 7 ("nothing scrolls sideways"). The rules below apply at phone width.
+
+**Narrow width (390):**
+- The search field and the filter control share one row. The field takes the remaining width and the filter control sits at its trailing edge. The field is one control high at every width.
+- The intro line wraps. The connected count sits beneath the title.
+- The category list becomes a horizontal strip with its own scroll region. Only the strip scrolls sideways; the page does not. An edge cue shows on each side that has hidden categories. Selecting a category scrolls it into view inside the strip.
+- Cards are one column, each filling the grid width. A card's connect control stays inside the card and is not cut.
+- The "Discover more" card is full width and its View all control sits inside it.
+- An open filter menu is placed inside the viewport with a gutter on both sides.
+
+**Dark theme:**
+- The search field, filter control, category chips (selected and unselected), connect controls, the connected badge and card borders take tokens with dark-theme values.
+- The selected category is marked by a mark or a weight change as well as its fill.
+- Each card border is distinguishable from the page surface in dark. The connected badge text meets text contrast in dark.
+- The edge cues of the category strip are visible in dark.
+
+**Acceptance checks (continued)**
+12. At 390 the search field and the filter control share one row, and the search field is one control high.
+13. At 390 the category strip scrolls inside its own region, the page does not scroll sideways, and an edge cue shows on each side with hidden categories.
+14. Selecting a category that is off-screen in the strip scrolls it into view.
+15. At 390 each card fills the grid width in one column; no card text or control is cut at the viewport edge.
+16. At 390 an opened filter menu sits fully inside the viewport with a gutter on both sides.
+17. In the dark theme, the search field, category chips, connect controls and connected badge resolve to tokens with dark-theme values, and the selected category is marked by more than its fill.
+18. In the dark theme, each card border meets the non-text contrast requirement against the page surface.

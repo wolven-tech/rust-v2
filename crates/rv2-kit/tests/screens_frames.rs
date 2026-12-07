@@ -37,8 +37,8 @@ use rv2_kit::screens::settings_workspace_security::{
 };
 use rv2_kit::screens::workspace_frame_flat::WorkspaceFrameFlat;
 use rv2_kit::screens::workspace_frame_inset::{
-    Artifact, ArtifactKind, ChatRow, FrameStyle, WidthRange, WorkspaceFrame, clamp_width,
-    drag_width, group_chats, reset_width, resize_key,
+    Artifact, ArtifactKind, ChatRow, FrameStyle, MenuIcon, MenuItem, WidthRange, WorkspaceFrame,
+    clamp_width, drag_width, group_chats, reset_width, resize_key,
 };
 
 fn render(app: fn() -> Element) -> String {
@@ -373,6 +373,21 @@ fn frame_app() -> Element {
             current_item: "Folders".to_string(),
             workspace_name: "Northwind".to_string(),
             chat_list: vec![ChatRow { id: "c1".into(), title: "Pricing review".into(), pinned: true, unread: false, project_id: None, section: None }],
+            side_cards: false,
+        }
+    }
+}
+
+fn folded_frame_app() -> Element {
+    rsx! {
+        WorkspaceFrame {
+            content: rsx! { p { "Screen body" } },
+            current_item: "Tasks".to_string(),
+            menu_items: vec![
+                MenuItem { item_label: "Agents".into(), item_icon: MenuIcon::Dot },
+                MenuItem { item_label: "Tasks".into(), item_icon: MenuIcon::Folder },
+            ],
+            default_sidebar_open: false,
             side_cards: false,
         }
     }
@@ -841,6 +856,14 @@ fn inset_frame_respects_side_cards_and_top_bar_flags() {
     assert!(html.contains("aria-current=\"true\""));
     assert!(html.contains("Pricing review"));
     assert!(html.contains("Northwind"));
+}
+
+#[test]
+fn folded_frame_renders_screen_body_with_active_entry() {
+    let html = render(folded_frame_app);
+    assert!(html.contains("data-sidebar=\"folded\""));
+    assert!(html.contains("Screen body"));
+    assert!(html.contains("aria-current=\"true\""));
 }
 
 #[test]

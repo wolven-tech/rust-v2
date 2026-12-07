@@ -1,14 +1,24 @@
 .kit-rd {
+  --kit-rd-edge: var(--kit-rule-soft);
+  --kit-rd-button-edge: var(--kit-rule);
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+
+/* Rule colours sit close to the dark panel surface, so the summary and its
+ * controls are edged with the muted ink there. */
+[data-theme="dark"] .kit-rd,
+.dark .kit-rd {
+  --kit-rd-edge: color-mix(in srgb, var(--kit-ink-muted) 60%, var(--kit-surface));
+  --kit-rd-button-edge: var(--kit-ink-muted);
 }
 
 .kit-rd__summary {
   display: grid;
   gap: 0;
   margin: 0;
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-rd-edge);
   border-radius: var(--kit-radius);
   background: var(--kit-surface);
   min-width: 0;
@@ -17,6 +27,7 @@
 .kit-rd__row {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) auto;
+  grid-template-areas: "label value edit";
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
@@ -24,15 +35,17 @@
 }
 
 .kit-rd__row + .kit-rd__row {
-  border-top: 1px solid var(--kit-rule-soft);
+  border-top: 1px solid var(--kit-rd-edge);
 }
 
 .kit-rd__label {
+  grid-area: label;
   color: var(--kit-ink-muted);
   font-size: 13px;
 }
 
 .kit-rd__value {
+  grid-area: value;
   margin: 0;
   min-width: 0;
   overflow: hidden;
@@ -42,10 +55,11 @@
 }
 
 .kit-rd__edit {
+  grid-area: edit;
   flex: none;
   min-height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--kit-rule);
+  border: 1px solid var(--kit-rd-button-edge);
   border-radius: var(--kit-radius-sm);
   background: transparent;
   color: var(--kit-ink);
@@ -58,8 +72,30 @@
   background: var(--kit-raised);
 }
 
+.kit-rd__edit:focus-visible {
+  outline: 2px solid var(--kit-ink-hover);
+  outline-offset: 2px;
+}
+
 .kit-rd__actions {
   display: flex;
   justify-content: flex-end;
   padding-top: 8px;
+}
+
+@media (max-width: 480px) {
+  .kit-rd__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label edit"
+      "value value";
+    row-gap: 4px;
+  }
+
+  .kit-rd__value {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

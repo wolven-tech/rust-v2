@@ -1,7 +1,7 @@
 /* --kit-flow-fill is set inline from the gradient token in flowing_gradient_text.rs. */
 .kit-gradient-text {
   display: block;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
 }
 
 .kit-gradient-text--display {
@@ -56,6 +56,19 @@
 .kit-gradient-text__replay:focus-visible {
   outline: 2px solid var(--kit-ink);
   outline-offset: 2px;
+}
+
+/* Rule colour sits near the page surface in dark, so the control edge uses the muted ink. */
+[data-theme="dark"] .kit-gradient-text__replay,
+.dark .kit-gradient-text__replay {
+  border-color: var(--kit-ink-muted);
+}
+
+@media (max-width: 480px) {
+  .kit-gradient-text__replay {
+    min-height: 44px;
+    padding: 0 var(--kit-space-4);
+  }
 }
 
 @keyframes kit-gradient-sweep {

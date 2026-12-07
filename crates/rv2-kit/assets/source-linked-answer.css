@@ -69,6 +69,11 @@
   .kit-sla__copy::before { content: "\2398"; font-size: var(--kit-text-lg); }
 }
 
+@media (max-width: 640px) {
+  .kit-sla__foot { flex-wrap: wrap; }
+  .kit-sla__status { flex: 1 1 100%; }
+}
+
 @media (pointer: coarse) {
   .kit-sla__marker { min-width: 26px; height: 26px; }
   .kit-sla__chip, .kit-sla__open, .kit-sla__copy { min-height: 44px; }

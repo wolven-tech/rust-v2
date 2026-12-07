@@ -79,3 +79,18 @@ Acceptance checks (continued):
 7. At 1280 and 390 px the whole map sits inside the stage, and the eastern land of Asia and Europe is not clipped at either width.
 8. The region list holds the six continents, with Europe first.
 9. The menu button's value and the map's accessible name both state the highlighted region.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none.
+
+At the 390px test viewport:
+- The region switch occupies its own band above the map. No region name is drawn as a label over the map or beside it.
+- The map has its own inset inside the stage. The highlighted landmass and the other landmasses stay outside the switch's band in every state, with the list closed or open.
+- The region list opens as a sheet from the bottom edge, with the current region marked. With the list closed, nothing is drawn over the map.
+- Closing the list returns to the map with the highlight unchanged.
+
+Acceptance checks, continued:
+10. At 390px the region switch occupies its own band above the map, and no region name is drawn as a label over the map (SSR markup, where region names appear only in the list, plus a screenshot).
+11. At 390px the highlighted continent's full outline is visible with the list closed, and no part of it is covered by the switch or by any other element (screenshots with two different regions highlighted).
+12. At 390px the region list opens as a sheet from the bottom edge with the current region marked, and closing it leaves the highlight unchanged (SSR markup for the sheet, plus an interaction test).

@@ -72,3 +72,26 @@ Top bar, step panel, description list with edit buttons, primary button. Read-on
 8. A value longer than its row is truncated with an ellipsis, and its full text is available on hover.
 9. Back calls `on_back`.
 10. Summary rows are not focusable except for their Edit buttons and the Open dashboard button.
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** the Responsive line "Overlong answers are cut with an ellipsis rather than wrapping onto a second line" and check 8 apply only above phone width. At phone width the rules below replace them.
+
+**Narrow width (390):**
+- Each summary row stacks. Its label sits above its value, and its Edit button stays on the label line at the trailing edge.
+- A value takes the full row width and wraps onto as many lines as it needs. No value is shortened with an ellipsis and no word is split.
+- A value with no break opportunity, such as an address, wraps at its last separator rather than being cut.
+- The dashboard preview moves below the Open dashboard button. It stays hidden from assistive technology.
+
+**Dark theme:**
+- Summary rows, their dividers, the row container border, Edit buttons, step markers, the Draft and Live badges and the dashboard preview surface take theme tokens with dark-theme values.
+- The row container border stays distinguishable from the panel surface in dark.
+- Draft and Live keep their words; status is never shown by colour alone.
+
+**Acceptance checks (continued)**
+11. At 390 with defaults, every summary value appears in full in the rendered text with no ellipsis, and each sits beneath its label.
+12. At 390 each Edit button stays on its label line at the trailing edge and still names its row, as the Accessibility section requires.
+13. With a long handover address, the handover value wraps across lines and its full string is present in the rendered text.
+14. At 390 the dashboard preview sits below the Open dashboard button, is hidden from assistive technology, and the page has no horizontal scroll.
+15. In the dark theme, row dividers, the container border, Edit buttons and both status badges resolve to tokens with dark-theme values, and the container border is distinguishable from the panel surface.
+16. Above phone width, check 8 still holds: long values end in an ellipsis and show their full text on hover.

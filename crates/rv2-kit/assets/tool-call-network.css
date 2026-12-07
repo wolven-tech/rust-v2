@@ -16,6 +16,42 @@
   border-radius: var(--kit-radius-card);
   box-shadow: var(--kit-shadow-card);
   font-variant-numeric: tabular-nums;
+
+  --kit-tcn-node-bg: var(--kit-surface);
+  --kit-tcn-node-line: var(--kit-rule-soft);
+  --kit-tcn-link: var(--kit-rule);
+  --kit-tcn-link-busy: var(--kit-ink-muted);
+  --kit-tcn-warn-ink: var(--kit-warn-ink);
+  --kit-tcn-warn-bg: color-mix(in srgb, var(--kit-warn) 20%, transparent);
+  --kit-tcn-fault-ink: var(--kit-fault-ink);
+  --kit-tcn-fault-bg: color-mix(in srgb, var(--kit-fault) 16%, transparent);
+  --kit-tcn-ok-ink: var(--kit-ok-ink);
+  --kit-tcn-ok-bg: color-mix(in srgb, var(--kit-ok) 16%, transparent);
+  --kit-tcn-centre: color-mix(in srgb, var(--kit-accent) 8%, transparent);
+  --kit-tcn-glow-request: color-mix(in srgb, var(--kit-accent) 45%, transparent);
+  --kit-tcn-glow-reply: color-mix(in srgb, var(--kit-ok) 55%, transparent);
+  --kit-tcn-glow-waiting: color-mix(in srgb, var(--kit-warn) 60%, transparent);
+  --kit-tcn-glow-error: color-mix(in srgb, var(--kit-fault) 60%, transparent);
+  --kit-tcn-halo: 0 0 0 3px color-mix(in srgb, var(--kit-surface) 70%, transparent);
+}
+
+[data-theme="dark"] .kit-tcn,
+.dark .kit-tcn {
+  --kit-tcn-node-bg: color-mix(in srgb, var(--kit-surface) 84%, var(--kit-ink));
+  --kit-tcn-node-line: color-mix(in srgb, var(--kit-ink) 30%, var(--kit-surface));
+  --kit-tcn-link: color-mix(in srgb, var(--kit-ink) 34%, var(--kit-ground));
+  --kit-tcn-link-busy: color-mix(in srgb, var(--kit-ink) 72%, var(--kit-ground));
+  --kit-tcn-warn-ink: color-mix(in srgb, var(--kit-warn) 70%, var(--kit-ink));
+  --kit-tcn-warn-bg: color-mix(in srgb, var(--kit-warn) 26%, transparent);
+  --kit-tcn-fault-ink: color-mix(in srgb, var(--kit-fault) 55%, var(--kit-ink));
+  --kit-tcn-fault-bg: color-mix(in srgb, var(--kit-fault) 26%, transparent);
+  --kit-tcn-ok-ink: color-mix(in srgb, var(--kit-ok) 70%, var(--kit-ink));
+  --kit-tcn-ok-bg: color-mix(in srgb, var(--kit-ok) 22%, transparent);
+  --kit-tcn-centre: color-mix(in srgb, var(--kit-ink) 10%, transparent);
+  --kit-tcn-glow-request: color-mix(in srgb, var(--kit-ink) 70%, transparent);
+  --kit-tcn-glow-reply: color-mix(in srgb, var(--kit-ok) 75%, transparent);
+  --kit-tcn-glow-waiting: color-mix(in srgb, var(--kit-warn) 80%, transparent);
+  --kit-tcn-glow-error: color-mix(in srgb, var(--kit-fault) 80%, transparent);
 }
 
 .kit-tcn button {
@@ -74,13 +110,13 @@
 }
 
 .kit-tcn__chip[data-tone="waiting"] {
-  background: color-mix(in srgb, var(--kit-warn) 20%, transparent);
-  color: var(--kit-warn-ink);
+  background: var(--kit-tcn-warn-bg);
+  color: var(--kit-tcn-warn-ink);
 }
 
 .kit-tcn__chip[data-tone="error"] {
-  background: color-mix(in srgb, var(--kit-fault) 16%, transparent);
-  color: var(--kit-fault-ink);
+  background: var(--kit-tcn-fault-bg);
+  color: var(--kit-tcn-fault-ink);
 }
 
 .kit-tcn__canvas {
@@ -89,6 +125,7 @@
   aspect-ratio: 1 / 1;
   border-radius: var(--kit-radius);
   background:
+    radial-gradient(ellipse at 50% 50%, var(--kit-tcn-centre) 0, transparent 30%),
     radial-gradient(circle closest-side, transparent calc(100% - 1px), var(--kit-rule-soft) calc(100% - 1px), var(--kit-rule-soft) 100%, transparent 100%) 50% 50% / 46% 46% no-repeat,
     radial-gradient(circle closest-side, transparent calc(100% - 1px), var(--kit-rule-soft) calc(100% - 1px), var(--kit-rule-soft) 100%, transparent 100%) 50% 50% / 80% 80% no-repeat,
     var(--kit-ground);
@@ -102,14 +139,18 @@
   height: 100%;
 }
 
+.kit-tcn__links--narrow {
+  display: none;
+}
+
 .kit-tcn__links line {
-  stroke: var(--kit-rule);
+  stroke: var(--kit-tcn-link);
   vector-effect: non-scaling-stroke;
   transition: stroke var(--kit-fast) var(--kit-ease);
 }
 
 .kit-tcn__links line[data-busy="true"] {
-  stroke: var(--kit-ink-muted);
+  stroke: var(--kit-tcn-link-busy);
 }
 
 .kit-tcn__links line[data-flash="true"] {
@@ -121,6 +162,8 @@
   --kit-tcn-node-w: 17.6%;
   --kit-tcn-node-h: 96px;
   position: absolute;
+  left: clamp(calc(var(--kit-tcn-node-w) / 2), var(--kit-tcn-x), calc(100% - var(--kit-tcn-node-w) / 2));
+  top: clamp(calc(var(--kit-tcn-node-h) / 2), var(--kit-tcn-y), calc(100% - var(--kit-tcn-node-h) / 2));
   transform: translate(-50%, -50%);
   display: grid;
   justify-items: center;
@@ -128,9 +171,9 @@
   gap: 3px;
   width: var(--kit-tcn-node-w);
   padding: 8px 8px 7px;
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-tcn-node-line);
   border-radius: var(--kit-radius-card);
-  background: var(--kit-surface);
+  background: var(--kit-tcn-node-bg);
   box-shadow: var(--kit-shadow);
   font-size: var(--kit-text-sm);
   line-height: 16px;
@@ -245,13 +288,18 @@
 }
 
 .kit-tcn__node[data-condition="waiting"] .kit-tcn__badge {
-  background: color-mix(in srgb, var(--kit-warn) 20%, transparent);
-  color: var(--kit-warn-ink);
+  background: var(--kit-tcn-warn-bg);
+  color: var(--kit-tcn-warn-ink);
 }
 
 .kit-tcn__node[data-condition="error"] .kit-tcn__badge {
-  background: color-mix(in srgb, var(--kit-fault) 16%, transparent);
-  color: var(--kit-fault-ink);
+  background: var(--kit-tcn-fault-bg);
+  color: var(--kit-tcn-fault-ink);
+}
+
+.kit-tcn__node[data-condition="done"] .kit-tcn__badge {
+  background: var(--kit-tcn-ok-bg);
+  color: var(--kit-tcn-ok-ink);
 }
 
 .kit-tcn__node[data-condition="waiting"] .kit-tcn__badge::before {
@@ -271,16 +319,30 @@
   font-weight: 700;
 }
 
+.kit-tcn__node[data-condition="done"] .kit-tcn__badge::before {
+  content: "✓";
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  font-weight: 700;
+}
+
+/* Legend marks share the shape and token rules below; only pulses are positioned and travel. */
+.kit-tcn__pulse,
+.kit-tcn__mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kit-accent);
+  box-shadow: var(--kit-tcn-halo), 0 0 10px 3px var(--kit-tcn-glow-request);
+}
+
 .kit-tcn__pulse {
   position: absolute;
   left: var(--fx);
   top: var(--fy);
-  width: 8px;
-  height: 8px;
   margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: var(--kit-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kit-surface) 70%, transparent);
   pointer-events: none;
   animation: kit-tcn-travel 1.2s var(--kit-ease) forwards;
 }
@@ -292,6 +354,56 @@
 
 .kit-tcn__pulse[data-result="error"] {
   background: var(--kit-fault);
+}
+
+.kit-tcn__pulse[data-kind="reply"],
+.kit-tcn__mark[data-kind="reply"] {
+  background: transparent;
+  border: 2px solid var(--kit-ok);
+  box-shadow: var(--kit-tcn-halo), 0 0 10px 3px var(--kit-tcn-glow-reply);
+}
+
+.kit-tcn__pulse[data-kind="waiting"],
+.kit-tcn__mark[data-kind="waiting"] {
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: var(--kit-warn);
+  box-shadow: var(--kit-tcn-halo), 0 0 10px 3px var(--kit-tcn-glow-waiting);
+}
+
+.kit-tcn__pulse[data-kind="error"],
+.kit-tcn__mark[data-kind="error"] {
+  border-radius: 2px;
+  background: var(--kit-fault);
+  box-shadow: var(--kit-tcn-halo), 0 0 10px 3px var(--kit-tcn-glow-error);
+}
+
+.kit-tcn__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--kit-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--kit-text-sm);
+  line-height: 16px;
+  color: var(--kit-ink-muted);
+}
+
+.kit-tcn__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.kit-tcn__mark {
+  flex: none;
+}
+
+.kit-tcn__legend-label {
+  white-space: nowrap;
 }
 
 .kit-tcn__card {
@@ -423,7 +535,7 @@
 @keyframes kit-tcn-flash {
   0%,
   100% {
-    stroke: var(--kit-rule);
+    stroke: var(--kit-tcn-link);
   }
   50% {
     stroke: var(--kit-fault);
@@ -437,36 +549,77 @@
   }
 }
 
+/* The 1 : 1.44 aspect must match NARROW in tool_call_network.rs. */
 @container (max-width: 420px) {
-  .kit-tcn__summary,
-  .kit-tcn__stat {
+  .kit-tcn {
+    overflow: hidden;
+  }
+
+  .kit-tcn__summary {
     display: none;
   }
 
   .kit-tcn__canvas {
-    aspect-ratio: auto;
-    display: grid;
-    gap: 10px;
-    padding: var(--kit-space-3);
-    background: var(--kit-ground);
+    aspect-ratio: 1 / 1.44;
+    background:
+      radial-gradient(ellipse at 50% 50%, var(--kit-tcn-centre) 0, transparent 30%),
+      radial-gradient(ellipse closest-side, transparent calc(100% - 1px), var(--kit-rule-soft) calc(100% - 1px), var(--kit-rule-soft) 100%, transparent 100%) 50% 50% / 75.9% 35.6% no-repeat,
+      radial-gradient(ellipse closest-side, transparent calc(100% - 1px), var(--kit-rule-soft) calc(100% - 1px), var(--kit-rule-soft) 100%, transparent 100%) 50% 50% / 72.2% 81.9% no-repeat,
+      var(--kit-ground);
   }
 
-  .kit-tcn__links,
-  .kit-tcn__pulse {
+  .kit-tcn__links {
     display: none;
   }
 
-  .kit-tcn__node,
-  .kit-tcn__node[data-condition] {
-    position: static;
-    transform: none;
-    animation: none;
-    width: 100%;
+  .kit-tcn__links--narrow {
+    display: block;
+  }
+
+  .kit-tcn__pulse {
+    --fx: var(--nfx);
+    --fy: var(--nfy);
+    --tx: var(--ntx);
+    --ty: var(--nty);
+  }
+
+  .kit-tcn__node {
+    --kit-tcn-node-w: 24.7%;
+    --kit-tcn-node-h: 68px;
+    left: clamp(calc(var(--kit-tcn-node-w) / 2), var(--kit-tcn-nx), calc(100% - var(--kit-tcn-node-w) / 2));
+    top: clamp(calc(var(--kit-tcn-node-h) / 2), var(--kit-tcn-ny), calc(100% - var(--kit-tcn-node-h) / 2));
+    /* Names break at spaces only, so a node widens to its longest word rather than splitting it. */
+    min-width: min-content;
+    gap: 2px;
+    padding: 6px 4px;
   }
 
   .kit-tcn__node::before,
   .kit-tcn__node::after {
     display: none;
+  }
+
+  .kit-tcn__name {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: normal;
+    font-size: var(--kit-text-xs);
+    line-height: 14px;
+  }
+
+  .kit-tcn__glyph {
+    width: 22px;
+    height: 22px;
+  }
+
+  .kit-tcn__card {
+    margin: 0 calc(-1 * var(--kit-space-4)) calc(-1 * var(--kit-space-4));
+    border-width: 1px 0 0;
+    border-radius: var(--kit-radius-card) var(--kit-radius-card) 0 0;
+    max-height: 50vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 

@@ -106,6 +106,8 @@ pub struct DecisionItem {
     pub prior_steps: Vec<String>,
     pub waiting_steps: Vec<String>,
     pub person_note: Option<String>,
+    /// Time since the decision, worded by the host ("4 min ago"); empty hides it.
+    pub decided_ago: String,
 }
 
 /// Payload of `on_resolve`. `revised_value` is set only for `Edited`.
@@ -190,6 +192,46 @@ fn focus_element(id: &str) {
     document::eval(&format!("document.getElementById({id:?})?.focus();"));
 }
 
+/// Changed lines shown before a file block folds the rest behind a disclosure.
+const VISIBLE_LINES: usize = 4;
+
+/// Removed lines then added lines, flagged `true` when added.
+fn file_lines(change: &FileChange) -> Vec<(bool, String)> {
+    change
+        .removed
+        .iter()
+        .map(|line| (false, line.clone()))
+        .chain(change.added.iter().map(|line| (true, line.clone())))
+        .collect()
+}
+
+/// The text an edit starts from for a file item: one `-` or `+` line per changed line.
+pub fn change_text(changes: &[FileChange]) -> String {
+    changes
+        .iter()
+        .flat_map(|file| {
+            file.removed
+                .iter()
+                .map(|line| format!("- {line}"))
+                .chain(file.added.iter().map(|line| format!("+ {line}")))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// States the count and names at most two of the held steps.
+pub fn held_steps_text(steps: &[String]) -> String {
+    let noun = if steps.len() == 1 { "step" } else { "steps" };
+    let names: Vec<&str> = steps.iter().take(2).map(String::as_str).collect();
+    let more = steps.len().saturating_sub(2);
+    let tail = if more > 0 {
+        format!(" and {more} more")
+    } else {
+        String::new()
+    };
+    format!("Holds {} {noun}: {}{tail}", steps.len(), names.join(", "))
+}
+
 /// Stack of open decisions with a history list of decided ones.
 #[component]
 pub fn PendingDecisionStack(
@@ -264,6 +306,11 @@ pub fn PendingDecisionStack(
     let top_card = top_id.as_ref().and_then(|top| {
         decision_items.iter().find(|item| item.id == *top).cloned()
     }).map(|item| {
+        let revise_label = if item.request_kind == RequestKind::File {
+            "Ask for changes"
+        } else {
+            "Revise first"
+        };
         let DecisionItem {
             id: item_id,
             requester,
@@ -286,13 +333,18 @@ pub fn PendingDecisionStack(
         let summary_id = format!("{id}-summary");
         let prior_count = prior_steps.len();
         let prior_label = format!("Prior steps ({prior_count})");
-        let waiting_text = waiting_steps.join(", ");
+        let waiting_line = held_steps_text(&waiting_steps);
         let note_text = person_note.map(|note| format!("Your note: {note}"));
         let payload_text = request_payload.clone().unwrap_or_default();
         let has_payload = request_payload.is_some();
-        let files: Vec<(String, Vec<String>, Vec<String>)> = change_lines
-            .into_iter()
-            .map(|file| (file.path, file.removed, file.added))
+        let edit_seed = if request_kind == RequestKind::File && !change_lines.is_empty() {
+            change_text(&change_lines)
+        } else {
+            payload_text.clone()
+        };
+        let files: Vec<(String, Vec<(bool, String)>)> = change_lines
+            .iter()
+            .map(|file| (file.path.clone(), file_lines(file)))
             .collect();
         let approve_id = item_id.clone();
         let reject_id = item_id.clone();
@@ -302,9 +354,9 @@ pub fn PendingDecisionStack(
         let mut approve_btn = decide.clone();
         let mut reject_btn = decide.clone();
         let mut save_btn = decide.clone();
-        let keys_draft = payload_text.clone();
-        let back_draft = payload_text.clone();
-        let revise_seed = payload_text.clone();
+        let keys_draft = edit_seed.clone();
+        let back_draft = edit_seed.clone();
+        let revise_seed = edit_seed;
         let revise_focus = format!("{id}-revise");
         let key_focus = revise_focus.clone();
         let back_focus = revise_focus.clone();
@@ -353,20 +405,33 @@ pub fn PendingDecisionStack(
                 } else if has_payload {
                     pre { class: "kit-pds__payload", "{payload_text}" }
                 }
-                for (path, removed, added) in files {
-                    div { key: "{path}", class: "kit-pds__file",
-                        code { class: "kit-pds__path", "{path}" }
-                        ul { class: "kit-pds__lines",
-                            for line in removed.iter() {
-                                li { class: "kit-pds__line", "data-change": "removed",
-                                    span { class: "kit-pds__sign", "Removed" }
-                                    code { "{line}" }
+                for (path, lines) in files {
+                    {
+                        let (shown, folded) = lines.split_at(lines.len().min(VISIBLE_LINES));
+                        let folded_count = folded.len();
+                        rsx! {
+                            div { key: "{path}", class: "kit-pds__file",
+                                code { class: "kit-pds__path", "{path}" }
+                                ul { class: "kit-pds__lines",
+                                    for (added, line) in shown.iter() {
+                                        li { class: "kit-pds__line", "data-change": if *added { "added" } else { "removed" },
+                                            span { class: "kit-pds__sign", if *added { "Added" } else { "Removed" } }
+                                            code { "{line}" }
+                                        }
+                                    }
                                 }
-                            }
-                            for line in added.iter() {
-                                li { class: "kit-pds__line", "data-change": "added",
-                                    span { class: "kit-pds__sign", "Added" }
-                                    code { "{line}" }
+                                if folded_count > 0 {
+                                    details { class: "kit-pds__more",
+                                        summary { "Show {folded_count} more lines" }
+                                        ul { class: "kit-pds__lines",
+                                            for (added, line) in folded.iter() {
+                                                li { class: "kit-pds__line", "data-change": if *added { "added" } else { "removed" },
+                                                    span { class: "kit-pds__sign", if *added { "Added" } else { "Removed" } }
+                                                    code { "{line}" }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -383,7 +448,7 @@ pub fn PendingDecisionStack(
                     }
                 }
                 if blocking {
-                    p { class: "kit-pds__waiting", "Waits: {waiting_text}" }
+                    p { class: "kit-pds__waiting", "{waiting_line}" }
                 }
                 if let Some(note) = note_text {
                     p { class: "kit-pds__note", "{note}" }
@@ -423,7 +488,7 @@ pub fn PendingDecisionStack(
                                 editing.set(true);
                                 focus_element(&revise_click);
                             },
-                            "Revise first"
+                            "{revise_label}"
                         }
                         button {
                             r#type: "button",
@@ -445,7 +510,7 @@ pub fn PendingDecisionStack(
         .enumerate()
         .map(|(depth, (index, peek_id))| (format!("{id}-peek-{peek_id}"), depth + 1, index))
         .collect();
-    let history_rows: Vec<(String, String, &'static str, bool)> = decision_items
+    let history_rows: Vec<(String, String, String, String, &'static str, bool)> = decision_items
         .iter()
         .filter(|item| effective_status(item, &current) != RequestStatus::Open)
         .map(|item| {
@@ -453,11 +518,20 @@ pub fn PendingDecisionStack(
             (
                 item.id.clone(),
                 item.request_summary.clone(),
+                item.requester.clone(),
+                item.decided_ago.clone(),
                 status.label(),
                 expanded().contains(&item.id),
             )
         })
         .collect();
+    let position_text = top_index
+        .map(|index| format!("{} of {open_total}", index + 1))
+        .unwrap_or_default();
+    let mut step_top = move |dir: isize| {
+        rotation.set(rotate(rotation(), dir, open_total));
+        focus_next.set(true);
+    };
     let subject = run_subject.clone();
     let blocking_text = format!("Paused: {blocked_steps} steps wait on {blocked_items} items");
     let open_text = format!("{open_total} waiting on you");
@@ -496,6 +570,22 @@ pub fn PendingDecisionStack(
             }
             if let Some(card) = top_card {
                 div { class: "kit-pds__stack", role: "group", aria_label: "{stack_label}",
+                    onkeydown: move |event: KeyboardEvent| {
+                        if editing() {
+                            return;
+                        }
+                        match event.key() {
+                            Key::ArrowLeft => {
+                                event.prevent_default();
+                                step_top(-1);
+                            }
+                            Key::ArrowRight => {
+                                event.prevent_default();
+                                step_top(1);
+                            }
+                            _ => {}
+                        }
+                    },
                     for (peek_id, depth, target) in peek_list {
                         button {
                             key: "{peek_id}",
@@ -512,9 +602,26 @@ pub fn PendingDecisionStack(
             } else {
                 p { class: "kit-pds__placeholder", "{placeholder}" }
             }
+            if open_total >= 2 {
+                nav { class: "kit-pds__pager", aria_label: "Open decisions",
+                    button {
+                        r#type: "button",
+                        class: "kit-pds__page",
+                        onclick: move |_| step_top(-1),
+                        "Previous"
+                    }
+                    span { class: "kit-pds__position", "{position_text}" }
+                    button {
+                        r#type: "button",
+                        class: "kit-pds__page",
+                        onclick: move |_| step_top(1),
+                        "Next"
+                    }
+                }
+            }
             if has_history {
                 ol { class: "kit-pds__history", aria_label: "Decided",
-                    for (row_id, row_summary, row_status, row_open) in history_rows {
+                    for (row_id, row_summary, row_requester, row_decided, row_status, row_open) in history_rows {
                         li { key: "{row_id}", class: "kit-pds__row",
                             button {
                                 r#type: "button",
@@ -533,6 +640,10 @@ pub fn PendingDecisionStack(
                                     }
                                 },
                                 span { class: "kit-pds__row-label", "{row_summary}" }
+                                span { class: "kit-pds__row-requester", "{row_requester}" }
+                                if !row_decided.is_empty() {
+                                    span { class: "kit-pds__row-time", "{row_decided}" }
+                                }
                                 span { class: "kit-pds__row-status", "{row_status}" }
                             }
                         }

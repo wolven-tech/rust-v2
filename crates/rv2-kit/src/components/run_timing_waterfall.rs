@@ -467,7 +467,10 @@ pub fn RunTimingWaterfall(
                         span { key: "{t}", class: "kit-wf__tick", style: tick }
                     }
                 }
-                span { class: "kit-wf__figures", "{cost_text}" }
+                span { class: "kit-wf__figures",
+                    span { class: "kit-wf__figure-time", "{elapsed_text} · " }
+                    "{cost_text}"
+                }
             }
         });
     }

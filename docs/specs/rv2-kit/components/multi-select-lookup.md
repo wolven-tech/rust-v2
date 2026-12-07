@@ -13,7 +13,7 @@ Lets a person pick one or several values from a long, grouped, searchable list, 
 | `selected_values` | string[] | Controlled selection (at most one entry in single mode). |
 | `initial_selection` | string[] | Uncontrolled starting value. Defaults to empty. |
 | `on_selection_change(values, options)` | callback | Called on every pick, removal or creation. |
-| `empty_hint` | string | Shown while nothing is picked. |
+| `empty_hint` | string | Shown while nothing is typed (see Amendment 9). |
 | `allow_create` | boolean | Offers a create row when the typed text matches no option exactly. |
 | `build_new_option(text)` | callback returning option | Builds the new option. Default `{ option_value: text, option_label: text }`. |
 | `create_row_text(text)` | function | Text of the create row. |
@@ -112,4 +112,24 @@ Acceptance checks:
 15. The list has a fixed maximum height and scrolls internally when it holds more rows than fit (SSR test on the style hook, plus a gallery render with the seventh row reachable by scroll).
 16. No row is highlighted at rest in the gallery demo.
 17. The create row is absent from the gallery demo and appears only when typed text matches no option (SSR test on both).
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none.
+
+Structure at rest, in the dark gallery at the 1280px test viewport:
+- The field is a trigger. Its trailing edge carries a disclosure control whose direction shows the open state.
+- The popover is a separate surface directly under the field, spanning the field's width. It has its own border and elevation, so it reads as a layer over the card and not as a continuation of the field.
+- While nothing is typed, the field's text input shows a placeholder that names what can be picked. The placeholder stays visible in dark.
+- The popover's foot bar holds the selected count and a key-hint legend. Both are visible in the dark gallery.
+
+Dark requirements:
+- Every surface, border, placeholder, chip, check mark and text colour is taken from a theme token. No state of the component carries a literal colour value.
+- The field border, the popover border and the input placeholder each stay distinguishable from the card surface.
+- Group headings and the key-hint legend use the text tokens that the dark theme maps from the light ones, so they stay legible on the popover surface.
+
+Acceptance checks, continued:
+18. Dark gallery: the field renders a trigger with its disclosure control in the open state, and the popover is the next sibling below it at the same width (SSR markup, plus a dark screenshot).
+19. Dark gallery: the foot bar is inside the popover and holds the selected count and both key hints (SSR markup).
+20. In dark, the component output contains no literal colour value; the field border, popover border, placeholder and check marks each resolve to a token, and each is distinguishable from the card in a dark screenshot.
 </content>

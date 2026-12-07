@@ -91,7 +91,7 @@ fn gradient_token_is_reduced_to_safe_characters() {
     assert_eq!(token_name("a b;}\"x"), "abx");
     assert_eq!(
         gradient_fill("accent"),
-        "var(--kit-gradient-accent, linear-gradient(90deg, var(--kit-accent), var(--kit-id-1)))"
+        "var(--kit-gradient-accent, linear-gradient(var(--kit-ink), var(--kit-ink)))"
     );
 }
 

@@ -1,9 +1,16 @@
 .kit-catalog {
+  --kit-cat-edge: var(--kit-rule-soft);
   display: grid;
   gap: 16px;
   font-family: var(--kit-font);
   color: var(--kit-ink);
   min-width: 0;
+}
+/* Card edges are drawn against the page, so in dark they use a muted ink that
+ * clears non-text contrast there. */
+[data-theme="dark"] .kit-catalog,
+.dark .kit-catalog {
+  --kit-cat-edge: color-mix(in srgb, var(--kit-ink-muted) 70%, var(--kit-ground));
 }
 .kit-catalog__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
 .kit-catalog__title { margin: 0; font-size: 20px; font-weight: 600; }
@@ -70,13 +77,13 @@
   gap: 8px;
   min-width: 0;
   padding: 14px;
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-cat-edge);
   border-radius: var(--kit-radius);
   background: var(--kit-surface);
   box-shadow: var(--kit-shadow);
   animation: kit-catalog-enter var(--kit-slow) var(--kit-ease) both;
 }
-.kit-catalog__card[data-connected] { border-color: color-mix(in srgb, var(--kit-ok) 45%, var(--kit-rule-soft)); }
+.kit-catalog__card[data-connected] { border-color: color-mix(in srgb, var(--kit-ok) 45%, var(--kit-cat-edge)); }
 .kit-catalog__card-head { display: flex; gap: 10px; align-items: center; min-width: 0; }
 .kit-catalog__logo {
   display: grid;
@@ -149,14 +156,20 @@
 }
 @media (max-width: 640px) {
   .kit-catalog__body { grid-template-columns: minmax(0, 1fr); }
-  .kit-catalog__categories { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; gap: 6px; }
-  .kit-catalog__search { flex-direction: column; align-items: stretch; }
-  .kit-catalog__filter { align-self: stretch; }
-  .kit-catalog__filter > .kit-catalog__btn { width: 100%; min-height: 44px; }
+  .kit-catalog__categories {
+    grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; gap: 6px;
+    background:
+      linear-gradient(to right, var(--kit-ground) 30%, transparent) left center / 24px 100% no-repeat local,
+      linear-gradient(to left, var(--kit-ground) 30%, transparent) right center / 24px 100% no-repeat local,
+      linear-gradient(to right, color-mix(in srgb, var(--kit-ink) 22%, transparent), transparent) left center / 10px 100% no-repeat scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--kit-ink) 22%, transparent), transparent) right center / 10px 100% no-repeat scroll;
+  }
 }
 @media (max-width: 480px) {
+  .kit-catalog__head { flex-direction: column; align-items: stretch; }
   .kit-catalog__grid { grid-template-columns: minmax(0, 1fr); }
-  .kit-catalog__input { font-size: 16px; }
+  .kit-catalog__input { flex: 1 1 0; font-size: 16px; }
+  .kit-catalog__search { flex-wrap: nowrap; }
   .kit-catalog__connect, .kit-catalog__btn { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -17,7 +17,7 @@ use dioxus::prelude::*;
 use rv2_affect::badge::{Badge, BadgeTone};
 use rv2_affect::button::{Button, ButtonSize, ButtonVariant};
 
-use crate::internal::{KIT_CSS, class_list};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/integration-catalog.css");
 
@@ -223,8 +223,26 @@ pub fn IntegrationCatalog(
     #[props(default)] read_more_href: Option<String>,
     #[props(default, into)] extra_classes: String,
 ) -> Element {
+    let id = use_hook(|| format!("kit-catalog-{}", next_id()));
     let mut category = use_signal(|| FEATURED.to_string());
     let mut filter_open = use_signal(|| false);
+    // Scrolls the strip only: scrollIntoView would also move the page vertically.
+    {
+        let strip_id = id.clone();
+        use_effect(use_reactive((&category(),), move |(selected,)| {
+            let chip = format!("{strip_id}-cat-{selected}");
+            document::eval(&format!(
+                "const chip = document.getElementById({chip:?});
+                 const strip = chip && chip.parentElement;
+                 if (chip && strip) {{
+                   const c = chip.getBoundingClientRect();
+                   const s = strip.getBoundingClientRect();
+                   if (c.left < s.left) strip.scrollLeft -= s.left - c.left + 8;
+                   else if (c.right > s.right) strip.scrollLeft += c.right - s.right + 8;
+                 }}"
+            ));
+        }));
+    }
     let root_class = class_list("kit-catalog", &extra_classes);
     let active = category();
     let matches = filter_integrations(
@@ -352,6 +370,7 @@ pub fn IntegrationCatalog(
                             rsx! {
                                 button {
                                     key: "{option.id}",
+                                    id: "{id}-cat-{option.id}",
                                     r#type: "button",
                                     class: "kit-catalog__category",
                                     "aria-pressed": if selected { "true" } else { "false" },

@@ -119,3 +119,31 @@ Totals at rest: Clock 9 seconds, Charges 0.31, Token volume 6,200, Model turns 3
 12. The status tag reads "In flight" while any node is running. The running bars end at the current-time marker. No panel is open.
 13. At rest the flag tag sits on exactly one bar: "Write the draft".
 14. Collapsing Fact checker hides its two child rows and draws their two calls as ticks on its bar; expanding restores them. When the host supplies the collapsed set, the component follows it rather than its own record.
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** none. Checks 1 to 14 stand. The moderate-width stacking in the Responsive section stays for moderate widths; at the phone test width the layout below applies.
+
+**Narrow width (390):**
+- Each row has two lines. The first holds the name, the flag tag when present, and the elapsed time and charge at the trailing edge. The second holds the bar at full width, with its caption at the bar's end.
+- A name wraps at word boundaries onto at most two lines and is never broken inside a word. A word that cannot fit on a line takes the full line and is ellipsized, and the full name stays in the tree item's accessible name.
+- A tool name with underscores counts as one word.
+- The flag tag follows the name on the first line and wraps with it when needed; it never narrows the name to a sliver.
+- Depth indentation uses a fixed step, capped so that a row at the deepest level keeps room for its name.
+- The heading totals reflow into a grid, and every total stays visible with none cut at the container edge.
+- The panel opens as a dialog that spans the container width and scrolls inside itself.
+
+**Dark theme:**
+- Bars for each node type, the running highlight, the flag tag, the tree toggles, ticks, grid lines and the current-time marker take tokens with dark-theme values.
+- The current-time marker stays distinguishable from grid lines in dark.
+- Node type is named by its badge text, so bar colour does not carry the type alone.
+- Failure styling, captions (elapsed time and charge) and the panel's error text each meet text contrast on the dark panel surface.
+
+**Acceptance checks (continued)**
+15. At 390 every node name occupies at most two lines, and no word is split across lines.
+16. At 390 each row's first line holds the name, the flag tag if any, the elapsed time and the charge; the bar sits on its own line at full width.
+17. At 390 the tool name "lookup_figures" renders as one unbroken word.
+18. At 390 the panel opens as a dialog spanning the container width; its content scrolls inside it and nothing is clipped at the viewport edge.
+19. At 390 all six heading totals are visible, none cut at an edge.
+20. In the dark theme, the bars for each node type, the running highlight, the flag tag and the current-time marker resolve to tokens with dark-theme values, and the marker stays distinguishable from grid lines.
+21. In the dark theme, caption, failure and panel error text meet text contrast against the panel surface.

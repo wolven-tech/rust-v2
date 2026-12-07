@@ -9,7 +9,7 @@
 use dioxus::prelude::*;
 use rv2_affect::switch::Switch;
 
-use crate::internal::{KIT_CSS, class_list, next_id};
+use crate::internal::{KIT_CSS, class_list, keep_in_gutter, next_id};
 
 const CSS: Asset = asset!("/assets/model-selector.css");
 
@@ -17,12 +17,6 @@ fn focus_dom(id: &str) {
     document::eval(&format!("document.getElementById({id:?})?.focus();"));
 }
 
-/// Shifts the menu horizontally so its box keeps a 16px gutter from the viewport edges.
-fn clamp_menu(id: &str) {
-    document::eval(&format!(
-        "const p = document.getElementById({id:?}); if (p) {{ p.style.translate = '0px 0px'; const r = p.getBoundingClientRect(); const margin = 16; let shift = 0; if (r.right > innerWidth - margin) shift = innerWidth - margin - r.right; else if (r.left < margin) shift = margin - r.left; p.style.translate = shift + 'px 0px'; }}"
-    ));
-}
 /// Ranks run from 1 to this value.
 pub const MAX_RANK: u8 = 5;
 
@@ -282,7 +276,7 @@ pub fn ModelSelector(
                     "data-side": "{side}",
                     onmounted: {
                         let menu_id = format!("{id}-menu");
-                        move |_: MountedEvent| clamp_menu(&menu_id)
+                        move |_: MountedEvent| keep_in_gutter(&menu_id)
                     },
                     div { class: "kit-ms__head", "aria-hidden": "true",
                         span { class: "kit-ms__icon" }
@@ -292,6 +286,7 @@ pub fn ModelSelector(
                         span { "Cost" }
                         span { class: "kit-ms__mark" }
                     }
+                    div { class: "kit-ms__body",
                     div {
                         id: "{id}-list",
                         class: "kit-ms__list",
@@ -459,6 +454,7 @@ pub fn ModelSelector(
                                 on_web_search_change.call(next);
                             },
                         }
+                    }
                     }
                     div { class: "kit-ms__tray", "aria-live": "off",
                         span { class: "kit-ms__tray-label", "{shown_name}" }

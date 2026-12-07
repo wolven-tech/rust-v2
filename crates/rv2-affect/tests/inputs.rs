@@ -211,6 +211,23 @@ fn text_field_error_marks_the_field_invalid_and_announces_it() {
 }
 
 #[test]
+fn text_field_read_only_key_is_copyable_and_takes_a_monospace_input_class() {
+    let html = render(|| {
+        rsx! {
+            rv2_affect::text_field::TextField {
+                value: "sk_live_4f9c2a7e81b3d0c6".to_string(),
+                read_only: true,
+                copyable: true,
+                input_class: "ui-tfc__input--mono".to_string(),
+            }
+        }
+    });
+    assert!(html.contains("readonly"));
+    assert!(html.contains("class=\"ui-tfc__input ui-tfc__input--mono\""));
+    assert!(html.contains("aria-label=\"Copy\""));
+}
+
+#[test]
 fn tag_input_renders_one_chip_per_value_and_a_hidden_input_each() {
     let html = render(|| {
         rsx! {

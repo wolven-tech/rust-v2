@@ -125,4 +125,21 @@ Transitions: deciding moves to the next item; Undo restores the last decided ite
 12. Every line of a diff carries a line number, and added and removed lines are told apart by a text marker, not by emphasis alone.
 13. Gallery at rest: the decision bar shows four decision buttons with their keys; Undo is present and disabled; the reason picker and editor are closed.
 14. Gallery at rest: the agent's note is visible beneath the diff, and the flagged span is reachable by pointer, focus and the F key.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none. The narrow arrangement in Responsive applies in the gallery at the 390px test viewport.
+
+At the 390px test viewport:
+- The queue sits above the item pane inside the one fixed-height workspace. The queue region holds about three rows and scrolls internally beyond them.
+- The item pane is visible beneath the queue: title, meta line, agent note, body or diff, and sources. The pane scrolls internally when its content is taller than the space left.
+- The decision bar stays at the foot of the workspace at all times. Approve, Edit, Reject, Skip and Undo are reachable without scrolling the page.
+- The progress indicator is a bar in the header, with the "N of M reviewed" text beside it, at every width. N starts from the supplied reviewed count. At phone width the header items wrap rather than run past the header's edge.
+- A diff scrolls sideways inside its own block. The item pane and the page do not.
+
+Acceptance checks, continued:
+15. At 390px the queue sits above the item pane in one fixed-height workspace, the queue region shows no more than about three rows before it scrolls, and the item pane's title, meta line, agent note and body are on screen without a page scroll (SSR markup, plus a screenshot).
+16. At 390px the decision bar stays visible at the foot of the workspace, and Approve, Edit, Reject and Skip are on screen without a page scroll (screenshot).
+17. At 390px and at 1280px the header shows a progress bar and the "N of M reviewed" text, with N starting from the supplied reviewed count; at 390px the header items wrap inside the header (SSR markup, plus both screenshots).
+18. At 390px a diff scrolls horizontally inside its own block, and neither the item pane nor the page scrolls sideways (interaction test plus screenshot).
 </content>

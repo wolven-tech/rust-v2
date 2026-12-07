@@ -1,4 +1,7 @@
 .kit-agsq {
+  --kit-agsq-edge: var(--kit-rule-soft);
+  --kit-agsq-line: var(--kit-rule);
+  --kit-agsq-bar: var(--kit-rule-soft);
   display: flex;
   flex-direction: column;
   gap: var(--kit-space-3);
@@ -9,6 +12,13 @@
   color: var(--kit-ink);
   font-family: var(--kit-font);
   font-variant-numeric: tabular-nums;
+}
+
+[data-theme="dark"] .kit-agsq,
+.dark .kit-agsq {
+  --kit-agsq-edge: color-mix(in srgb, var(--kit-ink-muted) 60%, var(--kit-surface));
+  --kit-agsq-line: color-mix(in srgb, var(--kit-ink-muted) 55%, var(--kit-surface));
+  --kit-agsq-bar: color-mix(in srgb, var(--kit-ink-muted) 45%, var(--kit-surface));
 }
 
 .kit-agsq__sr {
@@ -44,7 +54,7 @@
   position: relative;
   overflow-x: auto;
   padding: var(--kit-space-4) var(--kit-space-3);
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-agsq-edge);
   border-radius: var(--kit-radius-card);
   background: var(--kit-surface);
   box-shadow: var(--kit-shadow-card);
@@ -76,7 +86,7 @@
   font-weight: 600;
   color: var(--kit-ink);
   background: var(--kit-raised);
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-agsq-edge);
   border-radius: var(--kit-radius-pill);
   cursor: pointer;
 }
@@ -197,7 +207,7 @@
   align-self: stretch;
   justify-self: center;
   width: 0;
-  border-left: 1px dashed var(--kit-rule);
+  border-left: 1px dashed var(--kit-agsq-line);
 }
 
 .kit-agsq__group {
@@ -217,7 +227,7 @@
   width: 8px;
   margin: var(--kit-space-2) 0;
   border-radius: var(--kit-radius-sm);
-  background: var(--kit-rule-soft);
+  background: var(--kit-agsq-bar);
 }
 
 .kit-agsq__bar[data-state="working"] {
@@ -421,7 +431,7 @@
   gap: var(--kit-space-1);
   margin: var(--kit-space-1) 0 var(--kit-space-2);
   padding: var(--kit-space-3);
-  border: 1px solid var(--kit-rule-soft);
+  border: 1px solid var(--kit-agsq-edge);
   border-radius: var(--kit-radius-card);
   background: var(--kit-surface);
   box-shadow: var(--kit-shadow-pop);
@@ -482,7 +492,11 @@
   .kit-agsq__scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--kit-rule) transparent;
-    mask-image: linear-gradient(to right, var(--kit-ink) calc(100% - 2rem), transparent);
+    background:
+      linear-gradient(to right, var(--kit-surface) 30%, transparent) left center / 24px 100% no-repeat local,
+      linear-gradient(to left, var(--kit-surface) 30%, transparent) right center / 24px 100% no-repeat local,
+      linear-gradient(to right, color-mix(in srgb, var(--kit-ink) 22%, transparent), transparent) left center / 10px 100% no-repeat scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--kit-ink) 22%, transparent), transparent) right center / 10px 100% no-repeat scroll;
   }
 
   .kit-agsq__time {

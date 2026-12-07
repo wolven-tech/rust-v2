@@ -270,6 +270,7 @@ pub fn DecisionReviewQueue(
         .collect();
     let (done, total) = progress(reviewed_before, decided_here, remaining);
     let progress_text = format!("{done} of {total} reviewed");
+    let meter_percent = (done * 100).checked_div(total).unwrap_or(0);
     let current_index = selected()
         .and_then(|sel| visible.iter().position(|item| item.item_id == sel))
         .unwrap_or(0);
@@ -732,6 +733,9 @@ pub fn DecisionReviewQueue(
             header { class: "kit-drq__head",
                 h2 { class: "kit-drq__title", "{board_title}" }
                 span { class: "kit-drq__progress", "{progress_text}" }
+                span { class: "kit-drq__meter", role: "progressbar", "aria-label": "Reviewed", "aria-valuemin": "0", "aria-valuemax": "{total}", "aria-valuenow": "{done}",
+                    span { class: "kit-drq__meter-fill", style: "width: {meter_percent}%" }
+                }
                 span { class: "kit-drq__oldest", "{oldest_text}" }
             }
             div { class: "kit-drq__body",

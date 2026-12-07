@@ -125,3 +125,19 @@ Acceptance checks:
 14. The footer holds Add row at the leading edge and, at the trailing edge, the row count and the editing hint.
 15. At rest no range is selected, no editor is open and no sort indicator is shown.
 16. With `read_only: true` (SSR test), the Add row control and the editing hint are absent and the checkbox column remains.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none.
+
+At the 390px test viewport:
+- The grid scrolls horizontally inside the panel. The page itself does not scroll sideways.
+- The checkbox column and the title column stay pinned at the leading edge while the other columns scroll beneath them.
+- Each column's minimum width is at least the drawn width of its widest content. For a tag column, that is the widest choice drawn as a chip, padding included. A chip is never partly outside its cell; a cell that cannot hold its chip widens instead.
+- The sort control in each header keeps its full label, and its direction indicator stays in the same header cell.
+- The footer's row count and editing hint move to a line beneath the Add row control and wrap inside the panel's gutters.
+
+Acceptance checks, continued:
+17. At 390px every tag chip lies fully inside its cell: each tag column's minimum width is at least the drawn width of its widest choice (SSR markup of the column min-width, plus a 390px screenshot with no chip partly outside its cell).
+18. At 390px the grid scrolls sideways inside the panel while the checkbox and title columns stay pinned, and the page has no horizontal scroll (interaction test plus screenshot).
+19. At 390px the footer's row count and editing hint sit on the line beneath Add row and do not share its line; at 1280px the footer stays on one line (SSR markup and both screenshots).

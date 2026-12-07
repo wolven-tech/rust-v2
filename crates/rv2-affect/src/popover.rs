@@ -117,6 +117,8 @@ pub struct Placement {
     pub top: f64,
     pub left: f64,
     pub max_height: Option<f64>,
+    /// False when the trigger is outside the window: the card stays hidden.
+    pub on_screen: bool,
 }
 
 /// The room around `trigger` inside a window of `view`.
@@ -230,6 +232,7 @@ pub fn place(
         top,
         left,
         max_height,
+        on_screen: true,
     }
 }
 
@@ -259,6 +262,12 @@ owners[{owner:?}] = {{ remove: () => handlers.forEach((undo) => undo()) }};
 
 pub(crate) fn release_js(owner: &str) -> String {
     format!("window.__affectOwners?.[{owner:?}]?.remove();")
+}
+
+/// Whether the trigger has scrolled wholly out of the window. Its card then stays hidden:
+/// clamping it into the window would draw it over whatever is on screen.
+pub fn trigger_outside_view(trigger: Rect, view: Size) -> bool {
+    trigger.bottom() < 0.0 || trigger.top > view.height
 }
 
 /// The JS expression for the anchor: the element with `anchor_id`, or the card's parent.
@@ -300,15 +309,9 @@ pub(crate) async fn position(
         width: n(4)?,
         height: n(5)?,
     };
-    Some(place(
-        trigger,
-        card_size,
-        view,
-        side,
-        align,
-        gap,
-        n(6)? == 1.0,
-    ))
+    let mut placed = place(trigger, card_size, view, side, align, gap, n(6)? == 1.0);
+    placed.on_screen = !trigger_outside_view(trigger, view);
+    Some(placed)
 }
 
 /// Recomputes the placement into `placed`. Failure (not mounted, not in the page) keeps the last one.
@@ -329,10 +332,13 @@ pub(crate) fn refresh(
 }
 
 /// The inline style that puts a card where `placed` says, hidden until it has been placed.
+/// An off-screen placement keeps its coordinates but stays hidden: the rendered string must differ
+/// from the unplaced one, or a `visibility:visible` set by the open script would survive.
 pub fn placed_style(placed: Option<Placement>, width: Option<&str>) -> String {
     let mut style = match placed {
         Some(p) => format!(
-            "visibility:visible;top:{}px;left:{}px;max-height:{};",
+            "visibility:{};top:{}px;left:{}px;max-height:{};",
+            if p.on_screen { "visible" } else { "hidden" },
             p.top.round(),
             p.left.round(),
             p.max_height

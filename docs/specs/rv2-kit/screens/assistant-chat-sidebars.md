@@ -90,3 +90,50 @@ Replaces: none (no earlier amendment in this spec).
 9. Activating an output chip whose tab is already open makes that tab current and adds no tab.
 10. At rest the chat list shows one pinned chat above three project headings holding seven chats.
 11. At 1280 wide the icon rail, chat list, conversation and work area are visible together, and the conversation holds its readable width.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none.
+
+At the 390px test viewport:
+- Output chips in the conversation wrap onto further lines inside the message column. No chip extends past the viewport edge.
+- A chip whose file name is too long for one line keeps the file extension visible and truncates the middle of the name. Its accessible name and its title carry the full file name.
+- Opening a work-area item presents the work area as a sheet from the bottom edge. The sheet covers the lower part of the viewport and leaves the top of the conversation visible above its top edge. A scrim darkens the conversation behind it.
+- The sheet's header row holds the open tabs and a close control. The close control is the first focusable element in the sheet.
+- While the sheet is open, the icon column, the chat list and the conversation are inert.
+- Closing the sheet, with its close control or Escape, returns focus to the output chip that opened it and removes the inert state.
+- The page does not scroll sideways, with the sheet open or closed.
+
+Acceptance checks, continued:
+12. At 390px the output chip row wraps inside the message column, and no chip's trailing edge passes the viewport edge (SSR class check, plus a 390px screenshot with no horizontal scroll).
+13. At 390px a long file name truncates with its extension visible, and the chip's accessible name carries the full file name (SSR test on the chip markup).
+14. At 390px an output chip opens the sheet with a scrim, and the top of the conversation stays visible above the sheet's top edge; the close control is the first focusable element in the sheet (SSR markup, plus a screenshot).
+15. While the sheet is open, the icon column, chat list and conversation carry the inert state (SSR markup of the open state).
+16. Closing the sheet with its close control or Escape returns focus to the chip that opened it and removes the inert state (interaction test).
+
+## Amendment 10: legend and narrow rest state
+
+**Replaces:** at 390 only, the Amendment 5 "States at rest" item "work area open with the sheet tab active", and Amendment 5 check 8 as it applies at 390. At 1280 and wider, Amendment 5 stands unchanged, including the work area open at rest. Extends Amendment 9 check 16: when the work-area control opened the sheet, closing it returns focus to that control.
+
+**Phone rest state (390, work area closed, drawer closed)**
+- Top bar: one row across the full width, holding in order the drawer control (named "Open navigation"), the title of the chat on screen, and the work-area control at the trailing end. A long title truncates at its end with an ellipsis; its full text is carried by the element's title.
+- Conversation region: fills the space between the top bar and the composer and scrolls on its own. At rest it sits at the newest message, so that message's last line is fully visible above the composer's top edge.
+- Composer: at the foot and fully inside the viewport, with its approval-mode control and send control visible. The conversation region's bottom edge equals the composer's top edge, so neither covers a message.
+- Message column: its width is the viewport minus equal gutters on both sides.
+- Icon column and chat list: closed. They are neither visible nor focusable until the drawer control opens them.
+- No sheet, scrim or inert state at rest.
+
+**Work-area control (phone width only)**
+- Shown when `output_list` has entries or a tab is open. Hidden otherwise.
+- Accessible name: "Work area" followed by the count of `output_list` entries.
+- `aria-expanded` is false at rest, and `aria-controls` names the sheet.
+- Activating it opens the sheet on the last active tab, or on the first output when no tab was active. The sheet follows the Amendment 9 rules.
+- Its touch target is enlarged, as the base Responsive rule requires.
+- Not rendered at 1280 and wider.
+
+**Acceptance checks (continued)**
+17. At 390 with the work area and drawer closed, the markup holds the top bar, conversation region, composer and work-area control, and no open sheet, scrim or inert state.
+18. At 390 at rest, the last line of the newest message and the whole composer, including its approval-mode control, lie inside the viewport, and the conversation region's bottom edge equals the composer's top edge (390 screenshot plus bounding-box check).
+19. The work-area control renders at 390 when `output_list` is non-empty and does not render when it is empty and no tab is open. Its accessible name carries the count, and `aria-expanded` is "false" at rest (SSR markup in both data states).
+20. At 390 activating the control opens the sheet on the last active tab, or on the first output when none was active. Closing the sheet returns focus to the control (interaction test).
+21. At 1280 and wider the work-area control is absent from the markup, and check 8 holds: the sheet tab is active beside the document tab at rest.

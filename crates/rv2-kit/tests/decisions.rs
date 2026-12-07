@@ -201,6 +201,7 @@ fn item(id: &str, status: RequestStatus, waiting: &[&str]) -> DecisionItem {
         prior_steps: Vec::new(),
         waiting_steps: waiting.iter().map(|s| s.to_string()).collect(),
         person_note: None,
+        decided_ago: String::new(),
     }
 }
 

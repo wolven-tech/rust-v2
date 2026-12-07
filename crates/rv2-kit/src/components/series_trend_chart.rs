@@ -935,7 +935,7 @@ pub fn SeriesTrendChart(
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
-        div { class: "kit-trend", "data-variant": variant_name, "data-empty": (!visible).then_some("true"),
+        div { class: "kit-trend", style: "--kit-trend-height: {height}px", "data-variant": variant_name, "data-empty": (!visible).then_some("true"),
             div { class: "kit-sr", role: "status", if !visible { "{empty_message}" } }
             if !visible {
                 div { class: "kit-trend__empty", "{empty_message}" }
@@ -978,6 +978,7 @@ pub fn SeriesTrendChart(
                     svg {
                         class: "kit-trend__svg",
                         view_box: view_box,
+                        "preserveAspectRatio": "none",
                         "aria-hidden": "true",
                         onmouseleave: move |_| {
                             engaged.set(false);

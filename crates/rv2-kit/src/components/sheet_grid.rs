@@ -83,6 +83,17 @@ impl Column {
     }
 }
 
+/// Least width in px that holds the widest tag chip whole. Each character is taken at 7px (the chip's
+/// 11px semibold face) plus the chip's 8px side padding on each side, so the estimate runs wide, never narrow.
+pub fn tag_min_width(choices: &[String]) -> u32 {
+    let widest = choices
+        .iter()
+        .map(|tag| tag.chars().count())
+        .max()
+        .unwrap_or(0);
+    u32::try_from(widest * 7 + 16).unwrap_or(u32::MAX)
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GridRow {
     pub row_id: String,
@@ -566,7 +577,11 @@ pub fn SheetGrid(
                             for (ci, column) in columns.iter().enumerate() {
                                 {
                                     let label = column.column_label.clone();
-                                    let width = column.column_width.map(|w| format!("{w}px")).unwrap_or_default();
+                                    let width = match (column.column_kind, column.column_width) {
+                                        (ColumnKind::Tag, given) => format!("{}px", given.unwrap_or(0).max(tag_min_width(&column.tag_choices))),
+                                        (_, Some(w)) => format!("{w}px"),
+                                        (_, None) => String::new(),
+                                    };
                                     let aria = match sort() {
                                         Some((c, true)) if c == ci => "ascending",
                                         Some((c, false)) if c == ci => "descending",
@@ -783,9 +798,11 @@ pub fn SheetGrid(
                         "Add row"
                     }
                 }
-                span { class: "kit-sg__count", role: "status", "aria-live": "polite", "{row_count} rows" }
-                if !read_only {
-                    span { class: "kit-sg__hint", "Double-click a cell to edit" }
+                div { class: "kit-sg__status",
+                    span { class: "kit-sg__count", role: "status", "aria-live": "polite", "{row_count} rows" }
+                    if !read_only {
+                        span { class: "kit-sg__hint", "Double-click a cell to edit" }
+                    }
                 }
             }
         }

@@ -121,3 +121,26 @@ Replaces amendment 1 in three places. The panel holds no action controls: the ga
 15. Finish, from the outside control, stops the timer at its last value, adds the completion line with check, done label and elapsed time, and calls `on_finished` once. Replaces the in-panel control of amendment 1 (check 12).
 16. The "more" control on a search step shows the hidden count; activating it reveals the hidden sources and removes the control (check 10).
 17. Collapsing the header leaves the header visible with the done summary when the panel has finished (check 11).
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** none. Checks 1 to 17 stand. The Responsive line "Tighter padding on narrow containers" is extended by the rules below.
+
+**Narrow width (390):**
+- The panel has a gutter on each side. The header line, step text, source chips, the "more" control and the controls beneath the rail all sit inside it. No text reaches the container edge.
+- Step text wraps at word boundaries inside the gutter. The rail keeps a fixed inset, so wrapped lines align with the step's text, not with the rail.
+- Source chips wrap across rows within the content width. The "more" control sits in the same flow and shows the hidden count.
+- The header line keeps the timer, the status word and the disclosure chevron on one line. The status word may shorten but does not overlap the timer.
+- Controls in the gallery row beneath the panel keep the same gutter and wrap when they do not fit.
+
+**Dark theme:**
+- The rail, step nodes, the active marker, source chips, chip borders, the "more" control, the completion check and the timer take tokens with dark-theme values.
+- The active marker differs from inactive step nodes by ring or shape, not by hue alone.
+- The tooltip shown on source focus uses a surface token with a dark-theme value, and its text meets text contrast.
+
+**Acceptance checks (continued)**
+18. At 390 every text node in the panel sits inside the panel's gutter.
+19. At 390 a wrapped step line starts at the step text column, not under the rail.
+20. At 390 source chips wrap across rows inside the content width; the "more" control shows the hidden count in that flow.
+21. At 390 the header keeps the timer, status word and chevron on one line, and the status word does not overlap the timer.
+22. In the dark theme, the rail, step nodes, active marker, chips and "more" control resolve to tokens with dark-theme values, and the active marker is distinguishable from inactive nodes by shape or ring.

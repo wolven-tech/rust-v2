@@ -240,6 +240,7 @@ pub fn WorkingTrailPanel(
                                         li { key: "{key}", class: step_class,
                                             span { class: "kit-trail__node", "aria-hidden": "true" }
                                             p { class: "kit-trail__query", "{query_label}" }
+                                            div { class: "kit-trail__flow",
                                             ul { class: "kit-trail__chips",
                                                 for (chip_index, source) in shown_sources.into_iter().enumerate() {
                                                     {
@@ -278,6 +279,7 @@ pub fn WorkingTrailPanel(
                                                     },
                                                     "{more_label}"
                                                 }
+                                            }
                                             }
                                         }
                                     }

@@ -155,7 +155,7 @@
 
 /* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
 :where(.dark, [data-theme="dark"]) .ui-lm {
-  --ui-lm-muted: #7a7a82;
+  --ui-lm-muted: #8c8c94;
   --ui-lm-ink: #ededed;
   --ui-lm-label: var(--aui-muted, #8b8b92);
   --ui-lm-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));

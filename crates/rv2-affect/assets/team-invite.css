@@ -14,6 +14,7 @@
   --ui-ti-dot-ring: #e2f6e9;
   --ui-ti-dot-edge: rgba(52, 196, 106, 0.1);
   --ui-ti-cursor: #141b34;
+  --ui-ti-cursor-edge: #fff;
   --ui-ti-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.07), 0 calc(2 * var(--u)) calc(5 * var(--u)) rgba(0, 0, 0, 0.05);
   --ui-ti-lift: 0 calc(18 * var(--u)) calc(34 * var(--u)) rgba(0, 0, 0, 0.12), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.06);
   --ui-ti-loop: 4.4s;
@@ -125,7 +126,7 @@
 }
 .ui-ti-cursor path {
   fill: var(--ui-ti-cursor);
-  stroke: #fff;
+  stroke: var(--ui-ti-cursor-edge);
   stroke-width: 1.7;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -196,6 +197,8 @@
   --ui-ti-line-b: rgba(255, 255, 255, 0.14);
   --ui-ti-dash: rgba(255, 255, 255, 0.14);
   --ui-ti-plus: #5c5c61;
+  --ui-ti-cursor: #232326;
+  --ui-ti-cursor-edge: #d4d4da;
   --ui-ti-online: #3fd17a;
   --ui-ti-dot-ring: #24392c;
   --ui-ti-dot-edge: rgba(63, 209, 122, 0.12);

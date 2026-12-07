@@ -1,6 +1,16 @@
 .kit-trail {
+  --kit-trail-edge: var(--kit-rule-soft);
   box-sizing: border-box; width: 100%; max-width: 36rem; min-width: 0; padding: 0;
   font-family: var(--kit-font); color: var(--kit-ink); font-variant-numeric: tabular-nums;
+}
+/* Rail and chip edges sit close to the dark surface, so they are lifted there. */
+[data-theme="dark"] .kit-trail,
+.dark .kit-trail {
+  --kit-trail-edge: color-mix(in srgb, var(--kit-ink-muted) 60%, var(--kit-surface));
+}
+[data-theme="dark"] .kit-trail__step.is-active .kit-trail__node,
+.dark .kit-trail__step.is-active .kit-trail__node {
+  background: var(--kit-accent);
 }
 .kit-trail__head {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 28px; padding: 0; font: inherit; color: inherit;
@@ -17,7 +27,7 @@
   flex: none; min-width: 3.25rem; padding: 2px 6px; border-radius: var(--kit-radius-sm); background: var(--kit-raised);
   font-family: var(--kit-mono); font-size: var(--kit-text-sm); line-height: 16px; color: var(--kit-ink-muted); text-align: center;
 }
-.kit-trail__status { font-size: var(--kit-text-lg); line-height: 20px; font-weight: 600; }
+.kit-trail__status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--kit-text-lg); line-height: 20px; font-weight: 600; }
 .kit-trail__mark { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--kit-accent); animation: kit-trail-pulse 1.4s var(--kit-ease) infinite; }
 .kit-trail[data-state="done"] .kit-trail__mark { background: var(--kit-ok); animation: none; }
 .kit-trail__fold {
@@ -27,7 +37,7 @@
 .kit-trail__fold:hover { color: var(--kit-ink); text-decoration-color: currentColor; }
 .kit-trail__steps {
   list-style: none; margin: var(--kit-space-3) 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 14px;
-  border-left: 2px solid var(--kit-rule-soft);
+  border-left: 2px solid var(--kit-trail-edge);
 }
 .kit-trail__step { position: relative; padding-left: 18px; animation: kit-trail-in var(--kit-slow) var(--kit-ease) both; }
 .kit-trail__node {
@@ -37,11 +47,12 @@
 .kit-trail__step.is-active .kit-trail__node { border-color: var(--kit-accent); animation: kit-trail-pulse 1.4s var(--kit-ease) infinite; }
 .kit-trail__text { margin: 0; font-size: var(--kit-text-lg); line-height: 20px; color: var(--kit-ink-muted); overflow-wrap: anywhere; }
 .kit-trail__query { margin: 0 0 6px; font-size: var(--kit-text-lg); line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
-.kit-trail__chips { list-style: none; margin: 0 0 2px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.kit-trail__flow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.kit-trail__chips { list-style: none; margin: 0 0 2px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
 .kit-trail__chip {
   position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 14rem; min-height: 24px; box-sizing: border-box;
   padding: 2px 9px 2px 3px; font-size: var(--kit-text-sm); line-height: 16px; color: inherit; text-decoration: none;
-  background: var(--kit-raised); border: 1px solid var(--kit-rule-soft); border-radius: var(--kit-radius-pill);
+  background: var(--kit-raised); border: 1px solid var(--kit-trail-edge); border-radius: var(--kit-radius-pill);
   animation: kit-trail-in var(--kit-slow) var(--kit-ease) both;
 }
 .kit-trail__chip:hover { border-color: var(--kit-rule); }
@@ -72,6 +83,12 @@
 .kit-trail__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @keyframes kit-trail-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes kit-trail-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (max-width: 480px) {
+  .kit-trail { padding-inline: var(--kit-space-3); }
+  .kit-trail__chips { width: auto; max-width: 100%; }
+  .kit-trail__chip { max-width: 100%; }
+  .kit-trail__text, .kit-trail__query { overflow-wrap: break-word; }
+}
 @media (max-width: 360px) {
   .kit-trail__steps { margin-left: 2px; }
 }

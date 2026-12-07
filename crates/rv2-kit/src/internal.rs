@@ -356,6 +356,73 @@ mod web {
         }
     }
 
+    /// Lives until the popover leaves the document; its closures are leaked, as
+    /// `follow_thread_end`'s are, because a closure cannot drop itself mid-call.
+    pub(super) fn keep_in_gutter(id: &str) {
+        const MARGIN: f64 = 16.0;
+        let (Some(window), Some(el)) = (web_sys::window(), html_element(id)) else {
+            return;
+        };
+        if el.has_attribute("data-gutter") {
+            return;
+        }
+        let _ = el.set_attribute("data-gutter", "1");
+        let observer = Rc::new(RefCell::new(None::<web_sys::ResizeObserver>));
+        let listener = Rc::new(RefCell::new(None::<Closure<dyn FnMut()>>));
+        let fit: Rc<dyn Fn()> = {
+            let (window, el, observer, listener) = (
+                window.clone(),
+                el.clone(),
+                observer.clone(),
+                listener.clone(),
+            );
+            Rc::new(move || {
+                if !el.is_connected() {
+                    if let Some(callback) = listener.borrow().as_ref() {
+                        let _ = window.remove_event_listener_with_callback(
+                            "resize",
+                            callback.as_ref().unchecked_ref(),
+                        );
+                    }
+                    if let Some(observer) = observer.borrow().as_ref() {
+                        observer.disconnect();
+                    }
+                    return;
+                }
+                let style = el.style();
+                let _ = style.set_property("translate", "0px 0px");
+                let rect = el.get_bounding_client_rect();
+                let width = window
+                    .inner_width()
+                    .ok()
+                    .and_then(|w| w.as_f64())
+                    .unwrap_or(0.0);
+                let shift = if rect.right() > width - MARGIN {
+                    width - MARGIN - rect.right()
+                } else if rect.left() < MARGIN {
+                    MARGIN - rect.left()
+                } else {
+                    0.0
+                };
+                let _ = style.set_property("translate", &format!("{shift}px 0px"));
+            })
+        };
+        fit();
+        let on_resize = Closure::<dyn FnMut()>::new({
+            let fit = fit.clone();
+            move || fit()
+        });
+        let _ =
+            window.add_event_listener_with_callback("resize", on_resize.as_ref().unchecked_ref());
+        *listener.borrow_mut() = Some(on_resize);
+        let on_observe = Closure::<dyn FnMut(js_sys::Array)>::new(move |_entries| fit());
+        if let Ok(resizes) = web_sys::ResizeObserver::new(on_observe.as_ref().unchecked_ref()) {
+            resizes.observe(&el);
+            *observer.borrow_mut() = Some(resizes);
+        }
+        on_observe.forget();
+    }
+
     pub(super) fn use_pin_to_end(id: String) {
         let pin = use_hook(|| Rc::new(RefCell::new(None::<Follow>)));
         let slot = pin.clone();
@@ -464,6 +531,17 @@ pub(crate) fn follow_thread_end(thread_id: &str) {
     web::follow_thread_end(thread_id);
     #[cfg(not(target_arch = "wasm32"))]
     let _ = thread_id;
+}
+
+/// Shifts the popover `id` sideways to keep a 16px gutter from the viewport
+/// edges, again whenever the window or the popover resizes: its stylesheet
+/// arrives after mount, and a shift measured on the unstyled box misses the
+/// overflow.
+pub(crate) fn keep_in_gutter(id: &str) {
+    #[cfg(target_arch = "wasm32")]
+    web::keep_in_gutter(id);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = id;
 }
 
 /// Joins a component's base class with the caller's layout class.

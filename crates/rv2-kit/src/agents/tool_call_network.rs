@@ -19,10 +19,32 @@ use crate::internal::{KIT_CSS, focus_after_frame, next_id};
 
 const CSS: Asset = asset!("/assets/tool-call-network.css");
 
-/// Ring radii and the canvas extent, in the 0..1000 space every position uses.
-/// The outer radius leaves room for a node's half-width at the canvas edge.
-const INNER_RADIUS: f64 = 230.0;
-const OUTER_RADIUS: f64 = 400.0;
+/// Ring radii per axis in the 0..1000 space every position uses, and the phase of each ring in
+/// degrees. The outer radius leaves room for a node's half-width at the canvas edge.
+struct Rings {
+    inner: (f64, f64),
+    outer: (f64, f64),
+    inner_phase: f64,
+    outer_phase: f64,
+}
+
+const WIDE: Rings = Rings {
+    inner: (230.0, 230.0),
+    outer: (400.0, 400.0),
+    inner_phase: 0.0,
+    outer_phase: 0.0,
+};
+
+/// Narrow canvas: 1 wide by 1.44 tall, so the y radii are in units of its height. The values
+/// keep 80 x 68 px node boxes apart at a 324 px canvas width; a different node size or aspect
+/// needs the same derivation again.
+const NARROW: Rings = Rings {
+    inner: (379.6, 177.9),
+    outer: (361.1, 409.3),
+    inner_phase: 10.0,
+    outer_phase: 30.0,
+};
+
 const CENTRE: f64 = 500.0;
 const MINUTE_MS: u64 = 60_000;
 
@@ -121,6 +143,18 @@ pub struct Exchange {
 /// Position of each entity in the 0..1000 square. The centre agent sits in the middle, other
 /// agents on the inner ring, and tools and people on the outer ring facing their first linked agent.
 pub fn layout(entities: &[Entity], links: &[(String, String)]) -> Vec<(String, f64, f64)> {
+    ring_layout(entities, links, &WIDE)
+}
+
+fn narrow_layout(entities: &[Entity], links: &[(String, String)]) -> Vec<(String, f64, f64)> {
+    ring_layout(entities, links, &NARROW)
+}
+
+fn ring_layout(
+    entities: &[Entity],
+    links: &[(String, String)],
+    rings: &Rings,
+) -> Vec<(String, f64, f64)> {
     let centre_index = entities
         .iter()
         .position(|e| e.node_role == NodeRole::Agent && e.is_centre)
@@ -139,10 +173,11 @@ pub fn layout(entities: &[Entity], links: &[(String, String)]) -> Vec<(String, f
     let count = inner.len().max(1) as f64;
     for (slot, &i) in inner.iter().enumerate() {
         let angle = -std::f64::consts::FRAC_PI_2 + std::f64::consts::TAU * slot as f64 / count;
+        let drawn = angle + rings.inner_phase.to_radians();
         placed.push((
             entities[i].id.clone(),
-            CENTRE + INNER_RADIUS * angle.cos(),
-            CENTRE + INNER_RADIUS * angle.sin(),
+            CENTRE + rings.inner.0 * drawn.cos(),
+            CENTRE + rings.inner.1 * drawn.sin(),
         ));
         angle_of.push((entities[i].id.clone(), angle));
     }
@@ -181,11 +216,11 @@ pub fn layout(entities: &[Entity], links: &[(String, String)]) -> Vec<(String, f
     let start = ranked.first().map_or(0.0, |r| r.1);
     let step = std::f64::consts::TAU / outer_count;
     for (k, &(i, _)) in ranked.iter().enumerate() {
-        let angle = start + step * k as f64;
+        let angle = start + step * k as f64 + rings.outer_phase.to_radians();
         placed.push((
             entities[i].id.clone(),
-            CENTRE + OUTER_RADIUS * angle.cos(),
-            CENTRE + OUTER_RADIUS * angle.sin(),
+            CENTRE + rings.outer.0 * angle.cos(),
+            CENTRE + rings.outer.1 * angle.sin(),
         ));
     }
     placed
@@ -384,7 +419,7 @@ struct NodeView {
     aria: String,
     neighbour: bool,
     expanded: bool,
-    attention: bool,
+    badge: bool,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -394,6 +429,10 @@ struct LinkView {
     y1: String,
     x2: String,
     y2: String,
+    nx1: String,
+    ny1: String,
+    nx2: String,
+    ny2: String,
     width: String,
     busy: bool,
     flash: bool,
@@ -404,7 +443,29 @@ struct PulseView {
     key: String,
     style: String,
     result: &'static str,
+    kind: &'static str,
     phase: &'static str,
+}
+
+/// Travel endpoints of a pulse as custom properties: `--fx`/`--fy` and `--tx`/`--ty` for the wide
+/// canvas, `--nfx`/`--nfy` and `--ntx`/`--nty` for the narrow one.
+fn pulse_style(
+    from: (f64, f64),
+    to: (f64, f64),
+    narrow_from: (f64, f64),
+    narrow_to: (f64, f64),
+) -> String {
+    format!(
+        "--fx: {}; --fy: {}; --tx: {}; --ty: {}; --nfx: {}; --nfy: {}; --ntx: {}; --nty: {}",
+        percent(from.0),
+        percent(from.1),
+        percent(to.0),
+        percent(to.1),
+        percent(narrow_from.0),
+        percent(narrow_from.1),
+        percent(narrow_to.0),
+        percent(narrow_to.1),
+    )
 }
 
 #[component]
@@ -424,8 +485,15 @@ pub fn ToolCallNetwork(
     let now = clock_now_ms.unwrap_or(0);
 
     let placed = layout(&entities, &links);
+    let narrow_placed = narrow_layout(&entities, &links);
     let position = |key: &str| {
         placed
+            .iter()
+            .find(|(pid, _, _)| pid == key)
+            .map(|(_, x, y)| (*x, *y))
+    };
+    let narrow_position = |key: &str| {
+        narrow_placed
             .iter()
             .find(|(pid, _, _)| pid == key)
             .map(|(_, x, y)| (*x, *y))
@@ -458,6 +526,7 @@ pub fn ToolCallNetwork(
         .iter()
         .map(|e| {
             let (x, y) = position(&e.id).unwrap_or((CENTRE, CENTRE));
+            let (nx, ny) = narrow_position(&e.id).unwrap_or((CENTRE, CENTRE));
             let recent = exchanges_last_minute(&exchanges, &e.id, now);
             (
                 e.id.clone(),
@@ -470,15 +539,20 @@ pub fn ToolCallNetwork(
                     glyph: e.glyph.clone().unwrap_or_else(|| initial_of(&e.name)),
                     summary: e.summary_line.clone(),
                     style: format!(
-                        "left: clamp(calc(var(--kit-tcn-node-w) / 2), {}, calc(100% - var(--kit-tcn-node-w) / 2)); top: clamp(calc(var(--kit-tcn-node-h) / 2), {}, calc(100% - var(--kit-tcn-node-h) / 2)); --kit-tcn-hue: {}",
+                        "--kit-tcn-x: {}; --kit-tcn-y: {}; --kit-tcn-nx: {}; --kit-tcn-ny: {}; --kit-tcn-hue: {}",
                         percent(x),
                         percent(y),
+                        percent(nx),
+                        percent(ny),
                         accent_hue(&e.id)
                     ),
                     aria: node_name(e, recent),
                     neighbour: highlight.contains(&e.id),
                     expanded: selected().as_deref() == Some(e.id.as_str()),
-                    attention: matches!(e.condition, Condition::Waiting | Condition::Error),
+                    badge: matches!(
+                        e.condition,
+                        Condition::Waiting | Condition::Error | Condition::Done
+                    ),
                 },
             )
         })
@@ -498,6 +572,8 @@ pub fn ToolCallNetwork(
         .filter_map(|(a, b)| {
             let (x1, y1) = position(a)?;
             let (x2, y2) = position(b)?;
+            let (nx1, ny1) = narrow_position(a)?;
+            let (nx2, ny2) = narrow_position(b)?;
             let recent = exchanges
                 .iter()
                 .filter(|x| {
@@ -514,6 +590,10 @@ pub fn ToolCallNetwork(
                     y1: format!("{y1:.1}"),
                     x2: format!("{x2:.1}"),
                     y2: format!("{y2:.1}"),
+                    nx1: format!("{nx1:.1}"),
+                    ny1: format!("{ny1:.1}"),
+                    nx2: format!("{nx2:.1}"),
+                    ny2: format!("{ny2:.1}"),
                     width: format!("{:.1}", link_width(recent)),
                     busy: recent > 0,
                     flash: exchanges.iter().any(|x| {
@@ -528,39 +608,45 @@ pub fn ToolCallNetwork(
 
     let mut pulses: Vec<(String, PulseView)> = Vec::new();
     for x in &exchanges {
-        let (Some((fx, fy)), Some((tx, ty))) = (position(&x.from_id), position(&x.to_id)) else {
+        let (Some(from), Some(to), Some(narrow_from), Some(narrow_to)) = (
+            position(&x.from_id),
+            position(&x.to_id),
+            narrow_position(&x.from_id),
+            narrow_position(&x.to_id),
+        ) else {
             continue;
         };
-        let style = format!(
-            "--fx: {}; --fy: {}; --tx: {}; --ty: {}",
-            percent(fx),
-            percent(fy),
-            percent(tx),
-            percent(ty)
-        );
+        let to_person = entities
+            .iter()
+            .any(|e| e.id == x.to_id && e.node_role == NodeRole::User);
+        let outbound_kind = if x.result == ExchangeResult::Pending && to_person {
+            "waiting"
+        } else {
+            "request"
+        };
+        let inbound_kind = if x.result == ExchangeResult::Error {
+            "error"
+        } else {
+            "reply"
+        };
         pulses.push((
             format!("{}-out", x.id),
             PulseView {
                 key: format!("{}-out", x.id),
-                style: style.clone(),
+                style: pulse_style(from, to, narrow_from, narrow_to),
                 result: x.result.as_str(),
+                kind: outbound_kind,
                 phase: "out",
             },
         ));
         if x.result != ExchangeResult::Pending {
-            let back = format!(
-                "--fx: {}; --fy: {}; --tx: {}; --ty: {}",
-                percent(tx),
-                percent(ty),
-                percent(fx),
-                percent(fy)
-            );
             pulses.push((
                 format!("{}-back", x.id),
                 PulseView {
                     key: format!("{}-back", x.id),
-                    style: back,
+                    style: pulse_style(to, from, narrow_to, narrow_from),
                     result: x.result.as_str(),
+                    kind: inbound_kind,
                     phase: "back",
                 },
             ));
@@ -612,6 +698,13 @@ pub fn ToolCallNetwork(
         notify.call(target);
     });
 
+    let narrow_lines = line_views.clone();
+    let legend = [
+        ("request", "Request"),
+        ("reply", "Reply"),
+        ("waiting", Condition::Waiting.word()),
+        ("error", Condition::Error.word()),
+    ];
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
@@ -661,12 +754,31 @@ pub fn ToolCallNetwork(
                         }
                     }
                 }
+                svg {
+                    class: "kit-tcn__links kit-tcn__links--narrow",
+                    view_box: "0 0 1000 1000",
+                    preserve_aspect_ratio: "none",
+                    "aria-hidden": "true",
+                    for (key, link) in narrow_lines {
+                        line {
+                            key: "{key}",
+                            x1: link.nx1,
+                            y1: link.ny1,
+                            x2: link.nx2,
+                            y2: link.ny2,
+                            "stroke-width": link.width,
+                            "data-busy": link.busy.then_some("true"),
+                            "data-flash": link.flash.then_some("true"),
+                        }
+                    }
+                }
                 for (key, pulse) in pulses {
                     span {
                         key: "{key}",
                         class: "kit-tcn__pulse",
                         style: pulse.style,
                         "data-result": pulse.result,
+                        "data-kind": pulse.kind,
                         "data-phase": pulse.phase,
                     }
                 }
@@ -697,12 +809,20 @@ pub fn ToolCallNetwork(
                         span { class: "kit-tcn__glyph", "aria-hidden": "true", {node.glyph.clone()} }
                         span { class: "kit-tcn__name", {node.name.clone()} }
                         span { class: "kit-tcn__role", {node.role} }
-                        if node.attention {
+                        if node.badge {
                             span { class: "kit-tcn__badge", "aria-hidden": "true", {node.condition_word} }
                         }
                         if let Some(summary) = node.summary.clone() {
                             span { class: "kit-tcn__summary", {summary} }
                         }
+                    }
+                }
+            }
+            ul { class: "kit-tcn__legend", "aria-label": "Exchange kinds",
+                for (kind, label) in legend {
+                    li { key: "{kind}", class: "kit-tcn__legend-item",
+                        span { class: "kit-tcn__mark", "data-kind": kind, "aria-hidden": "true" }
+                        span { class: "kit-tcn__legend-label", {label} }
                     }
                 }
             }

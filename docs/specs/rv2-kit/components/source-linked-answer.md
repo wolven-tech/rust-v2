@@ -102,3 +102,17 @@ Card, badge or chip (reference chips), button (markers, actions), disclosure or 
 12. A segment citing two ids renders both markers, in the order given, after its last word.
 13. The trailing button is the last focusable element in the card, and activating it does not change the open preview.
 14. The preview region is named and leaves the accessibility tree whenever no preview is open; the status line exists in the DOM at rest.
+
+## Amendment 9: dark theme and narrow widths
+
+Replaces: none.
+
+At the 390px test viewport:
+- The card's height follows its content. The card and its wrappers set no fixed height and no overflow clip, so the header line, the first paragraph and the first chip row are fully visible at rest, with no scroll inside the card.
+- The preview opens beneath the chip row and moves the footer down. It never covers answer text.
+- The footer's status line and its trailing button share one row. If they do not fit on one row, the status line takes the full row and the button moves to the row beneath, inside the card's gutters.
+
+Acceptance checks, continued:
+15. At 390px, in the gallery at rest, the header line, the first paragraph and the first chip row are fully visible on first paint, with no scroll inside the card.
+16. At 390px the card root sets no fixed height and no overflow clip (SSR style hook), and the rendered card height equals its content height in a 390px screenshot.
+17. At 390px, with a preview open, the preview sits below the chip row, the footer moves down with it, no answer text is covered, and the trailing button stays inside the card's gutters (screenshot).

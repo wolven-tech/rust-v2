@@ -188,6 +188,10 @@
 }
 
 @media (max-width: 640px) {
+  .kit-map__legend {
+    display: none;
+  }
+
   .kit-map__list {
     position: fixed;
     left: 0;

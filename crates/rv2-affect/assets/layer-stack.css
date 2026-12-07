@@ -150,6 +150,17 @@
 }
 .ui-lyr-row[aria-selected="true"] .ui-lyr-title { color: var(--ui-lyr-accent); }
 
+/* The 600-unit grid would shrink labels to a few px on phones, so the menu keeps a fixed size.
+   A media query, because the root is the container and its own aspect ratio cannot be set by a container query. */
+@media (max-width: 520px) {
+  .ui-lyr { aspect-ratio: auto; display: grid; gap: 12px; }
+  .ui-lyr-stack { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 3 / 2; }
+  .ui-lyr-menu { position: relative; left: auto; top: auto; width: 100%; padding: 6px; transform: none; --ui-lyr-row: 40px; }
+  .ui-lyr-pill { left: 6px; right: 6px; top: 6px; }
+  .ui-lyr-title { font-size: 14px; }
+  .ui-lyr-hint { font-size: 12px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-lyr-layer, .ui-lyr-glow, .ui-lyr-pill { transition: none; }
 }

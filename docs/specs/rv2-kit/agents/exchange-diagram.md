@@ -50,7 +50,7 @@ Exchange: `{ exchange_key, from_key, to_key, kind: "request" | "answer", answers
 - Up or Down arrow: next or previous exchange.
 - Home or End: first or last exchange.
 - Enter or Space on an exchange row or actor chip: opens its card.
-- Esc: closes the card and returns focus to the element that opened it.
+- Esc: dismisses the card; focus goes back to the element that opened it.
 - Pointer activation of a row or chip: same as Enter.
 
 ## Motion (functional)
@@ -82,12 +82,37 @@ Chip button with avatar or mark, vertical list with lines, tag label, floating c
 1. Exchanges render in array order; an answer's line runs in the opposite direction to its request.
 2. An exchange naming an unknown actor is not drawn; the remaining exchanges still render.
 3. Pressing Down moves focus to the next exchange row; Home moves it to the first.
-4. Enter on a row opens its card as a dialog; Esc closes it and returns focus to the row.
+4. Enter on a row opens its card as a dialog; Esc dismisses it and focus goes back to the row.
 5. Adding an exchange at the end does not change the vertical position of existing rows.
 6. Consecutive exchanges with the same `group_tag` sit within one frame showing the tag as text.
 7. Times format with `format_clock`; a negative time shows zero; a run longer than an hour shows hours.
 8. At phone width the diagram scrolls horizontally inside its container and the page itself does not overflow.
 9. A failed exchange carries the word "Failed" in its accessible name.
+
+## Amendment 9: dark theme and narrow widths
+
+**Replaces:** check 8 applies to the diagram's own scroll region, not to the page. The Responsive bullet on phone width for the time gutter stays.
+
+**Narrow width (390):**
+- Actor chips and lifelines sit in one horizontal scroll region. At first paint the first two actors are fully visible; the rest scroll inside the region. An edge cue shows on the side with more actors.
+- A chip keeps its mark and at least its first several characters of caption; a caption that does not fit ends in an ellipsis. No chip is reduced to a single letter.
+- Headline tags sit over their own arrow. A tag whose arrow reaches the last lane stays inside the scrollable area of the region and is ellipsized rather than cut at the page edge.
+- Each state word sits beneath its headline tag, inside the row. Changing a state word never changes the row's height.
+- The time gutter uses the smaller time text token.
+
+**Dark theme:**
+- Lifelines, work bars, request lines, reply lines, group frames, time text and chip borders take tokens with dark-theme values.
+- A reply differs from a request by line style as well as direction, so the distinction holds in dark.
+- The failed, awaiting and ok states each keep their word; the critical and warning tokens have dark-theme values that meet text contrast.
+- The scroll edge cues are visible in dark.
+
+**Acceptance checks (continued)**
+15. At 390 the actor chips sit in one horizontal scroll region; the first two chips are fully visible at first paint and an edge cue shows on the side with more actors.
+16. At 390 no actor caption is reduced below its first several characters, and no chip shows a single letter as its caption.
+17. At 390 a headline tag on an arrow that reaches the last lane stays inside the region's scrollable area and is ellipsized, not cut at the page edge.
+18. At 390 each state word sits beneath its headline tag inside its row, and the row height is unchanged when the state word changes.
+19. At 390 the page does not overflow horizontally; only the diagram region scrolls.
+20. In the dark theme, reply lines differ from request lines by line style, and the failed, awaiting and ok states each keep their word while using dark-theme tokens.
 
 ## Amendment 2: structure and demo
 
