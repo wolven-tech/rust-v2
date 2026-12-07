@@ -186,7 +186,7 @@ The arrow is `aria-hidden` — it is decoration, and a screen reader reading
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/page.rs:85`:
+Example, `apps/web/src/library/page.rs:133`:
 
 ```rust
 ArrowLink { href: "/components", "Back to the library" }
@@ -1558,19 +1558,21 @@ toggles.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:50`:
+Example, `apps/web/src/library/index.rs:51`:
 
 ```rust
 ChipGroup { label: "Filter by group", class: "lib-chips",
     Chip {
         active: selected.is_none(),
         onclick: move |_| filter.set(None),
+        Icon { glyph: Glyph::Grid, size: 14 }
         "All {total}"
     }
     for (group, count) in counts {
         Chip {
             active: selected == Some(group),
             onclick: move |_| filter.set(Some(group)),
+            Icon { glyph: group_glyph(group), size: 14 }
             {format!("{} {}", group.label(), count)}
         }
     }
@@ -1596,12 +1598,13 @@ colour alone.
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:51`:
+Example, `apps/web/src/library/index.rs:52`:
 
 ```rust
 Chip {
     active: selected.is_none(),
     onclick: move |_| filter.set(None),
+    Icon { glyph: Glyph::Grid, size: 14 }
     "All {total}"
 }
 ```
