@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use rv2_gallery::registry::{Entry, Group};
 use rv2_ui::{Chip, ChipGroup, Eyebrow, Heading, Text, Tone};
 
+use super::icons::{Glyph, Icon, group_glyph};
 use super::{Library, RawLink, sorted};
 use crate::{DiscoveryHead, PUBLIC_PRODUCT_NAME, Shell};
 
@@ -42,7 +43,7 @@ pub fn ComponentsIndex() -> Element {
                 div { class: "lib-page",
                     header { class: "lib-head",
                         Eyebrow { "rv2-kit and rv2-affect" }
-                        Heading { class: "lib-title", "Component library" }
+                        Heading { level: 1, class: "lib-title", "Component library" }
                         Text { class: "lib-summary", tone: Tone::Muted,
                             "{total} items. Pick one to see it running, switch its theme and width, and copy its import path."
                         }
@@ -51,12 +52,14 @@ pub fn ComponentsIndex() -> Element {
                         Chip {
                             active: selected.is_none(),
                             onclick: move |_| filter.set(None),
+                            Icon { glyph: Glyph::Grid, size: 14 }
                             "All {total}"
                         }
                         for (group, count) in counts {
                             Chip {
                                 active: selected == Some(group),
                                 onclick: move |_| filter.set(Some(group)),
+                                Icon { glyph: group_glyph(group), size: 14 }
                                 {format!("{} {}", group.label(), count)}
                             }
                         }
@@ -70,12 +73,15 @@ pub fn ComponentsIndex() -> Element {
                                     id: None,
                                     current: false,
                                     highlighted: false,
-                                    span { class: "lib-card-group", {entry.group.label()} }
+                                    span { class: "lib-card-top",
+                                        span { class: "lib-card-mark", Icon { glyph: group_glyph(entry.group), size: 18 } }
+                                        span { class: "lib-card-group", {entry.group.label()} }
+                                        if entry.new {
+                                            span { class: "lib-new", "New" }
+                                        }
+                                    }
                                     span { class: "lib-card-name", "{entry.name}" }
                                     span { class: "lib-card-summary", "{entry.summary}" }
-                                    if entry.new {
-                                        span { class: "lib-new", "New" }
-                                    }
                                 }
                             }
                         }

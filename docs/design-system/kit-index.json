@@ -662,7 +662,7 @@
       ],
       "example": {
         "file": "apps/web/src/library/page.rs",
-        "line": 85,
+        "line": 133,
         "code": "ArrowLink { href: \"/components\", \"Back to the library\" }"
       },
       "guarantees": []
@@ -3113,8 +3113,8 @@
       ],
       "example": {
         "file": "apps/web/src/library/index.rs",
-        "line": 50,
-        "code": "ChipGroup { label: \"Filter by group\", class: \"lib-chips\",\n    Chip {\n        active: selected.is_none(),\n        onclick: move |_| filter.set(None),\n        \"All {total}\"\n    }\n    for (group, count) in counts {\n        Chip {\n            active: selected == Some(group),\n            onclick: move |_| filter.set(Some(group)),\n            {format!(\"{} {}\", group.label(), count)}\n        }\n    }\n}"
+        "line": 51,
+        "code": "ChipGroup { label: \"Filter by group\", class: \"lib-chips\",\n    Chip {\n        active: selected.is_none(),\n        onclick: move |_| filter.set(None),\n        Icon { glyph: Glyph::Grid, size: 14 }\n        \"All {total}\"\n    }\n    for (group, count) in counts {\n        Chip {\n            active: selected == Some(group),\n            onclick: move |_| filter.set(Some(group)),\n            Icon { glyph: group_glyph(group), size: 14 }\n            {format!(\"{} {}\", group.label(), count)}\n        }\n    }\n}"
       },
       "guarantees": [
         {
@@ -3163,8 +3163,8 @@
       ],
       "example": {
         "file": "apps/web/src/library/index.rs",
-        "line": 51,
-        "code": "Chip {\n    active: selected.is_none(),\n    onclick: move |_| filter.set(None),\n    \"All {total}\"\n}"
+        "line": 52,
+        "code": "Chip {\n    active: selected.is_none(),\n    onclick: move |_| filter.set(None),\n    Icon { glyph: Glyph::Grid, size: 14 }\n    \"All {total}\"\n}"
       },
       "guarantees": [
         {

@@ -4,11 +4,13 @@
 //! Everything renders to static HTML, so every item is a real link for a crawler.
 //! Search, the remembered sidebar state and the keyboard shortcuts hydrate after.
 
+mod icons;
 mod index;
 mod page;
 mod sidebar;
 
 use dioxus::prelude::*;
+use icons::{Glyph, Icon};
 use rv2_gallery::Rv2Theme;
 use rv2_gallery::registry::{ENTRIES, Entry, Group};
 use sidebar::Sidebar;
@@ -127,6 +129,29 @@ pub fn RawButton(
     }
 }
 
+/// An icon-only button. `label` is its accessible name and its tooltip;
+/// `pressed` makes it a toggle.
+#[component]
+pub fn RawIconButton(
+    label: String,
+    pressed: Option<bool>,
+    onclick: EventHandler<MouseEvent>,
+    children: Element,
+) -> Element {
+    rsx! {
+        // isa-raw-ok: the kit's Button has no aria-pressed or icon-only form with a name.
+        button {
+            r#type: "button",
+            class: "lib-tool",
+            title: "{label}",
+            aria_label: "{label}",
+            aria_pressed: pressed.map(|on| if on { "true" } else { "false" }),
+            onclick: move |event| onclick.call(event),
+            {children}
+        }
+    }
+}
+
 /// The sidebar's search field, a combobox driven by the keyboard.
 #[component]
 pub fn RawSearch(
@@ -179,6 +204,7 @@ pub fn Library(active: Option<String>, children: Element) -> Element {
                         let mut drawer = drawer;
                         drawer.set(true);
                     },
+                    Icon { glyph: Glyph::Menu }
                     "Browse components"
                 }
                 {children}

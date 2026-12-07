@@ -7,6 +7,7 @@
 use dioxus::prelude::*;
 use rv2_gallery::registry::{Entry, Group};
 
+use super::icons::{Glyph, Icon, group_glyph};
 use super::{RawButton, RawLink, RawSearch, grouped, matches, segments, sorted, terms};
 
 const STORAGE_KEY: &str = "rv2-library";
@@ -112,6 +113,20 @@ fn toggle_group(group: Group, mut closed: Signal<Vec<Group>>) {
     });
 }
 
+/// A group icon on the collapsed rail expands the rail with that group open.
+fn open_from_rail(group: Group, mut collapsed: Signal<bool>, mut closed: Signal<Vec<Group>>) {
+    collapsed.set(false);
+    closed.with_mut(|list| list.retain(|item| *item != group));
+    let id = format!("lib-group-{}", group.label().to_ascii_lowercase());
+    let _ = document::eval(&format!(
+        "requestAnimationFrame(() => {{ \
+           const box = document.getElementById('lib-results'); \
+           const el = document.getElementById('{id}'); \
+           if (box && el) {{ box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top; }} \
+         }});"
+    ));
+}
+
 fn go_to(slug: &str) {
     let _ = document::eval(&format!("window.location.assign('/components/{slug}')"));
 }
@@ -202,8 +217,9 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
     use_effect(move || {
         let _ = document::eval(SHORTCUTS);
         let _ = document::eval(
-            "const el = document.querySelector('.lib-side [aria-current=\"page\"]'); \
-             if (el) { el.scrollIntoView({ block: 'nearest' }); }",
+            "const box = document.getElementById('lib-results'); \
+             const el = box && box.querySelector('[aria-current=\"page\"]'); \
+             if (el) { box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3; }",
         );
     });
 
@@ -231,9 +247,10 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                 .map(|entry| ItemView {
                     entry,
                     current: active_slug.as_deref() == Some(entry.slug),
-                    highlighted: flat
-                        .get(highlighted)
-                        .is_some_and(|hit| hit.slug == entry.slug),
+                    highlighted: searching
+                        && flat
+                            .get(highlighted)
+                            .is_some_and(|hit| hit.slug == entry.slug),
                     name: segments(entry.name, &terms(&text)),
                 })
                 .collect(),
@@ -266,7 +283,7 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                         let mut collapsed = collapsed;
                         collapsed.set(!collapsed());
                     },
-                    span { aria_hidden: "true", if collapsed() { "›" } else { "‹" } }
+                    Icon { glyph: Glyph::PanelLeft }
                     span { class: "lib-sr", if collapsed() { "Expand sidebar" } else { "Collapse sidebar" } }
                 }
                 RawButton {
@@ -277,7 +294,8 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                         let mut drawer = drawer;
                         drawer.set(false);
                     },
-                    "Close"
+                    Icon { glyph: Glyph::Close }
+                    span { class: "lib-sr", "Close" }
                 }
             }
             div { class: "lib-search-wrap",
@@ -294,7 +312,28 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                         handle_key(event, &query(), &closed(), query, highlight);
                     },
                 }
+                span { class: "lib-search-icon", Icon { glyph: Glyph::Search } }
                 span { class: "lib-hint", aria_hidden: "true", "⌘K" }
+            }
+            ul { class: "lib-rail-icons", aria_label: "Groups",
+                li {
+                    RawLink { href: "/components", class: "lib-rail-link", id: None, current: false, highlighted: false,
+                        Icon { glyph: Glyph::Grid, size: 18 }
+                        span { class: "lib-sr", "Library index" }
+                    }
+                }
+                for group in Group::ALL {
+                    li { key: "{group.label()}",
+                        RawButton {
+                            id: format!("lib-rail-{}", group.label().to_ascii_lowercase()),
+                            class: "lib-rail-link",
+                            expanded: None,
+                            onclick: move |_| open_from_rail(group, collapsed, closed),
+                            Icon { glyph: group_glyph(group), size: 18 }
+                            span { class: "lib-sr", "{group.label()}" }
+                        }
+                    }
+                }
             }
             nav { class: "lib-nav", aria_label: "Components",
                 ul { class: "lib-top-links",
@@ -305,14 +344,21 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                             id: None,
                             current: active.is_none() && !searching,
                             highlighted: false,
+                            Icon { glyph: Glyph::Grid }
                             "Library index"
                         }
                     }
                     li {
-                        RawLink { href: "/kit", class: "lib-link", id: None, current: false, highlighted: false, "Kit" }
+                        RawLink { href: "/kit", class: "lib-link", id: None, current: false, highlighted: false,
+                            Icon { glyph: Glyph::Package }
+                            "Kit"
+                        }
                     }
                     li {
-                        RawLink { href: "/motion", class: "lib-link", id: None, current: false, highlighted: false, "Motion" }
+                        RawLink { href: "/motion", class: "lib-link", id: None, current: false, highlighted: false,
+                            Icon { glyph: Glyph::Wave }
+                            "Motion"
+                        }
                     }
                 }
                 div { class: "lib-results", id: "lib-results",
@@ -326,6 +372,7 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                                 class: "lib-group-toggle",
                                 expanded: Some(group.open),
                                 onclick: move |_| toggle_group(group.group, closed),
+                                Icon { glyph: group_glyph(group.group) }
                                 span { class: "lib-group-name", "{group.label}" }
                                 span { class: "lib-count", "{group.count}" }
                             }
