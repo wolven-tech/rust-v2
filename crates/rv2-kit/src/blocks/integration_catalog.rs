@@ -17,7 +17,7 @@ use dioxus::prelude::*;
 use rv2_affect::badge::{Badge, BadgeTone};
 use rv2_affect::button::{Button, ButtonSize, ButtonVariant};
 
-use crate::internal::{KIT_CSS, class_list, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id, scroll_chip_in_parent};
 
 const CSS: Asset = asset!("/assets/integration-catalog.css");
 
@@ -231,16 +231,7 @@ pub fn IntegrationCatalog(
         let strip_id = id.clone();
         use_effect(use_reactive((&category(),), move |(selected,)| {
             let chip = format!("{strip_id}-cat-{selected}");
-            document::eval(&format!(
-                "const chip = document.getElementById({chip:?});
-                 const strip = chip && chip.parentElement;
-                 if (chip && strip) {{
-                   const c = chip.getBoundingClientRect();
-                   const s = strip.getBoundingClientRect();
-                   if (c.left < s.left) strip.scrollLeft -= s.left - c.left + 8;
-                   else if (c.right > s.right) strip.scrollLeft += c.right - s.right + 8;
-                 }}"
-            ));
+            scroll_chip_in_parent(&chip);
         }));
     }
     let root_class = class_list("kit-catalog", &extra_classes);

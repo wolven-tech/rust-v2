@@ -31,6 +31,8 @@
 //! Not covered here: `cargo deny` (its own job, needs a separate tool install)
 //! and the release bundle (slow, and `meta build` owns it).
 
+mod cloudflare;
+mod cloudflare_receipt;
 mod collection_art;
 mod discovery;
 mod kit_colours;
@@ -64,6 +66,9 @@ fn main() -> std::process::ExitCode {
         Some("live") => live(),
         Some("core") => core(),
         Some("stage-web") => discovery::stage(),
+        Some("stage-cloudflare") => cloudflare::stage(),
+        Some("prepare-cloudflare") => cloudflare::prepare(),
+        Some("receipt-cloudflare") => cloudflare_receipt::receipt(),
         Some("stage-app") => discovery::stage_app(),
         Some("indexnow") => discovery::notify_indexnow(),
         Some("protection") => styles::workspace_root().and_then(|root| {
@@ -74,7 +79,7 @@ fn main() -> std::process::ExitCode {
                 eprintln!("unknown task: {name}\n");
             }
             eprintln!(
-                "usage: cargo xtask <ci|styles|kit-colours|kit-prefixes|kit-eval [--write]|live|core|stage-web|stage-app|indexnow|protection [--apply]>"
+                "usage: cargo xtask <ci|styles|kit-colours|kit-prefixes|kit-eval [--write]|live|core|stage-web|stage-cloudflare|prepare-cloudflare|receipt-cloudflare|stage-app|indexnow|protection [--apply]>"
             );
             return std::process::ExitCode::FAILURE;
         }

@@ -24,7 +24,9 @@ use super::assistant_chat_sidebars::{ApprovalMode, policy_for};
 use super::assistant_start_page::{active_after_close, tab_after_move};
 use super::workspace_frame_inset::{Artifact, ArtifactView};
 use crate::components::prompt_input_bar::{Model, PromptInputBar, Submission};
-use crate::internal::{KIT_CSS, focus_after_frame, next_id};
+use crate::internal::{
+    KIT_CSS, focus_after_frame, focus_first_visible_after_frame, next_id, use_media_query_change,
+};
 
 const CSS: Asset = asset!("/assets/workspace-chat.css");
 const FRAME_CSS: Asset = asset!("/assets/workspace-frame-inset.css");
@@ -247,20 +249,7 @@ pub fn WorkspaceChat(
     let escape_top = top_id.clone();
     let sheet_close_top = top_id.clone();
     let sheet_tabs = id.clone();
-    use_hook(move || {
-        spawn(async move {
-            loop {
-                let changed = document::eval(
-                    "const wide = window.matchMedia('(min-width: 960px)'); await new Promise((resolve) => wide.addEventListener('change', resolve, { once: true })); return true;",
-                )
-                .await;
-                if changed.is_err() {
-                    break;
-                }
-                sheet_open.set(false);
-            }
-        });
-    });
+    use_media_query_change("(min-width: 960px)", move || sheet_open.set(false));
     let brief = brief_record.clone();
     let models = vec![Model {
         model_id: "standard".to_string(),
@@ -835,9 +824,5 @@ fn close_sheet_to(mut sheet_open: Signal<bool>, top_id: &str) {
 /// Focuses the first of two ids that is rendered. Of the fold control and the top-bar control, one is
 /// hidden by layout at each width, and a hidden element cannot take focus.
 fn focus_shown(ids: [&str; 2]) {
-    document::eval(&format!(
-        "requestAnimationFrame(() => requestAnimationFrame(() => {{ \
-         const shown = {ids:?}.map((id) => document.getElementById(id)).find((el) => el && el.offsetParent !== null); \
-         shown?.focus({{ preventScroll: true }}); }}));"
-    ));
+    focus_first_visible_after_frame(ids);
 }

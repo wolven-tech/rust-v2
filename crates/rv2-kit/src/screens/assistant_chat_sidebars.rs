@@ -19,7 +19,9 @@ use rv2_affect::skeleton::Skeleton;
 use rv2_affect::tool_call_card::{GroupCall, ToolCallGroup, ToolCallStatus};
 
 use crate::components::prompt_input_bar::{ApprovalPolicy, Model, PromptInputBar, Submission};
-use crate::internal::{KIT_CSS, focus_after_frame, next_id, sleep};
+use crate::internal::{
+    KIT_CSS, focus_after_frame, next_id, prefers_reduced_motion, sleep, use_window_resize,
+};
 
 const CSS: Asset = asset!("/assets/assistant-chat-sidebars.css");
 
@@ -372,15 +374,6 @@ fn output_view(file: &OutputFile, mut cell: Signal<(usize, usize)>) -> Element {
     }
 }
 
-/// Whether the viewer asked for reduced motion. Unknown counts as yes, so the answer appears whole.
-async fn prefers_reduced_motion() -> bool {
-    document::eval("return window.matchMedia('(prefers-reduced-motion: reduce)').matches;")
-        .await
-        .ok()
-        .and_then(|value| value.as_bool())
-        .unwrap_or(true)
-}
-
 /// Reads the root's client rectangle into `bounds` as (left edge, width). Layout is read in an event handler,
 /// so a drag or key move always uses the width on screen at that moment.
 fn measure_bounds(mount: Signal<Option<Rc<MountedData>>>, mut bounds: Signal<Option<(f64, f64)>>) {
@@ -460,21 +453,7 @@ pub fn AssistantChatSidebars(
     });
 
     // The sheet-or-column decision reads the root width, so a resize across the phone width re-measures.
-    use_hook(move || {
-        spawn(async move {
-            loop {
-                if document::eval(
-                    "await new Promise((resolve) => window.addEventListener('resize', resolve, { once: true })); return true;",
-                )
-                .await
-                .is_err()
-                {
-                    break;
-                }
-                measure_bounds(root_mount, bounds);
-            }
-        });
-    });
+    use_window_resize(move || measure_bounds(root_mount, bounds));
 
     // Only answers that arrive while their chat is open type out; the live region gets the whole answer once.
     use_effect(use_reactive(
@@ -506,7 +485,7 @@ pub fn AssistantChatSidebars(
             let mine = *typing_ticket.peek() + 1;
             typing_ticket.set(mine);
             spawn(async move {
-                if prefers_reduced_motion().await {
+                if prefers_reduced_motion() {
                     announce.set(text);
                     return;
                 }
