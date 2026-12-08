@@ -74,6 +74,58 @@ cargo xtask stage-web
 Staging writes exact required body. Never commit verification tokens to this
 starter.
 
+## Optional Cloudflare static profile
+
+Maintain a product-owned JSON array of expected routes independently of the
+generated site, for example `["/", "/guide"]`. Set `CLOUDFLARE_ROUTE_MANIFEST`
+to that file. With the same SSG output and `PUBLIC_*` values above, run
+`cargo xtask stage-cloudflare` with `PUBLIC_DISCOVERY_RUNTIME=static`. Staging
+checks that the product manifest matches the generated routes, each route has
+exactly one matching canonical, the sitemap contains exactly those URLs, and no
+extra HTML file is present. It writes a noindex `404.html` into the staged bundle.
+The output is isolated at `.cloudflare-artifacts/web`; Fly staging remains at
+`.fly-artifacts/web`.
+The command prints the staged bundle SHA-256 after validation. It hashes files
+in sorted relative-path order, with each UTF-8 path and file body preceded by
+its unsigned 64-bit big-endian byte length. Empty directories do not contribute.
+
+For an exact-commit local build, use `cargo xtask prepare-cloudflare` from a
+clean checkout, with a tracked, relative `CLOUDFLARE_ROUTE_MANIFEST` and a local
+`CLOUDFLARE_WRANGLER_CONFIG`. The config's assets directory is relative to the
+config file and must resolve to `.cloudflare-artifacts/web`. It runs
+the SSG build under a 240-second timeout, checks the checkout before and after,
+stages the bundle, and writes an immutable content-addressed preparation record
+under `.cloudflare-artifacts/preparations/`. The record contains the commit,
+route-manifest hash, Wrangler-config hash and bundle hash. Recalculate and compare the bundle hash
+immediately before any future upload; a preparation record is not a deployment
+receipt and does not record test or provider status.
+
+`deploy/cloudflare/wrangler.toml.example` describes an assets-only Worker with
+extensionless canonical URLs and 404 handling. Copy it to a private local
+configuration and set the Worker name and account ID before use. It defines no routes and
+disables the `workers.dev` endpoint. Staging does not upload, deploy, change
+traffic, or record a provider release. A local Wrangler test does not establish
+Cloudflare production behavior.
+
+For example, place the local config at `.cloudflare-artifacts/wrangler.toml`
+and set its assets `directory` to `./web`. The directory is relative to the
+config file. The config is ignored along with generated artifacts, keeping a
+clean checkout possible without putting account-specific settings in source.
+
+The adjacent release and rollback receipt examples are empty templates, not
+evidence. For a separately authorized future release, annotate the uploaded
+version with exactly `rv2 sha=<git-sha> bundle=<bundle-sha256> config=<config-sha256>` from its
+preparation record. After traffic has been changed, run
+`cargo xtask receipt-cloudflare release <preparation.json> <version-id> <wrangler.toml>`.
+For an authorized rollback, use `receipt-cloudflare rollback <prior-release.json>
+<version-id> <wrangler.toml>`. The command reads version and deployment state
+from Wrangler, requires the annotated version to carry 100% of the latest
+deployment, and writes an immutable local observation. Rollback also records
+the preceding version. The annotation is an operator assertion about the
+uploaded bytes, and the receipt sets `public_surface_verified` to false; it is
+not proof of served content, indexing, or an A/B/A rehearsal. Verify public
+routes, assets, canonical URLs, sitemap and 404 independently after each change.
+
 ## 4. Configure Fly.io
 
 Copy `deploy/fly.web.toml.example` to product repository as `fly.web.toml`.

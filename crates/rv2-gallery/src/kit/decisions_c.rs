@@ -196,6 +196,7 @@ pub fn PendingDecisionStackDemo() -> Element {
         request_reason: format!("{summary} is the next step in the migration."),
         request_status: status,
         requested_at: Some(NOW_MS as i64 / 1000 - waited_secs),
+        decided_ago: String::new(),
         request_payload: Some("rm -rf build/".into()),
         change_lines: vec![],
         touched_paths: vec!["build/".into()],

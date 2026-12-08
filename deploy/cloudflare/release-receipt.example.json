@@ -1,0 +1,14 @@
+{
+  "status": "template_only",
+  "kind": "release",
+  "git_sha": null,
+  "bundle_sha256": null,
+  "route_manifest_sha256": null,
+  "config_sha256": null,
+  "provider_version_id": null,
+  "from_provider_version_id": null,
+  "provider_deployment_id": null,
+  "deployment_created_at_utc": null,
+  "recorded_at_unix_seconds": null,
+  "public_surface_verified": false
+}

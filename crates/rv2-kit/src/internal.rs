@@ -109,6 +109,48 @@ pub(crate) fn focus_id(id: &str) {
     let _ = id;
 }
 
+pub(crate) fn prefers_reduced_motion() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return web_sys::window()
+        .and_then(|window| {
+            window
+                .match_media("(prefers-reduced-motion: reduce)")
+                .ok()
+                .flatten()
+        })
+        .is_none_or(|query| query.matches());
+    #[cfg(not(target_arch = "wasm32"))]
+    true
+}
+
+pub(crate) fn use_window_resize(callback: impl FnMut() + 'static) {
+    #[cfg(target_arch = "wasm32")]
+    web::use_window_resize(callback);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = callback;
+}
+
+pub(crate) fn use_media_query_change(query: &'static str, callback: impl FnMut() + 'static) {
+    #[cfg(target_arch = "wasm32")]
+    web::use_media_query_change(query, callback);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (query, callback);
+}
+
+pub(crate) fn focus_first_visible_after_frame(ids: [&str; 2]) {
+    #[cfg(target_arch = "wasm32")]
+    web::focus_first_visible_after_frame(ids);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = ids;
+}
+
+pub(crate) fn scroll_chip_in_parent(id: &str) {
+    #[cfg(target_arch = "wasm32")]
+    web::scroll_chip_in_parent(id);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = id;
+}
+
 /// Opens the `<details>` after the one whose `<summary>` holds focus, among the
 /// summaries `selector` matches under `#root`, and moves focus to it; wraps
 /// to the first.
@@ -134,6 +176,105 @@ mod web {
 
     fn html_element(id: &str) -> Option<web_sys::HtmlElement> {
         document()?.get_element_by_id(id)?.dyn_into().ok()
+    }
+
+    struct EventWatch {
+        target: web_sys::EventTarget,
+        name: &'static str,
+        callback: Closure<dyn FnMut()>,
+    }
+
+    impl Drop for EventWatch {
+        fn drop(&mut self) {
+            let _ = self.target.remove_event_listener_with_callback(
+                self.name,
+                self.callback.as_ref().unchecked_ref(),
+            );
+        }
+    }
+
+    fn use_event(
+        target: Option<web_sys::EventTarget>,
+        name: &'static str,
+        mut callback: impl FnMut() + 'static,
+    ) {
+        let watch = use_hook(|| Rc::new(RefCell::new(None::<EventWatch>)));
+        let slot = watch.clone();
+        use_hook(move || {
+            let Some(target) = target else {
+                return;
+            };
+            let (tx, mut rx) = futures_channel::mpsc::unbounded::<()>();
+            let on_event = Closure::<dyn FnMut()>::new(move || {
+                let _ = tx.unbounded_send(());
+            });
+            if target
+                .add_event_listener_with_callback(name, on_event.as_ref().unchecked_ref())
+                .is_err()
+            {
+                return;
+            }
+            *slot.borrow_mut() = Some(EventWatch {
+                target,
+                name,
+                callback: on_event,
+            });
+            spawn(async move {
+                while rx.recv().await.is_ok() {
+                    callback();
+                }
+            });
+        });
+        use_drop(move || {
+            watch.borrow_mut().take();
+        });
+    }
+
+    pub(super) fn use_window_resize(callback: impl FnMut() + 'static) {
+        use_event(web_sys::window().map(Into::into), "resize", callback);
+    }
+
+    pub(super) fn use_media_query_change(query: &str, callback: impl FnMut() + 'static) {
+        let target = web_sys::window()
+            .and_then(|window| window.match_media(query).ok().flatten())
+            .map(Into::into);
+        use_event(target, "change", callback);
+    }
+
+    pub(super) fn focus_first_visible_after_frame(ids: [&str; 2]) {
+        let ids = ids.map(str::to_string);
+        wasm_bindgen_futures::spawn_local(async move {
+            next_frame().await;
+            next_frame().await;
+            if let Some(element) = ids
+                .iter()
+                .filter_map(|id| html_element(id))
+                .find(|element| element.offset_parent().is_some())
+            {
+                let options = web_sys::FocusOptions::new();
+                options.set_prevent_scroll(true);
+                let _ = element.focus_with_options(&options);
+            }
+        });
+    }
+
+    pub(super) fn scroll_chip_in_parent(id: &str) {
+        let Some(chip) = document().and_then(|document| document.get_element_by_id(id)) else {
+            return;
+        };
+        let Some(strip) = chip.parent_element() else {
+            return;
+        };
+        let chip = chip.get_bounding_client_rect();
+        let bounds = strip.get_bounding_client_rect();
+        let delta = if chip.left() < bounds.left() {
+            chip.left() - bounds.left() - 8.0
+        } else if chip.right() > bounds.right() {
+            chip.right() - bounds.right() + 8.0
+        } else {
+            0.0
+        };
+        strip.set_scroll_left(strip.scroll_left().saturating_add(delta.round() as i32));
     }
 
     pub(super) fn copy_to_clipboard(text: &str) {

@@ -18,6 +18,7 @@ type Fallible = Result<(), Box<dyn Error>>;
 
 const DX_OUTPUT: &str = "target/dx/web/release/web/public";
 const STAGED_OUTPUT: &str = ".fly-artifacts/web";
+const CLOUDFLARE_OUTPUT: &str = ".cloudflare-artifacts/web";
 const APP_DX_OUTPUT: &str = "target/dx/app/release/web/public";
 const APP_STAGED_OUTPUT: &str = ".fly-artifacts/app";
 
@@ -147,10 +148,18 @@ pub fn stage_app() -> Fallible {
 }
 
 pub fn stage() -> Fallible {
+    stage_at(STAGED_OUTPUT)
+}
+
+pub fn stage_cloudflare() -> Fallible {
+    stage_at(CLOUDFLARE_OUTPUT)
+}
+
+fn stage_at(output: &str) -> Fallible {
     let root = workspace_root()?;
     let source = root.join(DX_OUTPUT);
     crate::collection_art::reviewed(&root)?;
-    let destination = root.join(STAGED_OUTPUT);
+    let destination = root.join(output);
     if !source.join("index.html").is_file() {
         return Err(format!(
             "missing Dioxus SSG output at {}\n         run documented `dx build ... --ssg` command first",
@@ -211,6 +220,15 @@ pub fn stage() -> Fallible {
     }
 
     write_discovery_files(&destination, &config, &routes)?;
+    if output == CLOUDFLARE_OUTPUT {
+        fs::write(
+            destination.join("route-manifest.json"),
+            serde_json::to_vec_pretty(&serde_json::json!({
+                "origin": config.site_url,
+                "routes": routes,
+            }))?,
+        )?;
+    }
     println!(
         "staged {} routes at {} ({:?} runtime)",
         routes.len(),

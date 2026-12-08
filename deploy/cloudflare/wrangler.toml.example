@@ -1,0 +1,9 @@
+name = "replace-with-worker-name"
+account_id = "replace-with-account-id"
+compatibility_date = "2025-03-11"
+workers_dev = false
+
+[assets]
+directory = "../../.cloudflare-artifacts/web"
+html_handling = "drop-trailing-slash"
+not_found_handling = "404-page"
