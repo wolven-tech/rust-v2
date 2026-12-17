@@ -1,9 +1,10 @@
 //! `main`'s branch protection, kept as data in `.github/branch-protection.json`.
 //!
-//! Every CI check is advisory until GitHub requires it: a red `supply chain`
-//! could merge (finding 8 in `docs/review/003-whole-repo-review.md`). The
-//! settings live in the repository so a change to them goes through review, and
-//! this command reports where GitHub has drifted from the file.
+//! No status check is required: no workflow runs on GitHub (`actions.rs`), so a
+//! required context would block every pull request on a check that never
+//! arrives. The settings live in the repository so a change to them goes
+//! through review, and this command reports where GitHub has drifted from the
+//! file.
 //!
 //! - `cargo xtask protection` — compare GitHub's settings with the file.
 //! - `cargo xtask protection --apply` — write the file to GitHub, then compare.
@@ -18,7 +19,6 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 
 pub const POLICY: &str = ".github/branch-protection.json";
-pub const WORKFLOW: &str = ".github/workflows/ci.yml";
 const BRANCH: &str = "main";
 const GH_DEADLINE: Duration = Duration::from_secs(30);
 
@@ -27,11 +27,9 @@ type Fallible = Result<(), Box<dyn std::error::Error>>;
 pub fn run(root: &Path, apply: bool) -> Fallible {
     let policy: Value = serde_json::from_str(&std::fs::read_to_string(root.join(POLICY))?)?;
 
-    let missing = unknown_contexts(&policy, &std::fs::read_to_string(root.join(WORKFLOW))?);
-    if !missing.is_empty() {
-        return Err(
-            format!("{POLICY} requires {missing:?}, which no job in {WORKFLOW} reports").into(),
-        );
+    let required = required_contexts(&policy);
+    if !required.is_empty() {
+        return Err(format!("{POLICY} requires {required:?}, which no workflow reports").into());
     }
 
     let repo = gh(&[
@@ -78,34 +76,7 @@ pub fn run(root: &Path, apply: bool) -> Fallible {
     Ok(())
 }
 
-/// Required contexts that no job in the workflow reports. GitHub matches a
-/// required check by the job's `name:`, so renaming a job without this file
-/// blocks every pull request on a check that never arrives.
-pub fn unknown_contexts(policy: &Value, workflow: &str) -> Vec<String> {
-    let jobs = job_names(workflow);
-    required_contexts(policy)
-        .into_iter()
-        .filter(|context| !jobs.contains(context))
-        .collect()
-}
-
-/// The `name:` of each job: the first key under `jobs:` indented by four.
-pub fn job_names(workflow: &str) -> BTreeSet<String> {
-    let mut in_jobs = false;
-    let mut names = BTreeSet::new();
-    for line in workflow.lines() {
-        if !line.starts_with(' ') && !line.trim().is_empty() {
-            in_jobs = line.trim_end() == "jobs:";
-            continue;
-        }
-        if let Some(name) = line.strip_prefix("    name:").filter(|_| in_jobs) {
-            names.insert(name.trim().trim_matches(['"', '\'']).to_string());
-        }
-    }
-    names
-}
-
-fn required_contexts(settings: &Value) -> BTreeSet<String> {
+pub fn required_contexts(settings: &Value) -> BTreeSet<String> {
     settings["required_status_checks"]["contexts"]
         .as_array()
         .into_iter()

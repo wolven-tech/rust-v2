@@ -7,11 +7,8 @@ use rv2_affect::text_area::{format_count, text_length};
 use rv2_affect::time_picker::{bounds, format_time, from_value, parse_time};
 use rv2_affect::toggle_group::{ToggleGroupItem, dedupe_items, next_selection};
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 fn item(value: &str) -> ToggleGroupItem {
     ToggleGroupItem {

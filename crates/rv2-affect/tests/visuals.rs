@@ -31,11 +31,8 @@ use rv2_affect::motion::number_ticker::{
 use rv2_affect::motion::shimmer_loader::{Length, ShimmerText, Skeleton, skeleton_style};
 use rv2_affect::motion::text_reveal::{Chunk, TextBy, TextReveal, chunks, timing_style};
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 #[test]
 fn number_formats_group_thousands_and_keep_decimals() {

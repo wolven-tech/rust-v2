@@ -42,11 +42,8 @@ use rv2_affect::tool_call_card::{
     GroupCall, ToolCallCard, ToolCallGroup, ToolCallStatus, format_ms, group_title, highlight_json,
 };
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 fn tokens(text: &str, lang: Lang) -> Vec<(Option<TokenKind>, String)> {
     tokenize(text, Some(lang))

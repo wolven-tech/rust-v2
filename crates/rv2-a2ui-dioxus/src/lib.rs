@@ -10,7 +10,6 @@
 //! which is where a catalog addition fails to compile until it has a look
 //! (A2UI3 in `docs/architecture/004-a2ui-surface.md`).
 
-#![forbid(unsafe_code)]
 #![allow(non_snake_case)] // Dioxus components are PascalCase by convention.
 
 use dioxus::prelude::*;

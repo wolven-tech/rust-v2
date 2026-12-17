@@ -12,6 +12,7 @@ use dioxus::prelude::*;
 use crate::components::series_trend_chart::{
     ChartVariant, SeriesTone, SeriesTrendChart, TrendSeries,
 };
+use crate::internal::text::initials;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/revenue-overview.css");
@@ -243,14 +244,6 @@ pub struct AverageValue {
     pub current: String,
     pub previous: String,
     pub daily: Vec<f64>,
-}
-
-fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|w| w.chars().next())
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
 }
 
 fn tone_for(index: usize) -> SeriesTone {

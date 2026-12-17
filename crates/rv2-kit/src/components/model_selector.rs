@@ -13,10 +13,6 @@ use crate::internal::{KIT_CSS, class_list, keep_in_gutter, next_id};
 
 const CSS: Asset = asset!("/assets/model-selector.css");
 
-fn focus_dom(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Ranks run from 1 to this value.
 pub const MAX_RANK: u8 = 5;
 
@@ -295,7 +291,7 @@ pub fn ModelSelector(
                         tabindex: "0",
                         onmounted: {
                             let list_id = format!("{id}-list");
-                            move |_: MountedEvent| focus_dom(&list_id)
+                            move |_: MountedEvent| crate::internal::focus_id(&list_id)
                         },
                         onkeydown: move |event: KeyboardEvent| {
                             let len = options_for_keys.len();
@@ -306,7 +302,7 @@ pub fn ModelSelector(
                                     model_state.set(Some(option.option_id.clone()));
                                     on_model_change.call(option.option_id.clone());
                                     set_open(false);
-                                    focus_dom(&trigger_id);
+                                    crate::internal::focus_id(&trigger_id);
                                 }
                                 return;
                             }
@@ -334,7 +330,7 @@ pub fn ModelSelector(
                                 Key::Escape => {
                                     event.prevent_default();
                                     set_open(false);
-                                    focus_dom(&trigger_id);
+                                    crate::internal::focus_id(&trigger_id);
                                 }
                                 _ => {}
                             }

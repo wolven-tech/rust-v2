@@ -173,10 +173,6 @@ fn jump_to_new_end(id: &str, toward_top: bool) {
     ));
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Moves DOM focus to the next or previous `menuitemradio` inside the menu, wrapping at both ends.
 fn step_menu_focus(menu_id: &str, step: i32) {
     document::eval(&format!(
@@ -403,7 +399,7 @@ pub fn AnnotationSidebar(
                             role: "menu",
                             onmounted: {
                                 let first = format!("{sort_item_prefix}-{checked_index}");
-                                move |_: MountedEvent| focus_id(&first)
+                                move |_: MountedEvent| crate::internal::focus_id(&first)
                             },
                             onkeydown: {
                                 let sort_id = sort_id.clone();
@@ -412,7 +408,7 @@ pub fn AnnotationSidebar(
                                     Key::Escape => {
                                         event.prevent_default();
                                         sort_open.set(false);
-                                        focus_id(&sort_id);
+                                        crate::internal::focus_id(&sort_id);
                                     }
                                     Key::ArrowDown => {
                                         event.prevent_default();
@@ -441,7 +437,7 @@ pub fn AnnotationSidebar(
                                             onclick: move |_| {
                                                 sort.set(value);
                                                 sort_open.set(false);
-                                                focus_id(&sort_id);
+                                                crate::internal::focus_id(&sort_id);
                                             },
                                             "{label}"
                                         }

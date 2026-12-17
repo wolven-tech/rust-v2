@@ -6,16 +6,32 @@
 cargo xtask ci
 ```
 
-That is the whole gate, and CI runs the same command. If it passes locally it
-passes in CI, because there is nothing to keep in sync — no shell script
-duplicated into YAML.
+That is the whole gate, and it runs on your machine. No GitHub Actions workflow
+runs in this repository: every check runs locally, so a pull request carries no
+CI result and its description says which head `cargo xtask ci` passed on. It
+needs `cargo-deny` and `cargo-machete` installed
+(`cargo install cargo-deny cargo-machete --locked`).
+
+Each phase also runs alone and fits the five-minute ceiling on a warm build
+directory:
+
+| Phase | Command | What it runs |
+|---|---|---|
+| Lint | `cargo xtask ci lint` | rustfmt, no workflow on GitHub, Dockerfile inputs, supply chain (`cargo deny`, one lockfile), unused dependencies (`cargo machete`), clippy |
+| Build | `cargo xtask ci build` | `cargo build --workspace` |
+| Test | `cargo xtask ci test` | `cargo test --workspace` |
+| Verify | `cargo xtask ci verify` | stylesheet freshness, source scans, the component index, the wasm32 boundary |
+
+Each step is killed, with every process it started, past 285 seconds
+(`XTASK_STEP_TIMEOUT` can lower it). A step that needs longer is a bug in the
+step, not a reason to raise the limit.
 
 Two things it does **not** cover, each for a stated reason:
 
 | | Command | Why it is separate |
 |---|---|---|
-| Supply chain | `cargo deny check advisories bans licenses sources` | Needs a tool install |
 | Live Core | `cargo xtask live` | Needs a running AllSource Core |
+| A2UI collection | `cargo xtask collection` | Release builds with `dx` 0.7.10, then a local Chrome; run it when `apps/web`, `rv2-a2ui*`, `rv2-ui` or the collection art changes |
 
 ## Before you change anything structural
 
@@ -43,20 +59,23 @@ no way to tell which won.
 | Kit code reaches the DOM through web-sys, not `document::eval`, so it runs under `script-src 'self' 'wasm-unsafe-eval'`; the eval calls left may only fall | `cargo xtask ci`, step `the kit runs without eval` (`tooling/xtask/kit-eval-ratchet.txt`; `cargo xtask kit-eval --write` lowers it) |
 | A background job is idempotent and safe to skip | Review. `rv2-jobs` runs **every job on every instance** — a job whose second concurrent execution is a defect does not belong there |
 | A metric label has bounded cardinality | Review. Label by matched route, never by path or entity id |
-| CI spends as few Actions minutes as still gate a merge | `check` runs on pull requests and weekly on main (to keep the build cache warm), never on push. `supply chain` (`deps.yml`) runs when dependencies change and monthly; `live Core` (`live.yml`) runs when code that talks to Core changes. Dependabot opens at most two cargo PRs and one actions PR a month. The minutes are an organisation-wide budget shared by every product repository copied from this one: when it runs out, no job in any repository starts |
-| `main` requires `check`, admins included, and takes no force push or deletion. `supply chain` and `live Core` are path-filtered, so they cannot be required checks: a PR that does not touch their paths would wait on them forever | GitHub branch protection, kept as data in `.github/branch-protection.json`. `cargo xtask protection` reports drift; an admin applies the file with `cargo xtask protection --apply`. A test fails when a required check names no job in `ci.yml`, since a renamed job would block every PR |
+| No GitHub Actions workflow runs a check that can run locally. Actions minutes are an organisation-wide budget shared by every product repository copied from this one; adding a workflow is the owner's spending decision | `cargo xtask ci lint`, step `no workflow runs on GitHub`: any `.github/workflows/*.yml` not in the closed, empty `ALLOWED` list in `tooling/xtask/src/actions.rs` fails it |
+| `main` takes no force push or deletion, admins included, and requires no status check: no workflow reports one, so a required check would block every PR on a result that never arrives | GitHub branch protection, kept as data in `.github/branch-protection.json`. `cargo xtask protection` reports drift; an admin applies the file with `cargo xtask protection --apply`. A test fails if the file requires a check |
+| The API image sees every workspace member | `cargo xtask ci lint`, step `the image sees every member`: `.dockerignore` is an allowlist, and every member and `[patch]` path must be in it |
 
 ## Adding a dependency
 
 Ask, in order:
 
-1. **Is it official?** `posthog-rs` and `resend-rs` are vendor-maintained. That
-   is why they are dependencies rather than a hand-rolled HTTP client.
+1. **Is it official?** `posthog-rs` is vendor-maintained. That is why it is a
+   dependency rather than a hand-rolled HTTP client.
 2. **What TLS does it default to?** See above.
-3. **Which layer does it land in, and does that keep the WASM boundary?** A
+3. **Is it used?** `cargo xtask ci lint` runs `cargo machete` over every member;
+   `vendor/` keeps its upstream manifest and is not scanned.
+4. **Which layer does it land in, and does that keep the WASM boundary?** A
    crate reachable from `apps/app` or `apps/web` cannot pull `tokio` with `net`,
    `reqwest`, or `getrandom`.
-4. **Does it need a backing store this workspace does not have?** AllSource is
+5. **Does it need a backing store this workspace does not have?** AllSource is
    the only datastore — there is no relational database and no Redis, and
    `cargo xtask ci` greps for the names of the ones this replaced. If a line of
    yours genuinely needs one of those words, mark it `predecessor-mention-ok`.

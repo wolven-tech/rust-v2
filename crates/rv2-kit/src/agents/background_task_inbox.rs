@@ -241,19 +241,7 @@ pub fn in_filter(stage: JobStage, filter: InboxFilter) -> bool {
     }
 }
 
-/// `m:ss`, with the hours in front past one hour.
-pub fn clock_text(total_seconds: u64) -> String {
-    let (h, m, s) = (
-        total_seconds / 3600,
-        total_seconds / 60 % 60,
-        total_seconds % 60,
-    );
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
-}
+pub use crate::internal::text::clock_secs as clock_text;
 
 /// The polite live line: how many jobs need the person and how many run.
 pub fn announcement(needs_you: usize, running: usize) -> String {

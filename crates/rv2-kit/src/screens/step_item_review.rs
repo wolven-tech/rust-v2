@@ -267,21 +267,6 @@ pub fn bar_style(duration_ms: u64, longest_ms: u64) -> String {
     format!("width: {:.1}%;", bar_percent(duration_ms, longest_ms))
 }
 
-/// Whether the viewer allows motion. Off wasm there is no media query, so motion is allowed.
-fn motion_allowed() -> bool {
-    #[cfg(target_arch = "wasm32")]
-    return web_sys::window()
-        .and_then(|window| {
-            window
-                .match_media("(prefers-reduced-motion: reduce)")
-                .ok()
-                .flatten()
-        })
-        .is_none_or(|query| !query.matches());
-    #[cfg(not(target_arch = "wasm32"))]
-    true
-}
-
 fn item_key_now(selected: Signal<Option<String>>) -> Option<String> {
     selected.peek().clone()
 }
@@ -423,7 +408,7 @@ pub fn StepItemReview(
     let mut revealed = use_signal(|| usize::MAX);
     let replay = use_signal(|| None::<usize>);
     let running = use_signal(|| false);
-    let motion = use_signal(motion_allowed);
+    let motion = use_signal(|| crate::internal::motion_allowed(true));
     let mut announce = use_signal(String::new);
 
     let root_width = use_element_width(base.clone());

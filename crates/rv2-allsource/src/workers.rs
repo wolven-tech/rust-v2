@@ -20,7 +20,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use allsource::{CoreClient, Error, Event, EventFolder, ProjectionHandle, ProjectionWorker};
+use allsource::{
+    CoreClient, Error, Event, EventFolder, ProjectionHandle, ProjectionWorker, ReadModelPageParams,
+};
 use rv2_api_types::PostView;
 use rv2_events::DomainEvent;
 use serde::{Deserialize, Serialize};
@@ -33,16 +35,17 @@ use crate::folders::PostFolder;
 /// **Changing this string triggers a full replay.** That is the intended
 /// rebuild mechanism — see the module docs — not an accident to avoid.
 ///
-/// `posts_v2`: `posts_v1`'s KV holds live snapshots of deleted and edited posts
-/// with its cursor past those events, which hydration would serve forever.
-pub const POSTS_WORKER_NAME: &str = "posts_v2";
+/// `posts_v3`: SDK 0.26 moved flushed state from Core's projection KV to a read
+/// model named after the worker. `posts_v2`'s consumer cursor would resume past
+/// every event into an empty read model and serve a partial list.
+pub const POSTS_WORKER_NAME: &str = "posts_v3";
 
 /// The cross-entity posts read model: every live post, keyed by id, plus the
 /// ids of deleted posts.
 ///
-/// The deleted ids are flushed to Core's projection KV as tombstones. The SDK
-/// can only upsert KV entries, never remove one, so without a tombstone a
-/// deleted post's last live snapshot stays in the KV and is hydrated back into
+/// The deleted ids are flushed to the worker's read model as tombstones. The
+/// SDK flush only upserts rows, never removes one, so without a tombstone a
+/// deleted post's last live snapshot stays in the read model and is hydrated back into
 /// the list on the next boot, with the cursor already past its delete.
 ///
 /// `Serialize + Deserialize` are required by the SDK's `WorkerState` bound.
@@ -83,7 +86,7 @@ impl PostsReadModel {
         self.deleted.insert(id);
     }
 
-    /// Merge one flushed KV entry read back at boot, before the replay starts.
+    /// Merge one flushed read-model row read back at boot, before the replay starts.
     ///
     /// A tombstone always wins over a live snapshot of the same post, in
     /// either order: a deleted post cannot come back.
@@ -103,7 +106,7 @@ impl PostsReadModel {
     }
 }
 
-/// One entry of the posts worker's projection KV.
+/// One row of the posts worker's read model.
 ///
 /// Untagged so entries flushed before tombstones existed, which are bare
 /// [`PostView`]s, still deserialize as [`FlushedPost::Live`].
@@ -135,7 +138,7 @@ struct Tombstone {
 /// Never. The signature returns `Result` because the SDK's `Reducer` type
 /// demands it, and an `Err` **aborts the worker** — so a malformed event must
 /// be skipped (with a warning, inside `PostFolder`) rather than propagated.
-pub fn apply_post_event(state: &mut PostsReadModel, event: &Event) -> Result<(), Error> {
+pub(crate) fn apply_post_event(state: &mut PostsReadModel, event: &Event) -> Result<(), Error> {
     let mut folder = PostFolder::default();
 
     // Seed the folder with what we already know about this entity, so an
@@ -210,10 +213,9 @@ fn is_delete(event: &Event) -> bool {
 ///
 /// The fix is the mechanism Core already provides, wired up in both directions:
 ///
-/// 1. **Flush** — `state_flush_entities` pushes each entity's state into Core's
-///    projection KV as the worker folds.
-/// 2. **Hydrate** — at boot, `get_projection_state_summary` reads that KV back
-///    into the worker's state **before `start()`**, so the replay from the
+/// 1. **Flush** — `state_flush_entities` upserts each entity's state into the
+///    Core read model named after the worker as it folds.
+/// 2. **Hydrate** — at boot, [`read_flushed`] pages that read model back into the worker's state **before `start()`**, so the replay from the
 ///    cursor applies on top of it.
 ///
 /// The order matters. Hydrating after `start()` raced the replay: an edit or a
@@ -222,7 +224,7 @@ fn is_delete(event: &Event) -> bool {
 /// deleted posts were listed again with their pre-edit titles.
 ///
 /// The SDK checkpoints only during replay, so the cursor is never past events
-/// the KV has not seen; replaying them over a snapshot that already has them
+/// the read model has not seen; replaying them over a snapshot that already has them
 /// converges because they replay in order.
 ///
 /// A hydration failure is logged and swallowed rather than propagated: a
@@ -236,10 +238,7 @@ fn is_delete(event: &Event) -> bool {
 pub async fn start_posts_worker(
     core: CoreClient,
 ) -> Result<ProjectionHandle<PostsReadModel>, Error> {
-    let seed = match core
-        .get_projection_state_summary::<FlushedPost>(POSTS_WORKER_NAME)
-        .await
-    {
+    let seed = match read_flushed(&core).await {
         Ok(states) => {
             tracing::info!(
                 worker = POSTS_WORKER_NAME,
@@ -278,11 +277,39 @@ pub async fn start_posts_worker(
     worker.start().await
 }
 
+/// Every row of the posts read model, in key order.
+///
+/// A row that no longer deserializes is skipped with a warning: one bad row
+/// must not cost the whole hydration.
+async fn read_flushed(core: &CoreClient) -> Result<Vec<(String, FlushedPost)>, Error> {
+    let model = core.read_model(POSTS_WORKER_NAME);
+    let mut params = ReadModelPageParams::new().limit(500);
+    let mut rows = Vec::new();
+    loop {
+        let page = model.page(&params).await?;
+        for (key, value) in page.rows {
+            match serde_json::from_value(value) {
+                Ok(flushed) => rows.push((key, flushed)),
+                Err(error) => tracing::warn!(
+                    worker = POSTS_WORKER_NAME,
+                    key,
+                    %error,
+                    "skipping a read-model row that does not deserialize"
+                ),
+            }
+        }
+        match page.next {
+            Some(next) => params = params.after(&next),
+            None => return Ok(rows),
+        }
+    }
+}
+
 /// Map the read model to `(entity_id, state)` pairs for push-back to Core.
 ///
 /// Runs under a read lock on state, so it stays a plain map with no awaits.
 /// The entity id is the real stream id (`post:<uuid>`), not the bare uuid, so
-/// the flushed KV lines up with the events it was folded from.
+/// the flushed rows line up with the events it was folded from.
 fn flush_entities(state: &PostsReadModel) -> Vec<(String, serde_json::Value)> {
     let live = state
         .live
@@ -330,6 +357,8 @@ mod tests {
             timestamp: "2099-12-31T23:59:59Z".into(),
             version: Some(version),
             tenant_id: None,
+            valid_from: None,
+            valid_to: None,
         }
     }
 
@@ -437,7 +466,7 @@ mod tests {
         assert_eq!(via_worker, via_fold);
     }
 
-    /// The flusher must key by the real stream id, so the pushed KV lines up
+    /// The flusher must key by the real stream id, so the pushed rows line up
     /// with the events it was folded from — and so hydration is symmetric.
     #[test]
     fn flushed_entities_are_keyed_by_stream_id() {
@@ -471,7 +500,7 @@ mod tests {
         booted
     }
 
-    /// The KV only upserts. A delete must overwrite the post's last live
+    /// The flush only upserts. A delete must overwrite the post's last live
     /// snapshot with a tombstone, or the next boot hydrates the post back.
     #[test]
     fn a_deleted_post_stays_deleted_across_a_restart() {
@@ -496,7 +525,7 @@ mod tests {
         assert_eq!(
             flushed[0].0,
             format!("post:{id}"),
-            "same KV key as the snapshot"
+            "same row key as the snapshot"
         );
 
         assert!(hydrate_from(flushed.clone()).is_empty());
@@ -509,7 +538,7 @@ mod tests {
         );
     }
 
-    /// The live-Core restart case: the KV holds a pre-edit snapshot, and the
+    /// The live-Core restart case: the read model holds a pre-edit snapshot, and the
     /// edit and the delete come back in the replay.
     #[test]
     fn a_replay_over_a_stale_snapshot_converges_to_deleted() {

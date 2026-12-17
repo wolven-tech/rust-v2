@@ -3,10 +3,14 @@ name = "rv2-a2ui-dioxus"
 description = "Renders rv2 A2UI surfaces with rv2-ui instructions. WASM-safe (layer 2)."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 # Never published: internal workspace crate. Also what makes cargo-deny's
 # `allow-wildcard-paths` apply — it is skipped for publishable crates.
 publish = false
+
+[lints]
+workspace = true
 
 [dependencies]
 # Same renderer-agnostic set as `rv2-ui`: the app picks `web`.

@@ -1,8 +1,6 @@
 //! The card components the block arranges. Each card renders its own figures and keeps its own
 //! keyboard and pointer behaviour; the block passes each one its payload.
 
-use dioxus::prelude::*;
-
 use super::*;
 use crate::blocks::metric_overview_board::{ROLL_STEPS, motion_allowed, roll_at};
 use crate::internal::{next_id, sleep, use_element_width};

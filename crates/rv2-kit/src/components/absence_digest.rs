@@ -144,10 +144,7 @@ pub fn format_elapsed(secs: i64) -> String {
     }
 }
 
-pub fn format_clock(epoch_secs: i64) -> String {
-    let day_secs = epoch_secs.rem_euclid(86_400);
-    format!("{:02}:{:02}", day_secs / 3600, (day_secs % 3600) / 60)
-}
+pub use crate::internal::text::day_clock as format_clock;
 
 /// Heading time: the elapsed span or the wall-clock time of leaving.
 pub fn time_label(format: TimeFormat, away_since: i64, current_time: i64) -> String {

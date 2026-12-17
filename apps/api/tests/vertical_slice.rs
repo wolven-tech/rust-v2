@@ -36,6 +36,7 @@ use serde_json::json;
 /// Read the same environment the binary does, with test-shaped fallbacks for
 /// the things that are not AllSource URLs. The AllSource URLs themselves have
 /// **no** fallback — R6 says never hard-code a port, and that applies here too.
+#[expect(unsafe_code, reason = "edition 2024 makes `std::env::set_var` unsafe")]
 fn config() -> ServerConfig {
     for (key, value) in [
         (

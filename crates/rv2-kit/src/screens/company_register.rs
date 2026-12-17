@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use dioxus::prelude::*;
 
 use crate::components::sheet_grid::{Cell, Column, ColumnKind, GridRow, SheetGrid};
+use crate::internal::text::initials;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/company-register.css");
@@ -176,14 +177,6 @@ pub fn blank_row(id: &str) -> GridRow {
         row_logo: None,
         values: BTreeMap::new(),
     }
-}
-
-fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|w| w.chars().next())
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
 }
 
 fn default_nav() -> Vec<NavSection> {

@@ -3,8 +3,12 @@ name = "rv2-isa"
 description = "Find, read and enforce the rv2-ui instruction set from any repository."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 publish = false
+
+[lints]
+workspace = true
 
 [[bin]]
 name = "rv2-isa"

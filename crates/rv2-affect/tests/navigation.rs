@@ -1,5 +1,8 @@
 use std::collections::BTreeMap;
 
+mod common;
+use common::render;
+
 use dioxus::prelude::*;
 use rv2_affect::breadcrumb::{Breadcrumb, BreadcrumbItem, folded_count, more_label};
 use rv2_affect::filter_menu::{
@@ -23,12 +26,6 @@ use rv2_affect::tree_view::{
     Row, TreeAction, TreeKey, TreeNode, TreeView, TypeAhead, key_actions, normalize,
     type_ahead_target, visible_rows,
 };
-
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
 
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-6

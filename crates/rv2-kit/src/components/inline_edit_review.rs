@@ -13,7 +13,6 @@
 
 use dioxus::prelude::*;
 
-use crate::agents::single_run_status_card::focus_by_id;
 use crate::internal::{KIT_CSS, next_id};
 
 const CSS: Asset = asset!("/assets/inline-edit-review.css");
@@ -234,7 +233,7 @@ pub fn InlineEditReview(
     use_effect(move || {
         if let Some(target) = focus_request() {
             focus_request.set(None);
-            focus_by_id(&target);
+            crate::internal::focus_id(&target);
         }
     });
     let undo_reject = format!("{id}-undo");

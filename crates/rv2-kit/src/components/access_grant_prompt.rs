@@ -161,13 +161,7 @@ pub fn split_impact(total: usize, visible: usize) -> (usize, usize) {
     (shown, total - shown)
 }
 
-pub fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|word| word.chars().next())
-        .take(2)
-        .flat_map(char::to_uppercase)
-        .collect()
-}
+pub use crate::internal::text::initials;
 
 /// Stable tint slot (0 to 5) for an entity, so one requester keeps one colour.
 fn tone(seed: &str) -> u32 {
@@ -183,10 +177,6 @@ fn outcome_glyph(outcome_key: &str) -> &'static str {
         "denied" => "M4 4l8 8M12 4l-8 8",
         _ => "M8 1.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4M8 4.6V8l2.3 1.5",
     }
-}
-
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
 }
 
 fn emit(
@@ -252,7 +242,7 @@ pub fn AccessGrantPrompt(
         }));
     }
     let focus_id = id.clone();
-    use_effect(move || focus_element(&focus_id));
+    use_effect(move || crate::internal::focus_id(&focus_id));
 
     let title = format!("{} wants to {}", requester.name, requested_action);
     let risk_word = match risk_level {
@@ -364,7 +354,7 @@ pub fn AccessGrantPrompt(
                     if let Some(handler) = &on_window_keys {
                         handler.call(next);
                     }
-                    focus_element(&format!("{key_root}-w-{}", next.as_str()));
+                    crate::internal::focus_id(&format!("{key_root}-w-{}", next.as_str()));
                 },
                 for (option, label, key) in choice_items {
                     button {

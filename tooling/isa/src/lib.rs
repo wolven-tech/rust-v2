@@ -17,8 +17,6 @@
 //!
 //! `cargo xtask ci` runs them against this repository.
 
-#![forbid(unsafe_code)]
-
 pub mod a2ui;
 pub mod index;
 pub mod isa;

@@ -276,10 +276,6 @@ fn time_text(at: &Option<Timestamp>, now_secs: i64) -> (String, String, String) 
     }
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 fn row_dom_id(base: &str, change_id: &str) -> String {
     format!("{base}-row-{change_id}")
 }
@@ -653,10 +649,10 @@ pub fn ChangeLogTimeline(
                                 internal_expanded,
                                 on_merge_expand_change,
                             );
-                            focus_id(&row_id);
+                            crate::internal::focus_id(&row_id);
                         } else if open_for_keys.as_deref() == Some(row.change.change_id.as_str()) {
                             commit_open(None, internal_open, on_open_change);
-                            focus_id(&row_id);
+                            crate::internal::focus_id(&row_id);
                         }
                     }
                     return;
@@ -666,7 +662,7 @@ pub fn ChangeLogTimeline(
             event.prevent_default();
             if let Some(index) = next_row(rows.len(), focused(), key) {
                 if let Some(row) = rows.get(index) {
-                    focus_id(&row_dom_id(&row_base, &row.change.change_id));
+                    crate::internal::focus_id(&row_dom_id(&row_base, &row.change.change_id));
                 }
             }
         }
@@ -753,7 +749,7 @@ pub fn ChangeLogTimeline(
                                     move |event: KeyboardEvent| {
                                         if matches!(event.key(), Key::Escape) {
                                             branch_menu.set(false);
-                                            focus_id(&switcher_id);
+                                            crate::internal::focus_id(&switcher_id);
                                         }
                                     }
                                 },

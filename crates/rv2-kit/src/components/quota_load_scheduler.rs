@@ -298,10 +298,6 @@ fn points(pairs: impl Iterator<Item = (usize, f64)>, scale: f64) -> String {
         .join(" ")
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Places scheduled runs across a day, under a token-per-minute ceiling.
 #[component]
 pub fn QuotaLoadScheduler(
@@ -766,7 +762,7 @@ pub fn QuotaLoadScheduler(
                                                 Key::Enter => {
                                                     event.prevent_default();
                                                     editing.set(Some(edit_id.clone()));
-                                                    focus_id(&key_settings);
+                                                    crate::internal::focus_id(&key_settings);
                                                     return;
                                                 }
                                                 Key::Delete => {
@@ -796,7 +792,7 @@ pub fn QuotaLoadScheduler(
                                                 announce.set(format!("Starts at {}", clock(target)));
                                                 write_runs(next);
                                             }
-                                            focus_id(&key_slider);
+                                            crate::internal::focus_id(&key_slider);
                                             }
                                         },
                                         span { class: "kit-quota__fill", style: "{bar_style}" }
@@ -871,7 +867,7 @@ pub fn QuotaLoadScheduler(
                                 if matches!(event.key(), Key::Escape) {
                                     event.prevent_default();
                                     editing.set(None);
-                                    focus_id(&return_id);
+                                    crate::internal::focus_id(&return_id);
                                 }
                             },
                             p { class: "kit-quota__dialog-title", "{run.run_name}" }
@@ -881,7 +877,7 @@ pub fn QuotaLoadScheduler(
                                 class: "kit-quota__btn",
                                 onclick: move |_| {
                                     editing.set(None);
-                                    focus_id(&done_return);
+                                    crate::internal::focus_id(&done_return);
                                 },
                                 "Done"
                             }

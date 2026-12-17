@@ -103,10 +103,6 @@ pub fn valid_ids(ids: &[String], references: &[Reference]) -> Vec<String> {
         .collect()
 }
 
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Finished answer with citation markers, reference chips and an inline preview.
 #[component]
 pub fn SourceLinkedAnswer(
@@ -255,7 +251,7 @@ pub fn SourceLinkedAnswer(
                     event.prevent_default();
                     let back = opener();
                     close(None);
-                    focus_element(&back);
+                    crate::internal::focus_id(&back);
                 }
             },
             header { class: "kit-sla__head",
@@ -300,7 +296,7 @@ pub fn SourceLinkedAnswer(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn render_marker(
     id: &str,
     reference: &Reference,

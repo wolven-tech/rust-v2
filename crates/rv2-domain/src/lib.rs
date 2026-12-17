@@ -14,8 +14,6 @@
 //! - The Dioxus apps can run the same validation client-side for instant
 //!   feedback, with the server re-running it as the real gate.
 
-#![forbid(unsafe_code)]
-
 pub mod post;
 pub mod user;
 
@@ -48,7 +46,7 @@ pub type Validated<T> = Result<T, ValidationError>;
 /// # Errors
 ///
 /// [`ValidationError`] when the trimmed value is empty or exceeds `max` chars.
-pub fn non_empty_bounded(field: &'static str, value: &str, max: usize) -> Validated<String> {
+pub(crate) fn non_empty_bounded(field: &'static str, value: &str, max: usize) -> Validated<String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         return Err(ValidationError::new(field, "must not be empty"));

@@ -359,7 +359,7 @@ pub fn SettingsModelAccess(
                             if step != 0 {
                                 let next = (at + step).rem_euclid(order.len() as isize) as usize;
                                 kind_filter.set(order[next]);
-                                document::eval(&format!("requestAnimationFrame(() => document.getElementById('{uid}-filter-{next}')?.focus());"));
+                                crate::internal::focus_after_frame(&format!("{uid}-filter-{next}"));
                             }
                         },
                         for (index, (value, label)) in filters.iter().copied().enumerate() {

@@ -152,13 +152,12 @@ pub fn since_last_seen(
 }
 
 fn focus_element(target: &str) {
-    let script = match target.strip_prefix("lane:") {
-        Some(agent) => format!(
-            "document.querySelector('[data-lane=\"{agent}\"] .kit-tl__lane-label')?.focus();"
-        ),
-        None => format!("document.getElementById('kit-tl-span-{target}')?.focus();"),
-    };
-    document::eval(&script);
+    match target.strip_prefix("lane:") {
+        Some(agent) => {
+            crate::internal::focus_selector(&format!("[data-lane=\"{agent}\"] .kit-tl__lane-label"))
+        }
+        None => crate::internal::focus_id(&format!("kit-tl-span-{target}")),
+    }
 }
 
 #[component]

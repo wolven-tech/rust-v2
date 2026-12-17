@@ -1,13 +1,10 @@
 use dioxus::prelude::*;
 use rv2_affect::step_rail::{RailState, RailStep, StepRail, current_index};
 
-const CSS: &str = include_str!("../assets/step-rail.css");
+mod common;
+use common::render;
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+const CSS: &str = include_str!("../assets/step-rail.css");
 
 fn ritual(at: usize, live: RailState) -> Vec<RailStep> {
     ["Think", "Spec", "Approve", "Plan", "Build"]

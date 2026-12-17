@@ -9,7 +9,8 @@
 //! control room are the consumers this module was drawn from.
 //!
 //! The figure is always text. A bar or a colour sits beside it and never
-//! replaces it, for the reason [`crate::Bar`] gives.
+//! replaces it: a reader with the bar hidden (a screen reader, a high-contrast
+//! mode, a printout) loses nothing.
 
 use dioxus::prelude::*;
 
@@ -260,9 +261,6 @@ impl Part {
 
 /// A whole split into its parts — energy against fees, principal against
 /// interest — as one bar with a legend that carries every figure.
-///
-/// [`crate::Bar`] compares many things to the biggest of them; this shows what
-/// one thing is made of.
 ///
 /// With [`crate::Arrive::Grow`] the parts settle left to right, so the bar
 /// reads as one whole filling once.

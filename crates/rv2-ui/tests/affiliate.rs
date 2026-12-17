@@ -1,6 +1,9 @@
 use dioxus::prelude::*;
 use rv2_ui::{AffiliateLink, AffiliateOffer};
 
+mod common;
+use common::render;
+
 fn offer() -> AffiliateOffer {
     AffiliateOffer {
         label: "Example merchant".into(),
@@ -9,12 +12,6 @@ fn offer() -> AffiliateOffer {
         placement_approved: true,
         product_verified: true,
     }
-}
-
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
 }
 
 #[test]

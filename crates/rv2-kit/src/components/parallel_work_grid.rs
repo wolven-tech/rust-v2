@@ -307,7 +307,7 @@ pub fn ParallelWorkGrid(
                                     focused.set(next);
                                     engaged.set(true);
                                     dismissed.set(false);
-                                    document::eval(&format!("document.getElementById('{key_base}-cell-{next}')?.focus();"));
+                                    crate::internal::focus_id(&format!("{key_base}-cell-{next}"));
                                 },
                                 span { class: "kit-pwg__dot", "aria-hidden": "true" }
                             }

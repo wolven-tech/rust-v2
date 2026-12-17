@@ -409,9 +409,10 @@ Other checks:
 13. **Founder action.** Create the Google OAuth client and enter its values.
 14. **Verification mail on refusal.** The refusal should send a verification mail to the
     address, rate-limited. better-auth's `email_verification` plugin exists
-    (`better-auth-api` `plugins/email_verification`) but is not mounted, and `rv2-email` has
-    no better-auth `EmailProvider`. Not built: mount the plugin, write the provider on
-    `rv2-email`, and rate-limit the send.
+    (`better-auth-api` `plugins/email_verification`) but is not mounted. Not built: mount the
+    plugin, write the better-auth `EmailProvider`, and rate-limit the send. This waits on a
+    mail crate: `rv2-email` was removed on 2026-12-16 because nothing sent through it, and is
+    re-added with this provider as its first caller.
 15. **Audit duplicate rows.** Deduplicate the sign-in audit if the store offers an idempotency
     key. Accepted for now (Violations).
 16. **Connect flow, window-free linking.** Disable library linking (the library then refuses with

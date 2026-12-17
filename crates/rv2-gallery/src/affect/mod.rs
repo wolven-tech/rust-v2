@@ -1,5 +1,4 @@
 use dioxus::prelude::*;
-use rv2_affect::Rv2Theme;
 
 pub mod content;
 pub mod illustrations;
@@ -8,23 +7,6 @@ pub mod navigation;
 pub mod overlays;
 pub mod primitives;
 pub mod visuals;
-
-const SECTIONS: [(&str, &str); 7] = [
-    ("primitives", "Primitives"),
-    ("inputs", "Inputs"),
-    ("overlays", "Overlays"),
-    ("navigation", "Navigation"),
-    ("content", "AI and content"),
-    ("visuals", "Motion and blocks"),
-    ("illustrations", "Illustrations"),
-];
-
-/// Page-level rules for the standalone gallery. Kept out of `STYLE` because the
-/// site embeds `STYLE` next to its own `body`.
-const BODY: &str = r#"
-body { margin: 0; background: #fafafa; color: #1d1d1f; font: 15px/1.5 system-ui, sans-serif; }
-body:has(.gl[data-theme="dark"]) { background: #121213; }
-"#;
 
 pub const STYLE: &str = r#"
 .gl { min-height: 100vh; background: #fafafa; color: #1d1d1f; }
@@ -101,60 +83,6 @@ pub const STYLE: &str = r#"
 .gl[data-theme="dark"] .gl-foot { border-color: #ffffff14; }
 @media (max-width: 480px) { .gl-main { padding: 16px; } .gl-stack { max-width: none; } .gl-stage { padding: 16px 12px; } .gl-card { padding: 16px; gap: 20px; } }
 "#;
-
-/// The standalone affect gallery page. Launch it with `dioxus::launch(AffectGallery)`.
-#[component]
-pub fn AffectGallery() -> Element {
-    let mut rv2 = use_signal(|| false);
-    let mut dark = use_signal(|| false);
-    let theme = if dark() { "dark" } else { "light" };
-    rsx! {
-        document::Title { "rv2-affect preview gallery" }
-        document::Meta { name: "robots", content: "noindex" }
-        style { {BODY} }
-        style { {STYLE} }
-        if rv2() {
-            Rv2Theme {}
-        }
-        div { class: "gl", "data-theme": "{theme}",
-            header { class: "gl-top",
-                h1 { class: "gl-title", "rv2-affect preview" }
-                div { class: "gl-toggles",
-                    label { class: "gl-toggle",
-                        input {
-                            r#type: "checkbox",
-                            checked: rv2(),
-                            onchange: move |e| rv2.set(e.checked()),
-                        }
-                        "rv2 registers"
-                    }
-                    label { class: "gl-toggle",
-                        input {
-                            r#type: "checkbox",
-                            checked: dark(),
-                            onchange: move |e| dark.set(e.checked()),
-                        }
-                        "Dark"
-                    }
-                }
-                nav { class: "gl-nav", aria_label: "Sections",
-                    for (id, title) in SECTIONS {
-                        a { href: "#{id}", "{title}" }
-                    }
-                }
-            }
-            main { class: "gl-main",
-                primitives::Primitives {}
-                inputs::Inputs {}
-                overlays::Overlays {}
-                navigation::Navigation {}
-                content::Content {}
-                visuals::Visuals {}
-                illustrations::Illustrations {}
-            }
-        }
-    }
-}
 
 #[component]
 pub fn Section(id: &'static str, title: &'static str, children: Element) -> Element {

@@ -278,9 +278,7 @@ pub(super) fn counts(children: &[FinderEntry]) -> (usize, usize) {
     })
 }
 
-pub(super) fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
-}
+pub(super) use crate::internal::text::plural;
 
 pub(super) fn summary_text(entry: &FinderEntry) -> String {
     match entry {

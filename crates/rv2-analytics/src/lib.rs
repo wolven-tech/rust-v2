@@ -46,8 +46,6 @@
 //! [`Analytics::configure`], because a queued-and-lost event is otherwise
 //! indistinguishable from a delivered one.
 
-#![forbid(unsafe_code)]
-
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

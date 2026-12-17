@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use dioxus::prelude::*;
 
 use crate::components::series_trend_chart::{
-    SeriesTone, finite_or_zero, focus_element, signed_percent, wrap_index,
+    SeriesTone, finite_or_zero, signed_percent, wrap_index,
 };
 use crate::internal::{KIT_CSS, class_list, next_id};
 use rv2_affect::button::{Button, ButtonVariant};
@@ -417,7 +417,7 @@ pub fn VariantTestCard(
                 if event.key() == Key::Escape && open {
                     event.prevent_default();
                     set_open(false);
-                    focus_element(&escape_head);
+                    crate::internal::focus_id(&escape_head);
                 }
             },
             button {
@@ -462,7 +462,7 @@ pub fn VariantTestCard(
                                     if let Some(index) = next {
                                         event.prevent_default();
                                         pick_metric(ids[index].0.clone());
-                                        focus_element(&format!("{key_base}-metric-{index}"));
+                                        crate::internal::focus_id(&format!("{key_base}-metric-{index}"));
                                     }
                                 }
                             },

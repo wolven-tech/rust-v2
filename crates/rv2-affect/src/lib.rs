@@ -33,7 +33,6 @@
 //! [`Rv2Theme`] once to take colours from the app's rv2 registers instead of
 //! affectUI's defaults.
 
-#![forbid(unsafe_code)]
 #![allow(non_snake_case)] // Dioxus components are PascalCase by convention.
 
 mod internal;

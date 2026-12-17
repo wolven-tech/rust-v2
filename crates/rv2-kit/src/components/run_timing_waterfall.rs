@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 use dioxus::prelude::*;
 
 use crate::components::agent_context_map::focus_on_mount;
-use crate::components::series_trend_chart::{finite_or_zero, focus_element, non_negative};
+use crate::components::series_trend_chart::{finite_or_zero, non_negative};
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/run-timing-waterfall.css");
@@ -531,7 +531,7 @@ pub fn RunTimingWaterfall(
         let row_id_of = |i: usize| format!("{keys_base}-row-{i}");
         let mut move_to = |i: usize| {
             focus_index.set(i);
-            focus_element(&row_id_of(i));
+            crate::internal::focus_id(&row_id_of(i));
         };
         match event.key() {
             Key::ArrowDown => {
@@ -661,7 +661,7 @@ pub fn RunTimingWaterfall(
                             event.prevent_default();
                             close_panel(None, None);
                             if let Some(row_id) = escape_row.clone() {
-                                focus_element(&row_id);
+                                crate::internal::focus_id(&row_id);
                             }
                         }
                     },

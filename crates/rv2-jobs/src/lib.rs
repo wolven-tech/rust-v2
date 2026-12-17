@@ -48,8 +48,6 @@
 //! - **Shutdown is graceful and bounded.** Jobs are told to stop and awaited, so
 //!   a run in flight finishes rather than being cut off mid-write.
 
-#![forbid(unsafe_code)]
-
 use std::future::Future;
 use std::time::{Duration, Instant};
 

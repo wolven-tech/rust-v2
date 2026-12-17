@@ -466,7 +466,7 @@ pub fn WorkspaceTerritoryMap(
                                         event.prevent_default();
                                         cursor.set(next);
                                         let target = format!("{nav_base}-tile-{next}");
-                                        document::eval(&format!("document.getElementById({target:?})?.focus();"));
+                                        crate::internal::focus_id(&target);
                                     }
                                 },
                                 span { class: "kit-wtm__name", "{view.name}" }
@@ -517,7 +517,7 @@ pub fn WorkspaceTerritoryMap(
                                                         event.prevent_default();
                                                         cursor.set(next);
                                                         let target = format!("{nav_base}-row-{next}");
-                                                        document::eval(&format!("document.getElementById({target:?})?.focus();"));
+                                                        crate::internal::focus_id(&target);
                                                     }
                                                 },
                                                 span { class: "kit-wtm__row-name", "{view.name}" }
@@ -558,7 +558,7 @@ pub fn WorkspaceTerritoryMap(
                                     event.prevent_default();
                                     event.stop_propagation();
                                     selected.set(None);
-                                    document::eval(&format!("document.getElementById({close_to:?})?.focus();"));
+                                    crate::internal::focus_id(&close_to);
                                 }
                             },
                             h3 { class: "kit-wtm__card-title", "{title}" }

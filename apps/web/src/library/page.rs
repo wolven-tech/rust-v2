@@ -9,7 +9,9 @@ use rv2_ui::{ArrowLink, Badge, BadgeFill, Heading, Text, Tone};
 
 use super::icons::{Glyph, Icon, group_glyph};
 use super::{Library, RawIconButton, RawLink, sorted};
-use crate::{DiscoveryHead, PUBLIC_PRODUCT_NAME, Shell};
+use crate::PUBLIC_PRODUCT_NAME;
+use crate::head::DiscoveryHead;
+use crate::shell::Shell;
 
 /// Neighbours listed in the details column.
 const NEIGHBOURS: usize = 8;

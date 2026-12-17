@@ -400,10 +400,6 @@ fn dom_id(kind: &str, key: &str) -> String {
     format!("kit-rrm-{kind}-{key}")
 }
 
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 const ROUTER_DOM_ID: &str = "kit-rrm-router";
 const LINKS_DOM_ID: &str = "kit-rrm-links";
 
@@ -802,7 +798,7 @@ pub fn RequestRoutingMap(
                     if let Some(index) = nav_step(Some(current_index), order_for_nav.len(), key) {
                         nav.set(Some(index));
                         if let Some(target) = order_for_nav.get(index) {
-                            focus_element(&target_dom_id(target));
+                            crate::internal::focus_id(&target_dom_id(target));
                         }
                     }
                 },

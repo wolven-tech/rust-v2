@@ -3,11 +3,8 @@
 use dioxus::prelude::*;
 use rv2_ui::{Button, Checkbox, FieldShell, TextArea, TextField, field_description};
 
-fn render(component: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(component);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 fn attributes(html: &str, name: &str, value: &str) -> usize {
     html.matches(&format!("{name}=\"{value}\"")).count()

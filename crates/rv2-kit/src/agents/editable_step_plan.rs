@@ -342,7 +342,7 @@ pub fn EditableStepPlan(
                                 if to < steps.len() && to != index {
                                     announce.set(format!("Moved to step {} of {}.", to + 1, steps.len()));
                                     commit(move_step(&steps, index, to));
-                                    document::eval(&format!("document.getElementById(\"kit-plan-row-{to}\")?.focus();"));
+                                    crate::internal::focus_id(&format!("kit-plan-row-{to}"));
                                 }
                             }
                         },
@@ -483,11 +483,11 @@ fn PlanRow(
                     }
                     Key::ArrowDown => {
                         event.prevent_default();
-                        document::eval(&format!("document.getElementById({down_id:?})?.focus();"));
+                        crate::internal::focus_id(&down_id);
                     }
                     Key::ArrowUp => {
                         event.prevent_default();
-                        document::eval(&format!("document.getElementById({up_id:?})?.focus();"));
+                        crate::internal::focus_id(&up_id);
                     }
                     Key::Enter if drafting => {
                         event.prevent_default();

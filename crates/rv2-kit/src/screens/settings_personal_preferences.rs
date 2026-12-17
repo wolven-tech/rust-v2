@@ -383,7 +383,7 @@ pub fn SettingsPersonalPreferences(
                             r#type: "button",
                             class: "kit-set__link-btn",
                             onclick: move |_| {
-                                document::eval(&format!("document.getElementById('{uid}-tool-memory')?.focus();"));
+                                crate::internal::focus_id(&format!("{uid}-tool-memory"));
                             },
                             "Turn memory on in chat tools"
                         }

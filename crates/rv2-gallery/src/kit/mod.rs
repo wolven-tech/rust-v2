@@ -1,51 +1,11 @@
 use dioxus::prelude::*;
-use rv2_affect::Rv2Theme;
 
-pub mod additions;
 pub mod agents;
 pub mod blocks;
-pub mod charts;
-pub mod decisions;
-pub mod decisions_a;
-pub mod decisions_b;
-pub mod decisions_c;
-pub mod fresh;
-pub mod graphs;
+pub mod components;
 pub mod illustrations;
-pub mod inputs;
 pub mod motion;
-pub mod screens_a;
-pub mod screens_agents;
-pub mod screens_agents_b;
-pub mod screens_b;
-pub mod screens_b_canvas;
-pub mod screens_frames;
-pub mod timelines;
-
-const SECTIONS: [(&str, &str); 15] = [
-    ("agents", "Agents"),
-    ("decisions", "Decisions and chat"),
-    ("charts", "Charts"),
-    ("inputs", "Inputs"),
-    ("graphs", "Graphs"),
-    ("timelines", "Timelines"),
-    ("motion", "Motion"),
-    ("blocks", "Blocks"),
-    ("illustrations", "Illustrations"),
-    ("screens_frames", "Frames"),
-    ("screens_agents", "Agent screens"),
-    ("screens_a", "Assistant screens"),
-    ("screens_b", "Data screens"),
-    ("additions", "New items"),
-    ("fresh", "Second spec room"),
-];
-
-/// Page-level rules for the standalone gallery. Kept out of `STYLE` because the
-/// site embeds `STYLE` next to its own `body`.
-const BODY: &str = r#"
-body { margin: 0; background: #f8fafc; color: #0f172a; font: 15px/1.5 system-ui, sans-serif; }
-body:has(.gl[data-theme="dark"]) { background: #0b0f17; }
-"#;
+pub mod screens;
 
 pub const STYLE: &str = r#"
 .gl { min-height: 100vh; background: #f8fafc; color: #0f172a; }
@@ -104,131 +64,6 @@ pub const STYLE: &str = r#"
 @media (max-width: 480px) { .gl-main { padding: 16px; } .gl-stack { max-width: none; } }
 "#;
 
-/// The standalone kit gallery page. Launch it with `dioxus::launch(KitGallery)`.
-#[component]
-pub fn KitGallery() -> Element {
-    let mut dark = use_signal(|| false);
-    // A third theme that moves only registers and --kit-* tokens. An item that
-    // renders the same under it ignores the tokens somewhere.
-    let mut test_theme = use_signal(|| false);
-    // Off until the hash is read, so `#only=<section>` can isolate one section
-    // before anything else mounts. No hash shows every section.
-    let mut shown = use_signal(|| [false; SECTIONS.len()]);
-    let mut only_item = use_context_provider(|| Signal::new(None::<String>));
-    let mut clock = use_context_provider(|| Signal::new(NOW_MS));
-    use_hook(move || {
-        spawn(async move {
-            loop {
-                if document::eval(
-                    "await new Promise((resolve) => setTimeout(resolve, 1000)); return true;",
-                )
-                .await
-                .is_err()
-                {
-                    break;
-                }
-                clock += 1000;
-            }
-        });
-    });
-    use_hook(move || {
-        spawn(async move {
-            let hash = document::eval("return window.location.hash;")
-                .await
-                .ok()
-                .and_then(|v| v.as_str().map(str::to_string))
-                .unwrap_or_default();
-            let rest = hash.strip_prefix("#only=").unwrap_or_default();
-            let (section, item) = rest.split_once("&item=").unwrap_or((rest, ""));
-            let only = (!section.is_empty()).then(|| section.to_string());
-            only_item.set((!item.is_empty()).then(|| item.to_string()));
-            shown.set(std::array::from_fn(|i| {
-                only.as_deref().is_none_or(|id| id == SECTIONS[i].0)
-            }));
-        });
-    });
-    let theme = if dark() { "dark" } else { "light" };
-    let root_class = if test_theme() && !dark() {
-        "gl gl-test"
-    } else {
-        "gl"
-    };
-    let on = shown();
-    rsx! {
-        document::Title { "rv2-kit preview gallery" }
-        document::Meta { name: "robots", content: "noindex" }
-        style { {BODY} }
-        style { {STYLE} }
-        Rv2Theme {}
-        div { class: "{root_class}", "data-theme": "{theme}",
-            header { class: "gl-top",
-                h1 { class: "gl-title", "rv2-kit preview" }
-                div { class: "gl-toggles",
-                    label { class: "gl-toggle",
-                        input {
-                            r#type: "checkbox",
-                            checked: dark(),
-                            onchange: move |e| dark.set(e.checked()),
-                        }
-                        "Dark"
-                    }
-                    label { class: "gl-toggle",
-                        input {
-                            r#type: "checkbox",
-                            checked: test_theme(),
-                            onchange: move |e| test_theme.set(e.checked()),
-                        }
-                        "Test theme"
-                    }
-                    for (index, (id, title)) in SECTIONS.into_iter().enumerate() {
-                        label { class: "gl-toggle",
-                            input {
-                                r#type: "checkbox",
-                                "data-section": "{id}",
-                                checked: on[index],
-                                onchange: move |e| shown.with_mut(|s| s[index] = e.checked()),
-                            }
-                            "{title}"
-                        }
-                    }
-                }
-                nav { class: "gl-nav", aria_label: "Sections",
-                    for (id, title) in SECTIONS {
-                        a { href: "#{id}", "{title}" }
-                    }
-                }
-            }
-            main { class: "gl-main",
-                if on[0] { agents::Agents {} }
-                if on[1] { decisions::Decisions {} }
-                if on[2] { charts::Charts {} }
-                if on[3] { inputs::Inputs {} }
-                if on[4] { graphs::Graphs {} }
-                if on[5] { timelines::Timelines {} }
-                if on[6] { motion::Motion {} }
-                if on[7] { blocks::Blocks {} }
-                if on[8] { illustrations::Illustrations {} }
-                if on[9] { screens_frames::ScreensFrames {} }
-                if on[10] { screens_agents::ScreensAgents {} }
-                if on[11] { screens_a::ScreensA {} }
-                if on[12] { screens_b::ScreensB {} }
-                if on[13] { additions::Additions {} }
-                if on[14] { fresh::Fresh {} }
-            }
-        }
-    }
-}
-
-#[component]
-pub fn Section(id: &'static str, title: &'static str, children: Element) -> Element {
-    rsx! {
-        section { id: "{id}", class: "gl-sec",
-            h2 { "{title}" }
-            {children}
-        }
-    }
-}
-
 #[component]
 pub fn Item(slug: &'static str, name: &'static str, children: Element) -> Element {
     let only_item = use_context::<Signal<Option<String>>>();
@@ -244,9 +79,9 @@ pub fn Item(slug: &'static str, name: &'static str, children: Element) -> Elemen
 /// Epoch milliseconds at 2026-11-21T00:00Z. Demo data is written relative to it.
 pub const NOW_MS: u64 = 1_795_219_200_000;
 
-/// The gallery clock: `NOW_MS` plus the seconds since the page loaded. Demos pass
-/// `gallery_now()` as `clock_ms` so elapsed times advance and stay consistent
-/// across sections.
+/// The gallery clock: a host-provided `Signal<u64>` when there is one, otherwise
+/// `NOW_MS`. Demos pass `gallery_now()` as `clock_ms` so elapsed times stay
+/// consistent across demos.
 pub fn gallery_now() -> u64 {
     try_consume_context::<Signal<u64>>().map_or(NOW_MS, |clock| clock())
 }

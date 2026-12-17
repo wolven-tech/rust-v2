@@ -9,10 +9,6 @@
 
 # The files where a wrong change is expensive and quiet.
 #
-# `better-auth-allsource` is a vendored VERSION BRIDGE, not a fork: bug-for-bug
-# ports only, never features. See its PROVENANCE.md and the weekly vendor-check
-# workflow that opens an issue when it can be deleted.
-/crates/better-auth-allsource/   @decebal
 
 # Event schemas are immutable once released. The golden fixtures are the only
 # thing standing between an additive change and a breaking one.
@@ -20,7 +16,7 @@
 
 # The gate itself. A weakened check reports success for longer than it should.
 /tooling/xtask/                  @decebal
-/.github/workflows/              @decebal
+/.github/                       @decebal
 /deny.toml                       @decebal
 
 # The record of why. Code that contradicts it is a bug in one of the two.

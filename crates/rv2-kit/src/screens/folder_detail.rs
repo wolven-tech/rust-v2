@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 use dioxus::html::HasFileData;
 use dioxus::prelude::*;
 
+use crate::internal::text::initials;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/folder-detail.css");
@@ -119,14 +120,6 @@ struct Upload {
     id: String,
     name: String,
     progress: u8,
-}
-
-fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|w| w.chars().next())
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
 }
 
 /// Moves focus one row up or down from card `current`. The row is the grid's rendered column count, read from its

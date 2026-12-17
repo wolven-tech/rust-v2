@@ -3,8 +3,12 @@ name = "rv2-ai"
 description = "Provider-neutral contracts for grounded, reviewable generative drafts. No runtime, I/O, or clock. WASM-safe (layer 1)."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 publish = false
+
+[lints]
+workspace = true
 
 [dependencies]
 serde.workspace = true

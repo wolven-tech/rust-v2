@@ -44,21 +44,6 @@ const SAMPLE_MS: u32 = 120;
 /// Milliseconds between count-up steps.
 const COUNT_FRAME_MS: u32 = 20;
 
-/// False for reduced motion and with no browser, where the count-up lands on its value.
-fn motion_allowed() -> bool {
-    #[cfg(target_arch = "wasm32")]
-    return web_sys::window()
-        .and_then(|window| {
-            window
-                .match_media("(prefers-reduced-motion: reduce)")
-                .ok()
-                .flatten()
-        })
-        .is_some_and(|query| !query.matches());
-    #[cfg(not(target_arch = "wasm32"))]
-    false
-}
-
 fn agent_tint(agent: &Agent) -> String {
     match agent_tone(agent) {
         Some(slot) => format!("var(--kit-id-{slot})"),
@@ -249,7 +234,7 @@ pub fn LiveVoiceCallCard(
             counted.set(Some(0));
             if cfg!(target_arch = "wasm32") {
                 spawn(async move {
-                    if !motion_allowed() {
+                    if !crate::internal::motion_allowed(false) {
                         counted.set(Some(target));
                         return;
                     }

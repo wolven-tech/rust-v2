@@ -28,18 +28,6 @@ impl Drop for Listeners {
     }
 }
 
-/// True unless the viewer asked for reduced motion; false when the media query cannot be read.
-pub(super) fn motion_allowed() -> bool {
-    web_sys::window()
-        .and_then(|window| {
-            window
-                .match_media("(prefers-reduced-motion: reduce)")
-                .ok()
-                .flatten()
-        })
-        .is_some_and(|query| !query.matches())
-}
-
 pub(super) fn use_close_outside(root: String, mut on_close: impl FnMut() + 'static) {
     let slot = use_hook(|| Rc::new(RefCell::new(None::<Listeners>)));
     let keep = slot.clone();

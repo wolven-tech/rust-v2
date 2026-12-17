@@ -21,6 +21,7 @@
 use dioxus::prelude::*;
 
 use crate::agents::delegation_card_tree::accent_hue;
+use crate::internal::text::initial_of;
 use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/parallel-span-timeline.css");
@@ -219,14 +220,6 @@ pub fn connector_path(from: (f64, usize), to: (f64, usize)) -> String {
         "M {:.2} {y1:.1} C {mid:.2} {y1:.1} {mid:.2} {y2:.1} {:.2} {y2:.1}",
         from.0, to.0
     )
-}
-
-fn initial_of(label: &str) -> String {
-    label
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().to_string())
-        .unwrap_or_default()
 }
 
 fn slug(key: &str) -> String {

@@ -297,18 +297,6 @@ pub struct Measure {
     pub geom: Option<Geom>,
 }
 
-#[cfg(target_arch = "wasm32")]
-fn prefers_motion() -> bool {
-    web_sys::window()
-        .and_then(|window| {
-            window
-                .match_media("(prefers-reduced-motion: reduce)")
-                .ok()
-                .flatten()
-        })
-        .is_none_or(|query| !query.matches())
-}
-
 /// Measures the board in the browser. `None` when there is no document to measure.
 #[cfg(target_arch = "wasm32")]
 fn measure_board(root_id: &str, list_id: &str, from_id: &str, to_id: &str) -> Option<Measure> {
@@ -319,7 +307,7 @@ fn measure_board(root_id: &str, list_id: &str, from_id: &str, to_id: &str) -> Op
     ) else {
         return Some(Measure::default());
     };
-    let motion = prefers_motion();
+    let motion = !crate::internal::prefers_reduced_motion();
     let more_below = list.scroll_height() > list.client_height() + list.scroll_top() + 4;
     let geom = match (
         motion,
@@ -362,7 +350,7 @@ fn scroll_row_into_view(id: &str) {
     };
     let options = web_sys::ScrollIntoViewOptions::new();
     options.set_block(web_sys::ScrollLogicalPosition::Nearest);
-    options.set_behavior(if prefers_motion() {
+    options.set_behavior(if !crate::internal::prefers_reduced_motion() {
         web_sys::ScrollBehavior::Smooth
     } else {
         web_sys::ScrollBehavior::Auto

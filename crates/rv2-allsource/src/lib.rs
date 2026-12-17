@@ -16,8 +16,6 @@
 //! - It **does not** hard-code a port. Both URLs come from `rv2-shared`'s
 //!   `ServerConfig`, which requires them from the environment (R6).
 
-#![forbid(unsafe_code)]
-
 pub mod folders;
 pub mod tenant_query;
 pub mod workers;
@@ -26,16 +24,18 @@ pub mod writer;
 use allsource::{CoreClient, QueryClient};
 use rv2_events::EventEnvelope;
 
+use crate::tenant_query::TenantReader;
+
 pub use crate::{
     folders::{PostFolder, UserFolder},
-    tenant_query::{READ_LIMIT, ReadError, TenantReader},
+    tenant_query::{READ_LIMIT, ReadError},
     workers::{PostsReadModel, start_posts_worker},
     writer::{AppendError, EventWriter},
 };
 
 /// Re-exported so `apps/api` does not need its own `allsource` dependency just
 /// to name these in a signature.
-pub use allsource::{Error as SdkError, Event as SdkEvent, ProjectionHandle, QueryEventsParams};
+pub use allsource::{Error as SdkError, Event as SdkEvent, ProjectionHandle};
 
 /// Both SDK clients, constructed once and cloned.
 ///
@@ -116,7 +116,7 @@ impl AllSource {
 /// `rv2-events` is WASM-safe and must not depend on the SDK, so the conversion
 /// lives here, on the server side of the boundary.
 #[must_use]
-pub fn envelope_from_sdk(event: &SdkEvent) -> EventEnvelope {
+pub(crate) fn envelope_from_sdk(event: &SdkEvent) -> EventEnvelope {
     EventEnvelope {
         id: event.id.clone(),
         entity_id: event.entity_id.clone(),
@@ -154,6 +154,8 @@ mod tests {
             timestamp: "2026-08-11T09:00:00Z".into(),
             version: Some(3),
             tenant_id: Some("default".into()),
+            valid_from: None,
+            valid_to: None,
         };
         let env = envelope_from_sdk(&sdk);
         assert_eq!(env.id, "evt-1");

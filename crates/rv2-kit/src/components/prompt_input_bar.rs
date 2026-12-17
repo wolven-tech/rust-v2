@@ -163,14 +163,6 @@ pub fn folder_after_pick(current: Option<&str>, picked: &str) -> Option<String> 
     }
 }
 
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
-fn focus_query(query: &str) {
-    document::eval(&format!("document.querySelector({query:?})?.focus();"));
-}
-
 /// The chat composer.
 #[component]
 pub fn PromptInputBar(
@@ -436,7 +428,7 @@ pub fn PromptInputBar(
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
         section { id: "{id}", class: "{root_class}", "data-context": if context_row { "shown" } else { "hidden" },
-            div { class: "kit-pib__field", onclick: move |_| focus_element(&input_id),
+            div { class: "kit-pib__field", onclick: move |_| crate::internal::focus_id(&input_id),
                 textarea {
                     id: "{id}-input",
                     class: "kit-pib__input",
@@ -564,14 +556,14 @@ pub fn PromptInputBar(
             }
             if menu_open {
                 div { id: "{menu_id}", class: "kit-pib__menu", role: "{menu_role}", "data-menu": "{menu_name}",
-                    onmounted: move |_: MountedEvent| focus_query(&format!("#{menu_id} .kit-pib__item")),
+                    onmounted: move |_: MountedEvent| crate::internal::focus_selector(&format!("#{menu_id} .kit-pib__item")),
                     onkeydown: {
                         let trigger_query = trigger_query.clone();
                         move |event: KeyboardEvent| {
                             if event.key() == Key::Escape {
                                 event.prevent_default();
                                 open_menu.set(None);
-                                focus_query(&trigger_query);
+                                crate::internal::focus_selector(&trigger_query);
                             }
                         }
                     },
@@ -588,7 +580,7 @@ pub fn PromptInputBar(
                                 let trigger_query = trigger_query.clone();
                                 move |_| {
                                     run(row.clone());
-                                    focus_query(&trigger_query);
+                                    crate::internal::focus_selector(&trigger_query);
                                 }
                             },
                             "{label}"

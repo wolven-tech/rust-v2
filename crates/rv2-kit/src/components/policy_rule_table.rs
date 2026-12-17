@@ -873,23 +873,6 @@ fn is_current(generation: Signal<u64>, run: u64) -> bool {
     *generation.peek() == run
 }
 
-/// True unless the viewer asked for reduced motion. With no browser nothing animates, so this is true there.
-fn prefers_motion() -> bool {
-    #[cfg(target_arch = "wasm32")]
-    {
-        web_sys::window()
-            .and_then(|window| {
-                window
-                    .match_media("(prefers-reduced-motion: reduce)")
-                    .ok()
-                    .flatten()
-            })
-            .is_none_or(|query| !query.matches())
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    true
-}
-
 /// Starts a check, cancelling any run in progress. Under reduced motion the settled result is written at once.
 fn begin(
     mut control: Control,
@@ -900,7 +883,7 @@ fn begin(
     let run = *control.generation.peek() + 1;
     control.generation.set(run);
     spawn(async move {
-        if prefers_motion() {
+        if crate::internal::motion_allowed(true) {
             play(control, run, &evals).await;
         }
         if !is_current(control.generation, run) {

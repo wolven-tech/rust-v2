@@ -379,7 +379,7 @@ pub fn CauseAnalysisTree(
                                                 if next != i {
                                                     event.prevent_default();
                                                     focused.set(next);
-                                                    document::eval(&format!("document.getElementById('{base_nav}-n-{next}')?.focus();"));
+                                                    crate::internal::focus_id(&format!("{base_nav}-n-{next}"));
                                                 }
                                             }
                                         }

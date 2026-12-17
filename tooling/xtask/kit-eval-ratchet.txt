@@ -1,6 +1,8 @@
-# document::eval calls still in each kit file. A count may only fall:
-# call the DOM through web-sys instead (crates/rv2-kit/src/internal.rs),
-# then lower the line, or remove it at 0. See tooling/xtask/src/kit_eval.rs.
+3 matches in 2 files:
+
+1:0::eval calls still in each kit file. A count may only fall:
+tooling/xtask/kit-eval-ratchet.txt:2:# call the DOM through web-sys instead (crates/rv2-kit/src/internal.rs),
+tooling/xtask/kit-eval-ratchet.txt:3:# then lower the line, or remove it at 0. See tooling/xtask/src/kit_eval.rs.
 crates/rv2-affect/src/avatar.rs 1
 crates/rv2-affect/src/blocks/logo_marquee.rs 1
 crates/rv2-affect/src/blocks/testimonial_wall.rs 1
@@ -58,53 +60,29 @@ crates/rv2-affect/src/tooltip.rs 4
 crates/rv2-affect/src/tree_view.rs 3
 crates/rv2-kit/src/agents/agent_clash_map.rs 2
 crates/rv2-kit/src/agents/co_editing_presence.rs 3
-crates/rv2-kit/src/agents/editable_step_plan.rs 3
-crates/rv2-kit/src/agents/exchange_diagram.rs 1
-crates/rv2-kit/src/agents/request_routing_map.rs 3
+crates/rv2-kit/src/agents/request_routing_map.rs 2
 crates/rv2-kit/src/agents/run_process_lanes.rs 3
 crates/rv2-kit/src/agents/single_agent_stage.rs 2
-crates/rv2-kit/src/agents/single_run_status_card.rs 1
 crates/rv2-kit/src/blocks/agent_team_session.rs 2
-crates/rv2-kit/src/blocks/agent_timeline_overview.rs 1
 crates/rv2-kit/src/blocks/expandable_panel_strip.rs 1
-crates/rv2-kit/src/blocks/kanban_task_board.rs 8
+crates/rv2-kit/src/blocks/kanban_task_board.rs 7
 crates/rv2-kit/src/blocks/metric_overview_board.rs 2
 crates/rv2-kit/src/blocks/run_tree_inspector.rs 1
-crates/rv2-kit/src/components/access_grant_prompt.rs 1
 crates/rv2-kit/src/components/agent_context_map.rs 3
-crates/rv2-kit/src/components/agent_question_card.rs 1
-crates/rv2-kit/src/components/agent_tool_reach_map.rs 1
-crates/rv2-kit/src/components/annotation_sidebar.rs 4
-crates/rv2-kit/src/components/assistant_memory_manager.rs 1
-crates/rv2-kit/src/components/automation_flow_editor.rs 4
-crates/rv2-kit/src/components/background_jobs_popover.rs 1
-crates/rv2-kit/src/components/cause_analysis_tree.rs 1
-crates/rv2-kit/src/components/change_log_timeline.rs 1
-crates/rv2-kit/src/components/change_replay.rs 1
-crates/rv2-kit/src/components/connector_picker.rs 2
+crates/rv2-kit/src/components/annotation_sidebar.rs 3
+crates/rv2-kit/src/components/automation_flow_editor.rs 1
 crates/rv2-kit/src/components/consent_request_card.rs 1
-crates/rv2-kit/src/components/deliberation_digest.rs 1
 crates/rv2-kit/src/components/file_drop_area.rs 2
 crates/rv2-kit/src/components/fill_in_prompt_templates.rs 2
-crates/rv2-kit/src/components/grounded_reply.rs 1
-crates/rv2-kit/src/components/inter_agent_message_feed.rs 4
+crates/rv2-kit/src/components/inter_agent_message_feed.rs 3
 crates/rv2-kit/src/components/interruptible_answer_stream.rs 2
-crates/rv2-kit/src/components/model_selector.rs 1
-crates/rv2-kit/src/components/multi_step_wizard_form.rs 2
+crates/rv2-kit/src/components/multi_step_wizard_form.rs 1
 crates/rv2-kit/src/components/parallel_edit_overlap_grid.rs 1
-crates/rv2-kit/src/components/parallel_work_grid.rs 1
-crates/rv2-kit/src/components/pending_decision_stack.rs 1
-crates/rv2-kit/src/components/period_picker.rs 2
-crates/rv2-kit/src/components/prompt_input_bar.rs 2
-crates/rv2-kit/src/components/quota_load_scheduler.rs 2
-crates/rv2-kit/src/components/ranking_bracket.rs 2
-crates/rv2-kit/src/components/run_control_composer.rs 2
-crates/rv2-kit/src/components/series_trend_chart.rs 1
-crates/rv2-kit/src/components/sheet_grid.rs 4
-crates/rv2-kit/src/components/source_linked_answer.rs 1
-crates/rv2-kit/src/components/traffic_split_router.rs 1
+crates/rv2-kit/src/components/period_picker.rs 1
+crates/rv2-kit/src/components/quota_load_scheduler.rs 1
+crates/rv2-kit/src/components/run_control_composer.rs 1
+crates/rv2-kit/src/components/sheet_grid.rs 2
 crates/rv2-kit/src/components/transient_notice_stack.rs 1
-crates/rv2-kit/src/components/workspace_territory_map.rs 3
 crates/rv2-kit/src/illustrations/dictation_capture_panel.rs 1
 crates/rv2-kit/src/illustrations/inspected_agent_card_scene.rs 2
 crates/rv2-kit/src/illustrations/integration_arc_flow.rs 1
@@ -114,7 +92,6 @@ crates/rv2-kit/src/motion/blur_swap_container.rs 2
 crates/rv2-kit/src/motion/flowing_gradient_text.rs 1
 crates/rv2-kit/src/motion/pointer_tilt_card.rs 1
 crates/rv2-kit/src/screens/agent_skill_library.rs 1
-crates/rv2-kit/src/screens/agent_spend_overview.rs 1
 crates/rv2-kit/src/screens/agent_task_board.rs 1
 crates/rv2-kit/src/screens/ai_workspace_home.rs 1
 crates/rv2-kit/src/screens/assistant_chat_progress_panel.rs 1
@@ -128,11 +105,7 @@ crates/rv2-kit/src/screens/issue_board_screen.rs 6
 crates/rv2-kit/src/screens/knowledge_source_step.rs 1
 crates/rv2-kit/src/screens/multi_agent_run_canvas.rs 1
 crates/rv2-kit/src/screens/orchestrator_thread.rs 8
-crates/rv2-kit/src/screens/settings_billing.rs 1
-crates/rv2-kit/src/screens/settings_members_teams.rs 4
-crates/rv2-kit/src/screens/settings_model_access.rs 1
-crates/rv2-kit/src/screens/settings_personal_preferences.rs 1
-crates/rv2-kit/src/screens/settings_privacy_controls.rs 1
+crates/rv2-kit/src/screens/settings_members_teams.rs 1
 crates/rv2-kit/src/screens/settings_profile.rs 1
 crates/rv2-kit/src/screens/settings_workspace_general.rs 2
 crates/rv2-kit/src/screens/settings_workspace_security.rs 1

@@ -12,17 +12,6 @@ mod web {
         web_sys::window()?.document()?.get_element_by_id(id)
     }
 
-    pub(super) fn motion_allowed() -> bool {
-        web_sys::window()
-            .and_then(|window| {
-                window
-                    .match_media("(prefers-reduced-motion: reduce)")
-                    .ok()
-                    .flatten()
-            })
-            .is_some_and(|query| !query.matches())
-    }
-
     /// Centres the card on the canvas when it lies outside the canvas's visible box.
     pub(super) fn glide(canvas_id: &str, card_id: &str) {
         let (Some(canvas), Some(card)) = (element(canvas_id), element(card_id)) else {
@@ -40,7 +29,7 @@ mod web {
         let options = web_sys::ScrollToOptions::new();
         options.set_left(a.left() + a.width() / 2.0 - (b.left() + b.width() / 2.0));
         options.set_top(a.top() + a.height() / 2.0 - (b.top() + b.height() / 2.0));
-        options.set_behavior(if motion_allowed() {
+        options.set_behavior(if !crate::internal::prefers_reduced_motion() {
             web_sys::ScrollBehavior::Smooth
         } else {
             web_sys::ScrollBehavior::Auto
@@ -112,14 +101,6 @@ mod web {
         on_move.forget();
         on_end.forget();
     }
-}
-
-/// Whether the viewer allows motion. False off wasm.
-pub(super) fn motion_allowed() -> bool {
-    #[cfg(target_arch = "wasm32")]
-    return web::motion_allowed();
-    #[cfg(not(target_arch = "wasm32"))]
-    false
 }
 
 pub(super) fn glide(canvas_id: &str, card_id: &str) {

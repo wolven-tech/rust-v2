@@ -48,13 +48,6 @@ impl Role {
             set
         }
     }
-
-    /// Render a set back to better-auth's storage form. Sorted, so the string
-    /// is stable and two equal sets never produce two different records.
-    #[must_use]
-    pub fn render_set(roles: &BTreeSet<Role>) -> String {
-        roles.iter().map(Role::as_str).collect::<Vec<_>>().join(",")
-    }
 }
 
 impl FromStr for Role {
@@ -91,11 +84,6 @@ impl AuthUser {
     pub fn has_role(&self, role: &Role) -> bool {
         self.roles.contains(role)
     }
-
-    #[must_use]
-    pub fn is_admin(&self) -> bool {
-        self.has_role(&Role::Admin)
-    }
 }
 
 #[cfg(test)]
@@ -124,20 +112,10 @@ mod tests {
         assert_eq!(Role::parse_set("  , ,"), BTreeSet::from([Role::User]));
     }
 
-    /// A role this build has never heard of must survive a read/write cycle.
+    /// A role this build has never heard of is kept, not dropped.
     #[test]
-    fn unknown_roles_round_trip_rather_than_being_dropped() {
+    fn unknown_roles_are_kept_rather_than_dropped() {
         let set = Role::parse_set("user,moderator");
         assert!(set.contains(&Role::Other("moderator".into())));
-        let rendered = Role::render_set(&set);
-        assert_eq!(Role::parse_set(&rendered), set);
-    }
-
-    #[test]
-    fn render_is_stable_and_sorted() {
-        assert_eq!(
-            Role::render_set(&Role::parse_set("user,admin")),
-            Role::render_set(&Role::parse_set("admin,user"))
-        );
     }
 }

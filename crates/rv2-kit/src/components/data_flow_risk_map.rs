@@ -329,7 +329,7 @@ fn use_tracer(
             return;
         }
         spawn(async move {
-            if !motion_allowed() {
+            if !crate::internal::motion_allowed(false) {
                 return;
             }
             motion.set(true);
@@ -342,16 +342,6 @@ fn use_tracer(
             }
         });
     });
-}
-
-#[cfg(target_arch = "wasm32")]
-fn motion_allowed() -> bool {
-    web::motion_allowed()
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn motion_allowed() -> bool {
-    false
 }
 
 /// Calls `on_close` when the pointer goes down outside the component or the page scrolls.

@@ -15,7 +15,7 @@
 
 use dioxus::prelude::*;
 
-use crate::agents::single_run_status_card::{focus_by_id, format_mm_ss, format_usd};
+use crate::agents::single_run_status_card::{format_mm_ss, format_usd};
 use crate::internal::use_now_ms;
 use crate::internal::{KIT_CSS, next_id};
 
@@ -320,7 +320,7 @@ pub fn RunCheckpointRail(
                         if let Some(next) = move_focus(entry_count, focused, name) {
                             event.prevent_default();
                             focus.set(next);
-                            focus_by_id(&row_ids[next]);
+                            crate::internal::focus_id(&row_ids[next]);
                         }
                     },
                     for (key, view) in rows {

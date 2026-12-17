@@ -216,7 +216,7 @@ fn format_months(months: f64) -> String {
 fn money(amount: f64) -> String {
     // `amount` is finite and non-negative (see `amount`), so the cast saturates
     // only above u64::MAX pounds.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let whole = amount.round() as u64;
     let digits = whole.to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3 + 1);

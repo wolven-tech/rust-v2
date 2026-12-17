@@ -14,8 +14,7 @@ TypeScript, and no JavaScript package manager.
 - `apps/app` — Dioxus CSR SPA, the authenticated dashboard.
 - `apps/web` — Dioxus marketing site.
 - `crates/` — the shared graph: events, domain, grounded generative-AI
-  contracts, DTOs, UI kit, client, AllSource integration, analytics, email,
-  jobs.
+  contracts, DTOs, UI kit, client, AllSource integration, analytics, jobs.
 - `tooling/xtask` — the gate.
 
 ## One command
@@ -24,14 +23,20 @@ TypeScript, and no JavaScript package manager.
 cargo xtask ci
 ```
 
-That is the whole local gate, and CI runs the same command. Run it before you
-believe anything you have changed works. It is: rustfmt, clippy, build, test,
-stylesheet freshness, a predecessor-stack grep, and the wasm32 boundary in both
-directions.
+That is the whole gate, and it runs on your machine: no GitHub Actions workflow
+runs here, and `cargo xtask ci lint` fails if one is added. Run it before you
+believe anything you have changed works. It is: rustfmt, the no-workflow check,
+the Dockerfile's inputs, supply chain (`cargo deny`), unused dependencies
+(`cargo machete`), clippy, build, test, source scans, the component index, and
+the wasm32 boundary in both directions. Each phase runs alone and fits five
+minutes on a warm build directory: `cargo xtask ci lint`, `ci build`, `ci test`,
+`ci verify`. xtask owns every process it starts: a step past its deadline, or an
+xtask that is interrupted, takes its whole process group with it.
 
 `cargo xtask live` runs the tests that need a running AllSource Core. Those tests
 are `#[ignore]`d, so `cargo test` skips them **in silence** — which looks exactly
-like passing.
+like passing. `cargo xtask collection` builds the public A2UI collection and
+drives it in a local Chrome.
 
 ## The four things most likely to catch you out
 
@@ -43,11 +48,11 @@ The SDK's own `QueryEventsParams` has no field for it; that is why
 
 **2. The WASM boundary is real and is enforced by cross-compile.** `rv2-events`,
 `rv2-domain`, `rv2-ai`, `rv2-api-types`, `rv2-ui`, `rv2-affect`, `rv2-kit`,
-`rv2-a2ui`, `rv2-a2ui-dioxus`, `rv2-client` and both apps compile to
+`rv2-gallery`, `rv2-a2ui`, `rv2-a2ui-dioxus`, `rv2-client` and both apps compile to
 `wasm32-unknown-unknown`. Nothing that pulls `reqwest`, `tokio` with `net`,
 native TLS, or `getrandom` may be reachable from them. Server-only crates —
-`rv2-allsource`, `rv2-shared`, `better-auth-allsource`, `rv2-analytics`,
-`rv2-email` — are asserted *unreachable* from the apps, not merely undeclared.
+`rv2-allsource`, `rv2-shared`, `rv2-analytics`, `rv2-jobs` — are asserted
+*unreachable* from the apps, not merely undeclared.
 
 **3. Events are immutable forever.** Fields may only be added, each with
 `#[serde(default)]`. `crates/rv2-events/tests/golden/` holds one captured payload
@@ -56,9 +61,9 @@ expressible additively becomes a new wire type plus a new variant; the old
 variant and its fold arm stay in the code permanently.
 
 **4. New HTTP dependencies default to the wrong TLS.** `deny.toml` bans
-`native-tls` and `openssl-sys`. Two dependencies here (`better-auth`,
-`resend-rs`) default to native TLS and needed `default-features = false` plus an
-explicit rustls feature. Assume the next one does too.
+`native-tls` and `openssl-sys`. `better-auth` defaults to native TLS and needed
+`default-features = false` plus an explicit rustls feature. Assume the next
+HTTP dependency does too.
 
 ## Where the *why* lives
 
@@ -81,6 +86,7 @@ hosts low-cost, and prove bespoke 3D assets before a new bet calls itself ready.
 
 Also:
 
+- `docs/README.md` — the index of every document, by folder.
 - `docs/review/001-bootstrap-readiness.md` — an outside review of this repo as a
   foundation, and what was done about each finding.
 - `docs/ledger/` — how the component kit got its scope, and which AllSource
@@ -92,6 +98,9 @@ Also:
   an agent may place; `.claude/skills/rv2-a2ui/SKILL.md` is the loop for
   adding an agent surface.
 - `CONTRIBUTING.md` — the rules and what enforces each.
+- `.agents/skills/prove-it/SKILL.md` (also `.claude/skills/prove-it`) —
+  an independent review of a change against its claims, coverage and
+  end-to-end behaviour.
 
 ## House style, as observed
 

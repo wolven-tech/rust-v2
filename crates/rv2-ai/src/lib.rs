@@ -6,11 +6,13 @@
 //! browser, native, and server adapters one contract without forcing every bet
 //! to ship every runtime.
 //!
+//! Nothing in this repository depends on it: it is the contract seed for
+//! `docs/architecture/002-generative-ai-contract.md` (AI1–AI5), waiting for the
+//! first product that ships a generative feature.
+//!
 //! Generated output is always a draft. Callers must present an explicit
 //! accept, edit, or reject action before persistence, export, payment,
 //! submission, or another irreversible action.
-
-#![forbid(unsafe_code)]
 
 use core::future::Future;
 use std::collections::BTreeSet;

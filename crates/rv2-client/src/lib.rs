@@ -22,14 +22,9 @@
 //! hand-written rather than generated: roughly one function per endpoint. That
 //! is the price of the clean WASM boundary.
 
-#![forbid(unsafe_code)]
-
 use gloo_net::http::{Request, RequestBuilder};
 use rv2_a2ui::{ActionRequest, ClientMessage, ErrorMessage, ServerMessage, parse_jsonl};
-use rv2_api_types::{
-    CreatePostRequest, ErrorResponse, PostView, SessionView, UpdatePostRequest,
-    UpdateProfileRequest, UserView,
-};
+use rv2_api_types::{CreatePostRequest, ErrorResponse, PostView, SessionView};
 use uuid::Uuid;
 use web_sys::RequestCredentials;
 
@@ -264,50 +259,6 @@ pub async fn get_post(id: Uuid) -> Result<PostView, ApiError> {
 pub async fn create_post(req: &CreatePostRequest) -> Result<PostView, ApiError> {
     let url = format!("{}/posts", api_base());
     send(authed(Request::post(&url)).json(req)?).await
-}
-
-/// `PATCH /posts/{id}`.
-///
-/// # Errors
-///
-/// [`ApiError`]; a non-author gets `Api { status: 403, .. }`.
-pub async fn update_post(id: Uuid, req: &UpdatePostRequest) -> Result<PostView, ApiError> {
-    let url = format!("{}/posts/{id}", api_base());
-    send(authed(Request::patch(&url)).json(req)?).await
-}
-
-/// `DELETE /posts/{id}`.
-///
-/// # Errors
-///
-/// [`ApiError`]; a non-author gets `Api { status: 403, .. }`.
-pub async fn delete_post(id: Uuid) -> Result<(), ApiError> {
-    let url = format!("{}/posts/{id}", api_base());
-    discard_body(authed(Request::delete(&url)).build()?).await
-}
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Users
-// ═════════════════════════════════════════════════════════════════════════════
-
-/// `GET /users/{id}` — folded on read.
-///
-/// # Errors
-///
-/// [`ApiError`] if the request fails.
-pub async fn get_user(id: Uuid) -> Result<UserView, ApiError> {
-    let url = format!("{}/users/{id}", api_base());
-    send(authed(Request::get(&url)).build()?).await
-}
-
-/// `PATCH /users/{id}` — updates a user's mutable profile fields.
-///
-/// # Errors
-///
-/// [`ApiError`] if the request fails.
-pub async fn update_profile(id: Uuid, req: &UpdateProfileRequest) -> Result<UserView, ApiError> {
-    let url = format!("{}/users/{id}", api_base());
-    send(authed(Request::patch(&url)).json(req)?).await
 }
 
 // ═════════════════════════════════════════════════════════════════════════════

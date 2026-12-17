@@ -339,7 +339,7 @@ pub fn SettingsPrivacyControls(
                         if let Some(next) = next {
                             scope.set(next);
                             let target = if next == Visibility::Workspace { format!("{uid}-scope-workspace") } else { format!("{uid}-scope-public") };
-                            document::eval(&format!("requestAnimationFrame(() => document.getElementById({target:?})?.focus());"));
+                            crate::internal::focus_after_frame(&target);
                         }
                     },
                     button {

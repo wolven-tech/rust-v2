@@ -741,11 +741,11 @@ pub fn SheetGrid(
                                                                                     editing.set(None);
                                                                                     commit_value(next);
                                                                                     active.set(Cell { row: (ri + 1).min(row_count.saturating_sub(1)), col: ci });
-                                                                                    document::eval(&format!("document.getElementById({scroll_id:?})?.focus();"));
+                                                                                    crate::internal::focus_id(&scroll_id);
                                                                                 }
                                                                                 Key::Escape => {
                                                                                     editing.set(None);
-                                                                                    document::eval(&format!("document.getElementById({scroll_id:?})?.focus();"));
+                                                                                    crate::internal::focus_id(&scroll_id);
                                                                                 }
                                                                                 _ => {}
                                                                             }

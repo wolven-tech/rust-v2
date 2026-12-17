@@ -1,20 +1,27 @@
-# Keep the build context small and keep host state out of the image.
+# An allowlist: the build context is the workspace's sources and nothing else.
 #
-# `target/` is the big one: it reaches tens of gigabytes during development, and
-# every byte of it would be uploaded to the daemon on each build for no benefit —
-# the builder compiles from scratch in its own layer.
+# A denylist had to name every local directory that accumulates beside the code
+# (graph exports, browser logs, receipts, `target/` at tens of gigabytes), and
+# each one it missed was uploaded to the daemon on every build. `cargo xtask ci
+# lint` checks that every workspace member and patch path is re-included here.
 
-target/
-.git/
-.github/
+*
 
-# Host secrets. `.env` is gitignored, but `.dockerignore` is a separate list and
-# a file missing from it lands in the image.
-.env
-.env.*
-!.env.example
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!.cargo/
+!apps/
+!crates/
+!tooling/
+!vendor/
 
-.allsource-data/
+# Build output and host files inside the allowlisted directories.
+**/target/
 **/dist/
+**/node_modules/
 **/*.log
-.DS_Store
+**/.DS_Store
+**/.env
+**/.env.*
+vendor/*/Cargo.lock

@@ -178,14 +178,10 @@ pub fn status_word(word: &str) -> String {
     }
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 fn focus_later(id: String) {
     spawn(async move {
         sleep(16).await;
-        focus_id(&id);
+        crate::internal::focus_id(&id);
     });
 }
 
@@ -321,14 +317,14 @@ pub fn BackgroundJobsPopover(
                 Key::Escape => {
                     event.prevent_default();
                     set_open(false);
-                    focus_id(&trigger_id);
+                    crate::internal::focus_id(&trigger_id);
                     return;
                 }
                 _ => return,
             };
             event.prevent_default();
             if let Some(index) = next_index(row_ids.len(), focused_row(), nav) {
-                focus_id(&row_ids[index]);
+                crate::internal::focus_id(&row_ids[index]);
             }
         }
     };

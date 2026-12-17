@@ -219,8 +219,9 @@ pub fn Stamp(
 
 /// Where an assistant's work runs, as the reader is told it.
 ///
-/// A kit-local enum: apps map `rv2_ai::DataBoundary` onto it, so the kit does
-/// not depend on `rv2-ai` and a product without it can still say "on device".
+/// A kit-local enum: a product using `rv2-ai` maps `rv2_ai::DataBoundary` onto
+/// it, so the kit does not depend on `rv2-ai` and a product without it can still
+/// say "on device".
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Boundary {
     #[default]

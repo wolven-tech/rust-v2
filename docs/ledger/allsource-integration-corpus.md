@@ -29,12 +29,12 @@ dependency bump.
 | B12 | A `_deleted: true` tombstone is the latest event and means "gone" | `latest_live_payload` | ✓ `b12` |
 | B13 | `ProjectionWorker` streams events over WebSocket | `workers.rs` | ✗ |
 | B14 | **`ProjectionWorker::start` does NOT hydrate — it streams from the cursor into `Default`** | `workers.rs` hydrate-on-boot | ✗ |
-| B15 | `state_flush_entities` persists per-entity state into Core's projection KV | `workers.rs` | ✓ `b15_b16` |
-| B16 | `get_projection_state_summary` reads that state back | `workers.rs` boot hydrate | ✓ `b15_b16` |
+| B15 | `state_flush_entities` persists per-entity state into the read model named after the worker (SDK 0.26+) | `workers.rs` | ✓ `b15_b16` |
+| B16 | `read_model(name).page` reads that state back | `workers.rs` boot hydrate | ✓ `b15_b16` |
 | B17 | Renaming the durable consumer id replays the stream from zero | D15 (rebuild strategy) | ✓ `b17` |
 | B18 | The worker receives only its declared event families | `workers.rs` | unit-only |
 | B19 | Sessions-as-events: the latest payload wins over the `*.created` one | `better-auth-allsource` | indirect |
-| B20 | `QueryEventsParams` cannot express `tenant_id` (SDK limitation, v0.23.0) | why `tenant_query` exists | ✗ |
+| B20 | `QueryEventsParams` cannot express `tenant_id` (SDK limitation, still true in v0.31.1) | why `tenant_query` exists | ✗ |
 | B21 | Optimistic concurrency (`expected_version`) is unavailable via the SDK | OQ-2, no OCC anywhere | ✗ |
 
 **Legend.** `✗` = no automated assertion. `indirect` = exercised by the end-to-end vertical

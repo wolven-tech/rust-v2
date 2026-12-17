@@ -515,7 +515,7 @@ fn group_view(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn option_view(
     ctx: Ctx,
     gi: usize,

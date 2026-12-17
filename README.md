@@ -6,15 +6,15 @@
 One language, one event-sourcing database, no TypeScript in the data path. The successor to rust-v1 and the foundation several product repositories copy from.
 
 [![Rust](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)](rust-toolchain.toml)
-[![CI](https://github.com/wolven-tech/rust-v2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wolven-tech/rust-v2/actions/workflows/ci.yml)
+[![gate](https://img.shields.io/badge/gate-cargo_xtask_ci_(local)-success)](CONTRIBUTING.md)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![MSRV](https://img.shields.io/badge/MSRV-1.97.1-informational)](rust-toolchain.toml)
+[![MSRV](https://img.shields.io/badge/MSRV-1.89-informational)](Cargo.toml)
 
 [![macOS](https://img.shields.io/badge/AllSource-native_binary-FF6B35?logo=apple&logoColor=white)](#run)
 [![Linux](https://img.shields.io/badge/AllSource-docker__compose-FCC624?logo=linux&logoColor=black)](#run)
 [![Dioxus](https://img.shields.io/badge/Frontend-Dioxus_CSR-000000)](apps/app)
 
-[![Built with Rust, for multi-platform event-sourcing with AllSource and Dioxus UIs](https://skillicons.dev/icons?i=rust,dioxus,docker,githubactions)](https://skillicons.dev)
+[![Built with Rust, for multi-platform event-sourcing with AllSource and Dioxus UIs](https://skillicons.dev/icons?i=rust,dioxus,docker)](https://skillicons.dev)
 
 [GitHub](https://github.com/wolven-tech/rust-v2) · [Architecture](docs/architecture/001-rust-v2-allsource-foundation.md) · [Contributing](#contributing) · [Docs](#docs)
 
@@ -30,11 +30,12 @@ It powers `apps/api` (Axum HTTP server), `apps/app` (authenticated Dioxus SPA), 
 
 | | |
 |---|---|
-| **Rust** | `1.97.1` — pinned in `rust-toolchain.toml` via `rustup` |
+| **Rust** | `1.100.1` — pinned in `rust-toolchain.toml` via `rustup`; MSRV `1.89` (`rust-version` in `Cargo.toml`) |
 | **WASM target** | `wasm32-unknown-unknown` — declared in `rust-toolchain.toml` |
 | **Task runner** | `cargo install monorepo-meta` — orchestrates `meta dev`, `meta ci` |
 | **Frontend CLI** | `cargo install dioxus-cli --version 0.7.10 --locked` — builds and serves Dioxus apps |
 | **Build monitor** | `cargo install bacon` — used by `meta dev` to watch the API |
+| **Gate tools** | `cargo install cargo-deny cargo-machete --locked` — supply chain and unused dependencies in `cargo xtask ci lint` |
 | **AllSource Core** | Local binary or Docker (see below) |
 
 ### Setting up AllSource Core
@@ -42,7 +43,7 @@ It powers `apps/api` (Axum HTTP server), `apps/app` (authenticated Dioxus SPA), 
 **Native binary (recommended for local development):**
 
 ```bash
-cargo install allsource-core --version 0.23.0 --locked
+cargo install allsource-core --version 0.31.2 --locked
 ALLSOURCE_HOST=0.0.0.0 ALLSOURCE_PORT=3900 ALLSOURCE_DATA_DIR=.allsource-data ALLSOURCE_DEV_MODE=true allsource-core
 ```
 
@@ -52,7 +53,7 @@ Verify: `curl -s http://localhost:3900/health`
 
 ```bash
 docker-compose up
-# Pulls ghcr.io/all-source-os/allsource-core-community:latest
+# Pulls ghcr.io/all-source-os/allsource-core-community:0.31.2
 ```
 
 Note: community images are `linux/amd64` only; Apple Silicon runs under emulation.
@@ -92,7 +93,7 @@ After editing Tailwind classes, recompile: `cargo xtask styles`. The compiled CS
 | **Dashboard** | `apps/app`: Dioxus CSR SPA, 100% WASM-compiled (`wasm32-unknown-unknown`), reads events through the HTTP API with authenticated cookies |
 | **Marketing site** | `apps/web`: Dioxus fullstack app built as SSG at compile time, deployed as static HTML without a running process |
 | **Event store** | AllSource Core on `:3900` + Query Service (optional, gateway only). Reads are tenant-scoped; writes are never, because Core handles multi-tenancy |
-| **Shared crates** | Events, domain logic, DTOs, UI kit, HTTP client, AllSource integration, analytics, email, background jobs — layered so WASM crates never depend on server-only ones |
+| **Shared crates** | Events, domain logic, DTOs, UI kit, HTTP client, AllSource integration, analytics, background jobs — layered so WASM crates never depend on server-only ones |
 
 ## Architecture
 
@@ -104,8 +105,11 @@ Read it before changing anything structural; code comments cite these identifier
 
 1. `rv2-events` — domain event types and wire format
 2. `rv2-domain`, `rv2-api-types` — pure logic and DTOs
-3. `rv2-ui`, `rv2-client`, `rv2-ai` — WASM-safe, no I/O
-4. `rv2-allsource`, `rv2-shared`, `rv2-analytics`, `rv2-email`, `rv2-jobs` — server-only
+3. `rv2-ui`, `rv2-client`, `rv2-ai`, `rv2-a2ui`, `rv2-a2ui-dioxus`, `rv2-affect`,
+   `rv2-kit`, `rv2-gallery` — WASM-safe, no I/O. `rv2-a2ui` is the A2UI catalog
+   and validator, `rv2-a2ui-dioxus` renders it, and `rv2-gallery` holds the kit
+   demo screens behind `/kit`
+4. `rv2-allsource`, `rv2-shared`, `rv2-analytics`, `rv2-jobs` — server-only
 5. `apps/*` — leaves; HTTP handlers read/write events
 
 **The WASM boundary is enforced by cross-compile.** `cargo xtask ci` proves
@@ -124,9 +128,13 @@ maintenance tools. [Provenance and removal condition](vendor/better-auth/PROVENA
 ## Test
 
 ```bash
-cargo xtask ci        # whole gate: rustfmt, clippy, build, test, styles, WASM boundary
-cargo xtask live      # tests that need a live AllSource Core (marked #[ignore])
+cargo xtask ci          # whole gate, run locally; also `ci lint|build|test|verify` one phase at a time
+cargo xtask live        # tests that need a live AllSource Core (marked #[ignore])
+cargo xtask collection  # release-build the A2UI collection and test it in a local Chrome
 ```
+
+No GitHub Actions workflow runs here; `cargo xtask ci` is the gate, and it fails
+if a workflow file is added. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 The WASM boundary is asserted by real cross-compile in both directions,
 not by static inspection.
@@ -159,7 +167,7 @@ Two probes are required in production:
 | No session cache | `apps/api/src/infrastructure/auth/middleware.rs` | Authenticated requests cost two AllSource round-trips. Measure p99 before caching. |
 | No durable job queue | `crates/rv2-jobs` | Periodic in-process only. Every instance runs every job; nothing survives a restart. See the crate docs before adding a job. |
 | Rate limits are per-instance | `apps/api/src/infrastructure/rate_limit.rs` | In-memory. N instances allow N× the limit; restarts clear them. Correct for the current load. |
-| No browser UI tests | — | `cargo xtask live` drives the API with `reqwest` and JSON. No page ever opens in CI. Manual sign-in remains the final verification. |
+| No dashboard browser tests | — | `cargo xtask live` drives the API with `reqwest` and JSON; `cargo xtask collection` opens only the public A2UI collection. Manual sign-in remains the final verification. |
 | English only | — | No i18n crate evaluated. rust-v1 shipped English and French; this is a regression needing sign-off. |
 
 **Tenant scoping is mandatory in reads.** AllSource answers a query with no `tenant_id` with HTTP 200 and empty results—no error. A read path that omits it silently returns nothing forever. Use `crates/rv2-allsource/src/tenant_query.rs`.
@@ -191,6 +199,8 @@ This repo follows portable rules published at [decebal-claude-skills](https://gi
 - `comments`: Say *why*, not what
 
 ## Docs
+
+Every document is indexed by folder in [`docs/README.md`](docs/README.md). The most-used:
 
 | Document | What it is |
 |---|---|

@@ -311,7 +311,7 @@ pub fn RankingBracket(
                                                         if let Some((nr, ni)) = pair_step(&nav_sizes, (r, i), &event.key()) {
                                                             event.prevent_default();
                                                             let target = format!("{nav_base}-p-{nr}-{ni}");
-                                                            document::eval(&format!("document.getElementById({target:?})?.focus();"));
+                                                            crate::internal::focus_id(&target);
                                                         }
                                                     },
                                                     span { class: "kit-rb__slot", "data-win": upper_win.then_some("true"), "data-lose": upper_lose.then_some("true"),
@@ -356,7 +356,7 @@ pub fn RankingBracket(
                             event.prevent_default();
                             open.set(None);
                             let target = format!("{detail_base}-p-{open_r}-{open_i}");
-                            document::eval(&format!("document.getElementById({target:?})?.focus();"));
+                            crate::internal::focus_id(&target);
                         }
                     },
                     for (side, entrant) in [("upper", pairing.upper.clone()), ("lower", pairing.lower.clone())] {

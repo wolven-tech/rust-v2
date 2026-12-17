@@ -1,5 +1,5 @@
 //! Color picker: a swatch button that opens a card with a saturation and brightness area, hue and opacity
-//! sliders, a hex field and preset swatches. `ColorPickerPanel` is the same card, inline.
+//! sliders, a hex field and preset swatches.
 //!
 //! Port losses: when `open` is set to false from outside while the focus is in the card, the focus is not
 //! returned to the button. `ref` forwarding is not available.
@@ -560,27 +560,6 @@ pub fn ColorPicker(
                     Panel { value: current.clone(), on_change: set_value, alpha, presets: presets.clone() }
                 }
             }
-        }
-    }
-}
-
-/// The same card without the button, for a form or a settings page.
-#[component]
-pub fn ColorPickerPanel(
-    #[props(default, into)] value: Option<String>,
-    #[props(default, into)] default_value: Option<String>,
-    #[props(default)] on_value_change: Option<EventHandler<String>>,
-    #[props(default)] alpha: bool,
-    #[props(default)] presets: Vec<ColorPreset>,
-    #[props(default)] class: String,
-    #[props(extends = GlobalAttributes, extends = div)] attributes: Vec<Attribute>,
-) -> Element {
-    let (current, set_value) = use_color_value(value, default_value, on_value_change);
-    let class = class_list("ui-clpc ui-clpc--inline", &class);
-    rsx! {
-        document::Link { rel: "stylesheet", href: CSS }
-        div { class: "{class}", ..attributes,
-            Panel { value: current, on_change: set_value, alpha, presets }
         }
     }
 }

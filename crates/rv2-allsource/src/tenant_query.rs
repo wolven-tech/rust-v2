@@ -51,7 +51,7 @@ struct QueryResponse {
 
 /// Where, and as which tenant, a read goes. One connection pool for all reads.
 #[derive(Debug, Clone)]
-pub struct TenantReader {
+pub(crate) struct TenantReader {
     http: reqwest::Client,
     query_url: String,
     api_key: String,
@@ -68,12 +68,6 @@ impl TenantReader {
             api_key: api_key.to_string(),
             tenant: tenant.to_string(),
         }
-    }
-
-    /// The tenant every read is scoped to.
-    #[must_use]
-    pub fn tenant(&self) -> &str {
-        &self.tenant
     }
 
     async fn query(&self, filter: (&str, &str)) -> Result<Vec<Event>, ReadError> {

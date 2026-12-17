@@ -282,13 +282,7 @@ pub fn sorted_by_amount(rows: &[Breakdown]) -> Vec<Breakdown> {
 
 /// Steps the hero total from `from` to `to` over twelve frames; reduced motion sets it at once.
 async fn count_up(mut shown: Signal<f64>, from: f64, to: f64) {
-    let reduce =
-        document::eval("return window.matchMedia('(prefers-reduced-motion: reduce)').matches;")
-            .await
-            .ok()
-            .and_then(|value| value.as_bool())
-            .unwrap_or(false);
-    if reduce {
+    if !crate::internal::motion_allowed(true) {
         shown.set(to);
         return;
     }

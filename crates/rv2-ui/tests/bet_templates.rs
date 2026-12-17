@@ -4,11 +4,8 @@ use rv2_ui::{
     DirectoryTemplate, LinkButton, Step, ToolTemplate,
 };
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 #[test]
 fn article_includes_product_owned_placements_and_escaped_content() {

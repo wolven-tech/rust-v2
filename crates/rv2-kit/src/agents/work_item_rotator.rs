@@ -378,7 +378,7 @@ async fn run_timer(
         if hidden() != is_hidden {
             hidden.set(is_hidden);
         }
-        let is_reduced = prefers_reduced_motion();
+        let is_reduced = !crate::internal::motion_allowed(true);
         if reduced() != is_reduced {
             reduced.set(is_reduced);
         }
@@ -406,35 +406,6 @@ fn document_hidden() -> bool {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn document_hidden() -> bool {
-    false
-}
-
-#[cfg(target_arch = "wasm32")]
-fn prefers_reduced_motion() -> bool {
-    use wasm_bindgen::{JsCast, JsValue};
-
-    let Some(window) = web_sys::window() else {
-        return false;
-    };
-    let window: JsValue = window.into();
-    let Ok(match_media) = js_sys::Reflect::get(&window, &JsValue::from_str("matchMedia")) else {
-        return false;
-    };
-    let Ok(match_media) = match_media.dyn_into::<js_sys::Function>() else {
-        return false;
-    };
-    let query = JsValue::from_str("(prefers-reduced-motion: reduce)");
-    let Ok(list) = match_media.call1(&window, &query) else {
-        return false;
-    };
-    js_sys::Reflect::get(&list, &JsValue::from_str("matches"))
-        .ok()
-        .and_then(|matches| matches.as_bool())
-        .unwrap_or(false)
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn prefers_reduced_motion() -> bool {
     false
 }
 

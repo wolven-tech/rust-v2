@@ -1,8 +1,8 @@
 //! Figures that arrive as they scroll into view.
 //!
-//! [`Tally`] counts up to its value; [`Arrive::Grow`] on [`crate::Bar`] and
-//! [`crate::SplitBar`] grows a fill from its baseline. Both are CSS scroll
-//! timelines in `assets/arrive.css`, with no script and no timer.
+//! [`Tally`] counts up to its value; [`Arrive::Grow`] on [`crate::SplitBar`]
+//! grows a fill from its baseline. Both are CSS scroll timelines in
+//! `assets/arrive.css`, with no script and no timer.
 //!
 //! UI9 keeps motion outside the ISA, and this module stays inside it only
 //! because nothing here carries meaning by moving: the number is text in the

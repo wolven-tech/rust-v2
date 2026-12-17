@@ -13,8 +13,6 @@
 //! has no schema to generate from — which makes them the source of truth rather
 //! than a derivative of one.
 
-#![forbid(unsafe_code)]
-
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

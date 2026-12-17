@@ -8,42 +8,59 @@
 //! contributor could get `meta test` green and still be four failures away from
 //! a green pipeline.
 //!
-//! CI now runs `cargo xtask ci`. So does a developer. They cannot drift, because
-//! there is nothing to keep in sync: it is one code path with one caller
-//! signature, not a shell script duplicated into YAML.
+//! `cargo xtask ci` is the whole gate, and it runs on the developer's machine:
+//! no GitHub Actions workflow runs here (see `actions.rs`). Every child it
+//! starts is owned and reaped by xtask, under a per-step deadline (see
+//! `process.rs`).
 //!
 //! ## Commands
 //!
-//! - `cargo xtask ci` — all phases of CI's `check` job.
+//! - `cargo xtask ci` — every phase below, in order. Each phase also runs alone,
+//!   and each fits the 5-minute ceiling on a warm build directory:
+//!   - `cargo xtask ci lint` — rustfmt, no workflow on GitHub, Dockerfile
+//!     inputs, supply chain (`cargo deny`), unused dependencies
+//!     (`cargo machete`), clippy.
+//!   - `cargo xtask ci build` — the workspace build.
+//!   - `cargo xtask ci test` — the workspace tests.
+//!   - `cargo xtask ci verify` — source scans, the component index, the wasm32
+//!     boundary.
+//! - `cargo xtask wasm` — the wasm32 boundary alone.
 //! - `cargo xtask styles` — compile each app's Tailwind stylesheet.
 //! - `cargo xtask kit-colours` — the rv2-kit stylesheet colour scan alone.
 //! - `cargo xtask kit-prefixes` — the rv2-kit class-block ownership scan alone.
 //! - `cargo xtask kit-eval [--write]` — the kit's `document::eval` ratchet alone;
 //!   `--write` lowers it to today's counts.
 //! - `cargo xtask live` — run the tests that need a live Core.
+//! - `cargo xtask collection` — build the public A2UI collection and test the
+//!   staged site in Chrome.
 //! - `cargo xtask core` — run AllSource Core with the dev settings.
 //! - `cargo xtask stage-web` — validate and stage an SSG release bundle.
+//! - `cargo xtask stage-cloudflare`, `prepare-cloudflare`, `receipt-cloudflare`
+//!   — the Cloudflare static release profile.
 //! - `cargo xtask stage-app` — validate and stage the CSR application bundle.
 //! - `cargo xtask indexnow` — notify IndexNow after a successful deploy.
 //! - `cargo xtask protection [--apply]` — compare `main`'s branch protection
 //!   with `.github/branch-protection.json`, or apply it.
 //!
-//! Not covered here: `cargo deny` (its own job, needs a separate tool install)
-//! and the release bundle (slow, and `meta build` owns it).
+//! Not covered here: the release bundle (slow, and `meta build` owns it).
 
+mod actions;
 mod cloudflare;
 mod cloudflare_receipt;
 mod collection_art;
 mod discovery;
+mod dockerfile;
 mod kit_colours;
 mod kit_eval;
 mod kit_prefixes;
+mod process;
 mod protection;
 mod styles;
 
 use std::process::{Command, Stdio};
 
 fn main() -> std::process::ExitCode {
+    process::install_signal_handlers();
     let task = std::env::args().nth(1);
     let result = match task.as_deref() {
         Some("ci") => ci(std::env::args().nth(2).as_deref()),
@@ -63,7 +80,9 @@ fn main() -> std::process::ExitCode {
                 kit_eval::check(&root)
             }
         }),
+        Some("wasm") => wasm_boundary(),
         Some("live") => live(),
+        Some("collection") => collection(),
         Some("core") => core(),
         Some("stage-web") => discovery::stage(),
         Some("stage-cloudflare") => cloudflare::stage(),
@@ -79,7 +98,7 @@ fn main() -> std::process::ExitCode {
                 eprintln!("unknown task: {name}\n");
             }
             eprintln!(
-                "usage: cargo xtask <ci|styles|kit-colours|kit-prefixes|kit-eval [--write]|live|core|stage-web|stage-cloudflare|prepare-cloudflare|receipt-cloudflare|stage-app|indexnow|protection [--apply]>"
+                "usage: cargo xtask <ci [lint|build|test|verify]|styles|kit-colours|kit-prefixes|kit-eval [--write]|wasm|live|collection|core|stage-web|stage-cloudflare|prepare-cloudflare|receipt-cloudflare|stage-app|indexnow|protection [--apply]>"
             );
             return std::process::ExitCode::FAILURE;
         }
@@ -102,15 +121,7 @@ fn step(name: &str) {
 }
 
 fn run(program: &str, args: &[&str]) -> Fallible {
-    let status = Command::new(program)
-        .args(args)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .status()?;
-    if !status.success() {
-        return Err(format!("`{program} {}` failed", args.join(" ")).into());
-    }
-    Ok(())
+    process::run_with_deadline(Command::new(program).args(args), process::step_deadline())
 }
 
 fn ci(phase: Option<&str>) -> Fallible {
@@ -131,9 +142,22 @@ fn ci(phase: Option<&str>) -> Fallible {
     }
 }
 
+/// Cheapest first, so a formatting slip does not cost a compile to find.
 fn ci_lint() -> Fallible {
     step("rustfmt");
     run("cargo", &["fmt", "--all", "--", "--check"])?;
+
+    step("no workflow runs on GitHub");
+    actions::check(&styles::workspace_root()?)?;
+
+    step("the image sees every member");
+    dockerfile::check(&styles::workspace_root()?)?;
+
+    step("supply chain");
+    supply_chain()?;
+
+    step("no unused dependencies");
+    unused_dependencies()?;
 
     step("clippy");
     run(
@@ -186,6 +210,222 @@ fn ci_verify() -> Fallible {
 
     step("wasm32 boundary");
     wasm_boundary()
+}
+
+/// RustSec advisories, bans, licences and sources for every member.
+///
+/// A new advisory or a yanked release arrives without any change here, so this
+/// runs on every gate rather than only when a manifest changes. One root
+/// `Cargo.lock` covers the whole workspace only while no member carries its own:
+/// rust-v1 checked one crate's lockfile and six advisories in another sat
+/// unnoticed, including a quinn-proto remote memory exhaustion.
+fn supply_chain() -> Fallible {
+    let files = Command::new("git")
+        .args([
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "*Cargo.lock",
+        ])
+        .output()?;
+    let nested: Vec<_> = String::from_utf8_lossy(&files.stdout)
+        .lines()
+        .filter(|path| *path != "Cargo.lock")
+        .map(str::to_string)
+        .collect();
+    if !nested.is_empty() {
+        return Err(format!(
+            "nested lockfile(s), which the root check does not cover: {}",
+            nested.join(", ")
+        )
+        .into());
+    }
+
+    let installed = Command::new("cargo")
+        .args(["deny", "--version"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success());
+    if !installed {
+        return Err("cargo-deny is not installed: cargo install cargo-deny --locked".into());
+    }
+    run(
+        "cargo",
+        &[
+            "deny",
+            "--log-level",
+            "error",
+            "check",
+            "advisories",
+            "bans",
+            "licenses",
+            "sources",
+        ],
+    )
+}
+
+/// Every member's declared dependencies are used.
+///
+/// `vendor/` is left out by naming the scanned roots: the vendored better-auth
+/// keeps its upstream manifest verbatim (its PROVENANCE.md), unused entries
+/// included, and is excluded from the workspace anyway.
+fn unused_dependencies() -> Fallible {
+    // `cargo xtask` runs under `cargo run`, which exports CARGO_PKG_NAME; with it
+    // set, cargo-machete 0.9 reads its own argv ("machete", "--version") as paths.
+    let machete = |args: &[&str]| {
+        let mut command = Command::new("cargo");
+        command
+            .arg("machete")
+            .args(args)
+            .env_remove("CARGO_PKG_NAME");
+        command
+    };
+    let probe = machete(&["--version"]).output();
+    if !probe.as_ref().is_ok_and(|out| out.status.success()) {
+        let detail = probe.map_or_else(
+            |err| err.to_string(),
+            |out| String::from_utf8_lossy(&out.stderr).trim().to_string(),
+        );
+        return Err(format!(
+            "cargo-machete is not runnable ({detail}): cargo install cargo-machete --locked"
+        )
+        .into());
+    }
+    process::run_with_deadline(
+        &mut machete(&["apps", "crates", "tooling"]),
+        process::step_deadline(),
+    )
+}
+
+/// The public A2UI collection, built as a release and driven in Chrome.
+///
+/// Needs `dx` 0.7.10, Node and a local Chrome; the test page's npm modules are
+/// installed under `target/collection-node`, outside the repository. Each build
+/// is its own step, so each is held to the step deadline.
+#[expect(unsafe_code, reason = "edition 2024 makes `std::env::set_var` unsafe")]
+fn collection() -> Fallible {
+    let root = styles::workspace_root()?;
+    let node = root.join("target/collection-node");
+
+    // The identity the collection is published under, unless the caller set
+    // its own.
+    for (key, value) in [
+        ("PUBLIC_SITE_URL", "https://www.rendergate.dev"),
+        ("PUBLIC_APP_URL", "https://app.rendergate.dev"),
+        ("PUBLIC_PRODUCT_NAME", "Rendergate"),
+        (
+            "PUBLIC_PRODUCT_SUMMARY",
+            "Explore A2UI controls and inspect the messages that render them.",
+        ),
+        (
+            "PUBLIC_SOCIAL_IMAGE_URL",
+            "https://www.rendergate.dev/og.png",
+        ),
+        ("PUBLIC_DISCOVERY_RUNTIME", "hydrate"),
+    ] {
+        if std::env::var_os(key).is_none() {
+            // Safe: single-threaded, before any child is spawned.
+            unsafe { std::env::set_var(key, value) };
+        }
+    }
+
+    step("release tools");
+    let dx = Command::new("dx").arg("--version").output();
+    let dx = dx.map(|out| String::from_utf8_lossy(&out.stdout).into_owned());
+    if !dx
+        .as_deref()
+        .is_ok_and(|version| version.contains("0.7.10"))
+    {
+        return Err(
+            "dx 0.7.10 is required: cargo install dioxus-cli --version 0.7.10 --locked".into(),
+        );
+    }
+    let node_dir = node.to_string_lossy().into_owned();
+    run(
+        "npm",
+        &[
+            "install",
+            "--prefix",
+            &node_dir,
+            "--ignore-scripts",
+            "--no-save",
+            "--no-package-lock",
+            "playwright-core@1.56.1",
+            "axe-core@4.10.2",
+        ],
+    )?;
+
+    // Release profiles trimmed for a test build, as the hosted job ran them.
+    let fast = |args: &[&str]| {
+        process::run_with_deadline(
+            Command::new("dx")
+                .args(args)
+                .env("CARGO_PROFILE_SERVER_RELEASE_OPT_LEVEL", "0")
+                .env("CARGO_PROFILE_SERVER_RELEASE_LTO", "false")
+                .env("CARGO_PROFILE_SERVER_RELEASE_CODEGEN_UNITS", "16")
+                .env("CARGO_PROFILE_WASM_RELEASE_CODEGEN_UNITS", "32")
+                .env("CARGO_PROFILE_WASM_RELEASE_LTO", "false"),
+            process::step_deadline(),
+        )
+    };
+
+    step("static page generator");
+    fast(&[
+        "build",
+        "--package",
+        "web",
+        "--platform",
+        "server",
+        "--release",
+        "--debug-symbols",
+        "false",
+        "--skip-assets",
+    ])?;
+
+    step("hydrated collection");
+    fast(&[
+        "build",
+        "--package",
+        "web",
+        "--platform",
+        "web",
+        "--release",
+        "--ssg",
+        "--fullstack",
+        "true",
+        "--force-sequential",
+        "true",
+        "--debug-symbols",
+        "false",
+    ])?;
+
+    step("release files");
+    if std::env::var_os("PUBLIC_LAST_MODIFIED").is_none() {
+        let date = Command::new("git")
+            .args(["log", "-1", "--format=%cs"])
+            .output()?;
+        let date = String::from_utf8_lossy(&date.stdout).trim().to_string();
+        // Safe: no child is running.
+        unsafe { std::env::set_var("PUBLIC_LAST_MODIFIED", date) };
+    }
+    discovery::stage()?;
+
+    step("staged site in Chrome");
+    process::run_with_deadline(
+        Command::new("node")
+            .arg(root.join("apps/web/tests/collection.browser.cjs"))
+            .env(
+                "PLAYWRIGHT_MODULE",
+                node.join("node_modules/playwright-core"),
+            )
+            .env("AXE_PATH", node.join("node_modules/axe-core/axe.min.js")),
+        process::step_deadline(),
+    )?;
+
+    println!("\n\x1b[1;32mcollection checks passed\x1b[0m");
+    Ok(())
 }
 
 /// Every colour names its job, in every app and in the shared kit.
@@ -308,8 +548,13 @@ const HUE_OPT_OUT: &str = "hue-scan-ok";
 /// necessarily contains the words it searches for), and any line explicitly
 /// marked with [`PREDECESSOR_OPT_OUT`].
 fn no_predecessor() -> Fallible {
-    let output = Command::new("grep")
+    let output = Command::new("git")
+        .current_dir(styles::workspace_root()?)
         .args([
+            "grep",
+            // Tracked files only: a local graph export, log or tracker store
+            // that quotes this tool's source is nobody's to mark.
+            //
             // `-I` skips binary files, and the reason is the opt-out rather
             // than taste: the only remedy this check offers is a
             // `predecessor-mention-ok` marker on the offending LINE, and a
@@ -319,13 +564,12 @@ fn no_predecessor() -> Fallible {
             // deleting the check. It has already happened once, against a
             // task-tracker's compressed event store that had recorded a bead
             // describing this very grep.
-            "-rInE",
+            "-InE",
             "supabase|postgres|pg2events",
-            "--exclude-dir=.git",
-            "--exclude-dir=target",
-            "--exclude-dir=.github",
-            "--exclude-dir=xtask",
+            "--",
             ".",
+            ":!.github",
+            ":!tooling/xtask",
         ])
         .output()?;
 
@@ -340,11 +584,11 @@ fn no_predecessor() -> Fallible {
             // Preserve licensed upstream source; cargo-deny bans the unused adapter.
             !matches!(
                 (file, text),
-                ("./vendor/better-auth/src/lib.rs", "#[cfg(feature = \"sqlx-postgres\")]")
-                    | ("./vendor/better-auth/Cargo.toml", "sqlx-postgres = [\"dep:sqlx\", \"better-auth-core/sqlx-postgres\"]")
-                    | ("./vendor/better-auth/Cargo.toml", "sqlx = { version = \"0.8\", optional = true, features = [\"runtime-tokio-rustls\", \"postgres\", \"chrono\", \"uuid\", \"json\"] }")
-                    | ("./vendor/better-auth/README.md", "| `sqlx-postgres` | PostgreSQL database support via SQLx |")
-                    | ("./vendor/better-auth/README.md", "cargo run --example postgres_usage --features sqlx-postgres")
+                ("vendor/better-auth/src/lib.rs", "#[cfg(feature = \"sqlx-postgres\")]")
+                    | ("vendor/better-auth/Cargo.toml", "sqlx-postgres = [\"dep:sqlx\", \"better-auth-core/sqlx-postgres\"]")
+                    | ("vendor/better-auth/Cargo.toml", "sqlx = { version = \"0.8\", optional = true, features = [\"runtime-tokio-rustls\", \"postgres\", \"chrono\", \"uuid\", \"json\"] }")
+                    | ("vendor/better-auth/README.md", "| `sqlx-postgres` | PostgreSQL database support via SQLx |")
+                    | ("vendor/better-auth/README.md", "cargo run --example postgres_usage --features sqlx-postgres")
             )
         })
         .map(str::to_string)
@@ -402,14 +646,7 @@ fn wasm_boundary() -> Fallible {
         ],
     )?;
 
-    const SERVER_ONLY: &[&str] = &[
-        "rv2-allsource",
-        "rv2-shared",
-        "better-auth-allsource",
-        "rv2-analytics",
-        "rv2-email",
-        "rv2-jobs",
-    ];
+    const SERVER_ONLY: &[&str] = &["rv2-allsource", "rv2-shared", "rv2-analytics", "rv2-jobs"];
 
     // One `cargo tree` per app, not one per (app, crate) pair. The tree depends
     // only on the app, so the nested loop this replaced ran the same two
@@ -454,6 +691,7 @@ fn wasm_boundary() -> Fallible {
 /// Contract suite first: it asserts *which* Core behaviours everything else
 /// relies on, so a broken assumption names itself instead of surfacing as a
 /// confusing 404 in the slice.
+#[expect(unsafe_code, reason = "edition 2024 makes `std::env::set_var` unsafe")]
 fn live() -> Fallible {
     let core =
         std::env::var("ALLSOURCE_CORE_URL").unwrap_or_else(|_| "http://localhost:3900".to_string());
@@ -471,6 +709,20 @@ fn live() -> Fallible {
         .into());
     }
     println!("{}", String::from_utf8_lossy(&health.stdout));
+    // An older Core on the same port fails the contract tests with assertions
+    // that read as code defects (0.23 drops the per-entity sequence B18 needs).
+    let version = serde_json::from_slice::<serde_json::Value>(&health.stdout)
+        .ok()
+        .and_then(|health| health["version"].as_str().map(str::to_string))
+        .unwrap_or_default();
+    if version != CORE_VERSION {
+        return Err(format!(
+            "the Core at {core} is version {version:?}; the live checks pin {CORE_VERSION}\n         \
+             point ALLSOURCE_CORE_URL at a {CORE_VERSION} Core, or install it with:\n           \
+             cargo install allsource-core --version {CORE_VERSION} --locked"
+        )
+        .into());
+    }
 
     // Safe: single-threaded, before any test process is spawned.
     unsafe {
@@ -520,6 +772,9 @@ fn live() -> Fallible {
     Ok(())
 }
 
+/// The Core release the live checks and `cargo xtask core` are written against.
+const CORE_VERSION: &str = "0.31.2";
+
 /// Run AllSource Core with the local dev settings.
 ///
 /// `meta.toml` drives `meta dev` through this rather than invoking
@@ -543,7 +798,7 @@ fn core() -> Fallible {
         .stderr(Stdio::inherit())
         .status()
         .map_err(|e| {
-            format!("could not run allsource-core ({e}). Install it with:\n           cargo install allsource-core --version 0.23.0 --locked")
+            format!("could not run allsource-core ({e}). Install it with:\n           cargo install allsource-core --version {CORE_VERSION} --locked")
         })?;
 
     if !status.success() {

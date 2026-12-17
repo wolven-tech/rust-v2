@@ -23,6 +23,18 @@ public/
 
 # Local scratch: evidence screenshots, patches, seed binaries, worktrees
 /.local/
+/.worktrees/
+
+# Local tool state: graph exports, browser automation logs, receipts, trackers
+/graphify-out/
+/.playwright-mcp/
+/.gstack/
+/.chronis/
+/proofshot-artifacts/
+
+# A cargo run inside an excluded vendored crate writes its own lockfile; the
+# root Cargo.lock is the only one (`cargo xtask ci lint` rejects others).
+/vendor/*/Cargo.lock
 
 # meta runtime data
 .meta/

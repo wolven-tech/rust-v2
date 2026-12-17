@@ -133,11 +133,7 @@ pub fn is_warning(remaining: u32) -> bool {
     remaining <= WARNING_SECS
 }
 
-/// UTC wall clock `HH:MM` for an epoch-seconds value.
-pub fn format_clock(epoch_secs: i64) -> String {
-    let day_secs = epoch_secs.rem_euclid(86_400);
-    format!("{:02}:{:02}", day_secs / 3600, (day_secs % 3600) / 60)
-}
+pub use crate::internal::text::day_clock as format_clock;
 
 /// Consent card: the request, its risk, the detail rows, and allow or deny.
 #[component]

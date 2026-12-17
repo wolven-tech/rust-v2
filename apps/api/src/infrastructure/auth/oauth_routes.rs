@@ -16,7 +16,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::Ordering;
 
 use allsource::{Error as SdkError, IngestEventInput};
 use axum::body::Body;
@@ -326,7 +325,7 @@ async fn claim_shared(
     oauth_state: &str,
     now: i64,
 ) -> Result<bool, CallbackError> {
-    if state.faults.claims_down.load(Ordering::Relaxed) {
+    if state.fault(|f| &f.claims_down) {
         return Err(CallbackError::Refused(Refusal::ClaimUnavailable));
     }
     let outcome = match state.coordination {
@@ -367,7 +366,7 @@ async fn record_audit(
     user_id: &str,
     payload: serde_json::Value,
 ) -> Result<(), String> {
-    if state.faults.audit_down.load(Ordering::Relaxed) {
+    if state.fault(|f| &f.audit_down) {
         return Err("audit write failed (injected)".to_string());
     }
     match state.coordination {
@@ -434,7 +433,7 @@ async fn settle_email_match(
         }
     };
 
-    if state.faults.settle_down.load(Ordering::Relaxed) {
+    if state.fault(|f| &f.settle_down) {
         let all = !user.email_verified();
         refuse_link(state, &user_id, token.as_deref(), started, all).await;
         return Err(CallbackError::Provider("settle fault (injected)".into()));

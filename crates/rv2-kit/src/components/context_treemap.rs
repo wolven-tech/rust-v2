@@ -24,7 +24,7 @@
 use dioxus::prelude::*;
 
 use crate::components::series_trend_chart::{
-    Rect, compact_number, focus_element, non_negative, share_label, treemap_layout, wrap_index,
+    Rect, compact_number, non_negative, share_label, treemap_layout, wrap_index,
 };
 use crate::internal::{KIT_CSS, class_list, next_id};
 
@@ -354,7 +354,7 @@ pub fn ContextTreemap(
                             if let Some(next) = next {
                                 event.prevent_default();
                                 set_view(next);
-                                focus_element(&format!("{key_for_views}-view-{}", if next == View::Before { 0 } else { 1 }));
+                                crate::internal::focus_id(&format!("{key_for_views}-view-{}", if next == View::Before { 0 } else { 1 }));
                             }
                         },
                         for (i, option) in views.iter().copied().enumerate() {

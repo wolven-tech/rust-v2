@@ -411,7 +411,7 @@ pub fn RevenueChatAnalyst(
                                                 if let Some(block) = body.chart_block.clone() {
                                                     ChartPanel {
                                                         block,
-                                                        chart_key: format!("{id}"),
+                                                        chart_key: id.to_string(),
                                                         active,
                                                         pick_start,
                                                         pick_end,

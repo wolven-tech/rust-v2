@@ -7,8 +7,8 @@ use uuid::Uuid;
 
 use crate::{Validated, ValidationError, non_empty_bounded};
 
-pub const FULL_NAME_MAX: usize = 120;
-pub const AVATAR_URL_MAX: usize = 2_000;
+pub(crate) const FULL_NAME_MAX: usize = 120;
+pub(crate) const AVATAR_URL_MAX: usize = 2_000;
 
 /// Produce the registration event.
 ///

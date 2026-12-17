@@ -102,14 +102,7 @@ impl BranchNode {
     }
 }
 
-/// Up to two letters for an avatar: the first letter of the first two words.
-pub fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|word| word.chars().next())
-        .take(2)
-        .flat_map(char::to_uppercase)
-        .collect()
-}
+pub use crate::internal::text::initials;
 
 fn tool_row(tag: &str, icons: &[Element]) -> Element {
     rsx! {

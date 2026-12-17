@@ -11,7 +11,8 @@ use std::{
     fmt::Write as _,
     fs,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
+    time::{Duration, Instant},
 };
 
 type Fallible = Result<(), Box<dyn Error>>;
@@ -167,6 +168,7 @@ fn stage_at(output: &str) -> Fallible {
         )
         .into());
     }
+    complete_ssg(&source)?;
 
     let config = DiscoveryConfig::from_env()?;
     if destination.exists() {
@@ -236,6 +238,117 @@ fn stage_at(output: &str) -> Fallible {
         config.runtime
     );
     Ok(())
+}
+
+/// Renders every static route the SSG pass left out of `public`.
+///
+/// `dx build --ssg` requests all ~290 routes at once. macOS caps a listen
+/// backlog at 128 (`kern.ipc.somaxconn`): 136 requests were reset, dx still
+/// printed "SSG complete", and the site staged without those pages. The
+/// server's incremental renderer writes each page it renders into `public`, so
+/// requesting the missing routes one at a time completes the output. A route
+/// still missing afterwards fails the stage.
+fn complete_ssg(public: &Path) -> Fallible {
+    let server = public
+        .parent()
+        .ok_or("SSG output has no parent directory")?
+        .join("server");
+    if !server.is_file() {
+        return Err(format!("missing SSG server at {}", server.display()).into());
+    }
+    let port = std::net::TcpListener::bind("127.0.0.1:0")?
+        .local_addr()?
+        .port();
+    let origin = format!("http://127.0.0.1:{port}");
+    let mut child = crate::process::Background::spawn(
+        Command::new(&server)
+            // `cargo xtask` is `cargo run`, which sets CARGO_MANIFEST_DIR; the
+            // server reads it as "not bundled" and links assets by source path.
+            .env_remove("CARGO_MANIFEST_DIR")
+            .env("IP", "127.0.0.1")
+            .env("PORT", port.to_string())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
+    )?;
+    let started = Instant::now();
+    while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() {
+        if child.exited() {
+            return Err("the SSG server exited before it listened".into());
+        }
+        if started.elapsed() > Duration::from_secs(30) {
+            return Err("the SSG server did not listen within 30s".into());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+
+    let routes: Vec<String> = serde_json::from_slice(&curl(&[
+        "-X",
+        "POST",
+        "-H",
+        "content-type: application/json",
+        "-d",
+        "{}",
+        &format!("{origin}/api/static_routes"),
+    ])?)?;
+    let page = |route: &str| {
+        public
+            .join(route.trim_start_matches('/'))
+            .join("index.html")
+    };
+    let missing: Vec<&String> = routes
+        .iter()
+        .filter(|route| !page(route).is_file())
+        .collect();
+    for route in &missing {
+        curl(&["-o", "/dev/null", &format!("{origin}{route}")])?;
+    }
+    drop(child);
+
+    let unrendered: Vec<&str> = missing
+        .iter()
+        .filter(|route| !page(route).is_file())
+        .map(|route| route.as_str())
+        .collect();
+    if !unrendered.is_empty() {
+        return Err(format!(
+            "{} of {} static routes have no page after a second render: {}",
+            unrendered.len(),
+            routes.len(),
+            unrendered.join(", ")
+        )
+        .into());
+    }
+    let root = workspace_root()?;
+    let root = root.to_string_lossy();
+    for route in &missing {
+        if fs::read_to_string(page(route))?.contains(root.as_ref()) {
+            return Err(format!("{route} was rendered with source-path asset links").into());
+        }
+    }
+    if !missing.is_empty() {
+        println!(
+            "rendered {} of {} static routes the SSG pass missed",
+            missing.len(),
+            routes.len()
+        );
+    }
+    Ok(())
+}
+
+fn curl(args: &[&str]) -> Result<Vec<u8>, Box<dyn Error>> {
+    let output = Command::new("curl")
+        .args(["-sS", "--fail", "--max-time", "30"])
+        .args(args)
+        .output()?;
+    if !output.status.success() {
+        return Err(format!(
+            "curl {} failed: {}",
+            args.last().copied().unwrap_or_default(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        )
+        .into());
+    }
+    Ok(output.stdout)
 }
 
 pub fn notify_indexnow() -> Fallible {
@@ -525,11 +638,11 @@ fn collect_all_files(root: &Path, files: &mut Vec<PathBuf>) -> Fallible {
     Ok(())
 }
 
+// `memmem`, not `windows().any()`: the haystacks include ~290 pages and a 14 MB
+// wasm, searched once per asset in an unoptimised xtask, and the naive scan
+// held the collection gate past its five minutes.
 fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
-    !needle.is_empty()
-        && haystack
-            .windows(needle.len())
-            .any(|window| window == needle)
+    !needle.is_empty() && memchr::memmem::find(haystack, needle).is_some()
 }
 
 fn strip_runtime(html: &str) -> Result<String, Box<dyn Error>> {

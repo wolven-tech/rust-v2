@@ -220,7 +220,7 @@ URLs, `url 2.5.8`. The lockfile now pins 2.5.9.
 ### Open
 
 - ⏳ The wasm32 boundary check matches workspace crate names only; `reqwest`,
-  `posthog-rs` and `resend-rs` reachability is not checked.
+  `posthog-rs` reachability is not checked (`resend-rs` left with `rv2-email`, 2026-12-16).
 - ⏳ The ISA scan misses `, button {` and `button{` (`tooling/isa/src/isa.rs`).
 - ⏳ `deny.toml` sets `multiple-versions = "warn"` while its header says a new
   duplicate fails CI.

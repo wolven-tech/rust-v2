@@ -1,11 +1,10 @@
 //! `AppState` and its construction.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use allframe::resilience::KeyedRateLimiter;
-use rv2_allsource::{AllSource, EventWriter, PostsReadModel, ProjectionHandle};
+use rv2_allsource::{AllSource, EventWriter, PostsReadModel, ProjectionHandle, start_posts_worker};
 use rv2_analytics::Analytics;
-use rv2_email::Mailer;
 use rv2_shared::ServerConfig;
 
 use crate::infrastructure::auth::oauth_routes::OAuthRuntime;
@@ -15,10 +14,11 @@ use crate::infrastructure::auth::{ApiBetterAuth, build_auth};
 pub struct AppState {
     pub allsource: AllSource,
     pub writer: EventWriter,
-    /// The `posts_v2` continuous projection (§4.2). Always `None` while the
-    /// worker is suspended (`build_state`); `GET /posts` folds on read. See
+    /// The posts continuous projection (§4.2), set once the worker has started in
+    /// the background (`build_state`). Empty until then, or for good if it could
+    /// not start; `GET /posts` folds on read meanwhile. See
     /// [`Self::posts_handle`].
-    pub posts: Option<ProjectionHandle<PostsReadModel>>,
+    pub posts: Arc<OnceLock<ProjectionHandle<PostsReadModel>>>,
     pub auth: Arc<ApiBetterAuth>,
     /// `Some` when a sign-in provider is configured. See [`OAuthRuntime`].
     pub oauth: Option<OAuthRuntime>,
@@ -36,13 +36,10 @@ pub struct AppState {
     /// `POSTHOG_API_KEY`, which is a supported state — a missing analytics key
     /// must never fail a request that would otherwise have succeeded.
     pub analytics: Analytics,
-    /// Replaces rust-v1's `packages/email`, which was templates with no sender:
-    /// `RESEND_API_KEY` was declared in its env schema and no code ever read it.
-    /// Without the key this still renders, to the log.
-    pub mailer: Mailer,
     /// Where single-use claims and audit events are written. See [`Coordination`].
     pub coordination: Coordination,
-    /// Failure switches for tests. Every field is `false` outside tests.
+    /// Failure switches for tests. Only compiled with the `test-faults` feature.
+    #[cfg(feature = "test-faults")]
     pub faults: Faults,
 }
 
@@ -65,10 +62,24 @@ pub struct Faults {
 }
 
 impl AppState {
-    /// The posts read model, if the worker is running and caught up.
+    /// The posts worker, once started. Check `is_caught_up` before serving its
+    /// read model.
     #[must_use]
     pub fn posts_handle(&self) -> Option<&ProjectionHandle<PostsReadModel>> {
-        self.posts.as_ref()
+        self.posts.get()
+    }
+
+    /// Whether the switch `pick` names is on. A constant `false` without the
+    /// `test-faults` feature, so a serving build carries no switch to read.
+    #[cfg(feature = "test-faults")]
+    pub(crate) fn fault(&self, pick: fn(&Faults) -> &std::sync::atomic::AtomicBool) -> bool {
+        pick(&self.faults).load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    #[cfg(not(feature = "test-faults"))]
+    #[expect(clippy::unused_self)]
+    pub(crate) const fn fault(&self, _pick: fn(&Faults) -> &std::sync::atomic::AtomicBool) -> bool {
+        false
     }
 }
 
@@ -105,19 +116,29 @@ pub async fn build_state_with(
         .await
         .map_err(|e| format!("could not build the auth stack: {e}"))?;
 
-    // Neither of these can fail the boot: both degrade to a no-op when their key
-    // is absent, which is what makes `cargo run -p api` work on a fresh clone
-    // with no vendor accounts at all.
+    // Cannot fail the boot: degrades to a no-op when its key is absent, which
+    // is what makes `cargo run -p api` work on a fresh clone with no vendor
+    // accounts at all.
     let analytics = Analytics::from_env().await;
-    let mailer = Mailer::from_env();
 
-    // Not started: Core 0.23 reports `version: 1` on every queried and streamed
-    // event, and the SDK worker drops any event at or below an entity's last
-    // applied version, so it never applies an edit or a delete (foundation doc
-    // C.2-f; contract test B18 fails once Core reports a real sequence).
-    // `GET /posts` folds on read meanwhile, and `/ready` treats no worker as a
-    // supported mode.
-    let posts: Option<ProjectionHandle<PostsReadModel>> = None;
+    // Started off the boot path: against an unreachable Core every SDK call
+    // rides out the 20 s restart window, and hydration plus consumer
+    // registration would hold the boot for both. Until the handle is set, and
+    // for good if the start fails, `GET /posts` folds on read and `/ready`
+    // treats the worker as not running.
+    let posts = Arc::new(OnceLock::new());
+    let slot = Arc::clone(&posts);
+    let core = allsource.core.clone();
+    tokio::spawn(async move {
+        match start_posts_worker(core).await {
+            Ok(handle) => {
+                let _ = slot.set(handle);
+            }
+            Err(error) => {
+                tracing::warn!(%error, "posts worker did not start; GET /posts folds on read");
+            }
+        }
+    });
 
     Ok(AppState {
         writer: allsource.writer(),
@@ -132,8 +153,8 @@ pub async fn build_state_with(
         rate_limiter: KeyedRateLimiter::new(60, 120),
         trusted_proxy_hops: config.trusted_proxy_hops,
         analytics,
-        mailer,
         coordination,
+        #[cfg(feature = "test-faults")]
         faults: Faults::default(),
     })
 }

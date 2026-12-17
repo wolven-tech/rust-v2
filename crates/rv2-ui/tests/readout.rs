@@ -8,11 +8,8 @@ use rv2_ui::{
     UnitField, Verdict,
 };
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 #[test]
 fn a_stat_strip_pairs_every_figure_with_its_label() {

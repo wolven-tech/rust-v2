@@ -188,10 +188,6 @@ fn format_clock(epoch_secs: i64) -> String {
     format!("{:02}:{:02}", day_secs / 3600, (day_secs % 3600) / 60)
 }
 
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Changed lines shown before a file block folds the rest behind a disclosure.
 const VISIBLE_LINES: usize = 4;
 
@@ -269,7 +265,7 @@ pub fn PendingDecisionStack(
         use_effect(use_reactive((&top_key,), move |(top,)| {
             if focus_next() {
                 if let Some(next) = top {
-                    focus_element(&format!("{next}-approve"));
+                    crate::internal::focus_id(&format!("{next}-approve"));
                 }
                 focus_next.set(false);
             }
@@ -374,7 +370,7 @@ pub fn PendingDecisionStack(
                         event.prevent_default();
                         editing.set(false);
                         draft.set(keys_draft.clone());
-                        focus_element(&key_focus);
+                        crate::internal::focus_id(&key_focus);
                     } else if event.key() == Key::Enter && (mods.meta() || mods.ctrl()) && editing() {
                         event.prevent_default();
                         key_decide(key_id.clone(), DecisionOutcome::Edited, Some(draft()));
@@ -467,7 +463,7 @@ pub fn PendingDecisionStack(
                             onclick: move |_| {
                                 editing.set(false);
                                 draft.set(back_draft.clone());
-                                focus_element(&back_focus);
+                                crate::internal::focus_id(&back_focus);
                             },
                             "Back"
                         }
@@ -486,7 +482,7 @@ pub fn PendingDecisionStack(
                             onclick: move |_| {
                                 draft.set(revise_seed.clone());
                                 editing.set(true);
-                                focus_element(&revise_click);
+                                crate::internal::focus_id(&revise_click);
                             },
                             "{revise_label}"
                         }

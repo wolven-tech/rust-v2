@@ -12,6 +12,7 @@ use dioxus::prelude::*;
 use crate::components::series_trend_chart::{
     ChartVariant, SeriesTone, SeriesTrendChart, TrendSeries, group_digits,
 };
+use crate::internal::text::initials;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/prompt-test-board.css");
@@ -301,14 +302,6 @@ pub fn format_latency(ms: f64) -> String {
     } else {
         format!("{ms:.0} ms")
     }
-}
-
-fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|w| w.chars().next())
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
 }
 
 #[derive(Clone, PartialEq)]

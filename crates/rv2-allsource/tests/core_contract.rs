@@ -212,19 +212,16 @@ async fn b7_query_results_are_oldest_first() {
     );
 }
 
-// ── B18 — queried events carry no per-entity sequence ────────────────────────
+// ── B18 — queried events carry the per-entity sequence ───────────────────────
 
 /// `ProjectionWorker` skips any event whose `version` is at or below the last
-/// it applied for that entity. Core's append response numbers an entity's
-/// events 1, 2, 3 (B1), but the events read back all say `version: 1`, so the
-/// worker drops every edit and delete after a post's first event. That is why
-/// `apps/api` does not start the posts worker (foundation doc C.2-f).
-///
-/// When this fails, Core reports a real sequence on read: restart the worker in
-/// `build_state` and delete this test.
+/// it applied for that entity. Core 0.23 numbered appends 1, 2, 3 (B1) but read
+/// every event back as `version: 1`, so the worker dropped every edit and delete
+/// after a post's first event. Core 0.31 reads back the append version, which is
+/// what lets `build_state` start the posts worker again.
 #[tokio::test]
 #[ignore = "requires a live AllSource Core"]
-async fn b18_queried_events_do_not_carry_the_append_version() {
+async fn b18_queried_events_carry_the_append_version() {
     let client = reqwest::Client::new();
     let id = entity("b18");
 
@@ -244,9 +241,9 @@ async fn b18_queried_events_do_not_carry_the_append_version() {
 
     assert_eq!(
         versions,
-        vec![1, 1, 1],
-        "queried events now carry a per-entity sequence; the posts worker can \
-         be restarted (see this test's docs)"
+        vec![1, 2, 3],
+        "queried events lost the per-entity sequence; the posts worker drops \
+         every edit and delete (see this test's docs)"
     );
 }
 
@@ -420,7 +417,7 @@ async fn b12_a_delete_tombstone_is_the_latest_event() {
     );
 }
 
-// ── B15 / B16 — the projection KV round-trip ─────────────────────────────────
+// ── B15 / B16 — the read-model round-trip ────────────────────────────────────
 
 /// The worker keeps its read model in **process memory**. `ProjectionWorker`
 /// streams from the server-side cursor into a freshly `Default`-constructed
@@ -428,21 +425,24 @@ async fn b12_a_delete_tombstone_is_the_latest_event() {
 /// the last ack is simply gone — `GET /posts` returns a partial list with no
 /// error anywhere.
 ///
-/// `start_posts_worker` closes that gap with Core's projection KV: flush each
-/// entity's state as it folds, read it back at boot. That fix is only sound if
-/// the round-trip actually works, and nothing asserted it — the same shape of
-/// omission that produced the tenant defect.
+/// `start_posts_worker` closes that gap with the Core read model named after
+/// the worker: the SDK flush commits each entity's state there as it folds, and
+/// boot pages it back. That fix is only sound if the round-trip actually works,
+/// and nothing asserted it — the same shape of omission that produced the
+/// tenant defect.
 ///
-/// This test drives the two SDK calls the fix depends on, against a live Core.
+/// This test drives the commit the flush makes and the page read hydration
+/// makes, against a live Core.
 #[tokio::test]
 #[ignore = "requires a live AllSource Core"]
-async fn b15_b16_projection_state_survives_a_write_and_read_back() {
-    use allsource::CoreClient;
+async fn b15_b16_read_model_state_survives_a_write_and_read_back() {
+    use allsource::{CoreClient, FeedParams, ReadModelCommit, ReadModelPageParams};
 
     let core = CoreClient::new(&core_url(), "dev").expect("client");
-    // Unique worker name: the summary read is per-worker, so a shared name would
-    // make this test observe state from other runs.
+    // Unique model name: a read model is per-worker, so a shared name would
+    // make this test observe rows from other runs.
     let worker = format!("contract_posts_{}", uuid::Uuid::new_v4().simple());
+    let model = core.read_model(&worker);
     let entity_id = entity("b15");
 
     #[derive(serde::Serialize, serde::Deserialize, PartialEq, Debug)]
@@ -456,24 +456,37 @@ async fn b15_b16_projection_state_survives_a_write_and_read_back() {
         version: 7,
     };
 
-    core.put_projection_state(&worker, &entity_id, &written)
+    let head = core
+        .feed(&FeedParams::new().limit(1))
         .await
-        .expect("put_projection_state failed — the hydrate fix has no storage");
-
-    let summary: Vec<(String, Snapshot)> = core
-        .get_projection_state_summary(&worker)
+        .expect("feed failed — the flush has no checkpoint to commit at")
+        .head;
+    let revision = model
+        .page(&ReadModelPageParams::new().limit(1))
         .await
-        .expect("get_projection_state_summary failed — boot hydration is dead");
+        .expect("read-model page failed on a fresh model")
+        .revision;
+    model
+        .commit(
+            &ReadModelCommit::new(revision, head)
+                .upsert(entity_id.clone(), serde_json::to_value(&written).unwrap()),
+        )
+        .await
+        .expect("read-model commit failed — the hydrate fix has no storage");
 
-    let found = summary
-        .iter()
-        .find(|(id, _)| id == &entity_id)
-        .map(|(_, state)| state);
+    let page = model
+        .page(&ReadModelPageParams::new())
+        .await
+        .expect("read-model page failed — boot hydration is dead");
+    let found = page
+        .rows
+        .get(&entity_id)
+        .map(|row| serde_json::from_value::<Snapshot>(row.clone()).expect("row deserializes"));
 
     assert_eq!(
         found,
-        Some(&written),
-        "projection state did not survive the round-trip; a worker restart \
+        Some(written),
+        "read-model state did not survive the round-trip; a worker restart \
          would silently serve a partial read model (B14)"
     );
 }

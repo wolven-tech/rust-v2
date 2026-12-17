@@ -8,9 +8,10 @@
 
 version: 2
 updates:
-  # At most two PRs a month for the whole workspace. Each PR runs CI, and
-  # Actions minutes are an organisation-wide budget; individually-opened PRs for
-  # a 500-crate tree also get bulk-closed, which is no updates with more noise.
+  # At most two PRs a month for the whole workspace. Each one is judged by
+  # `cargo xtask ci` run locally (no workflow runs on GitHub); individually-opened
+  # PRs for a 500-crate tree also get bulk-closed, which is no updates with more
+  # noise.
   - package-ecosystem: cargo
     directory: /
     schedule:
@@ -40,11 +41,3 @@ updates:
       - dependency-name: allsource
         update-types: [version-update:semver-major, version-update:semver-minor]
 
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 1
-    groups:
-      actions:
-        patterns: ["*"]

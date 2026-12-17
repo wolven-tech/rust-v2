@@ -242,19 +242,7 @@ pub fn elapsed_seconds(started: Option<u64>, ended: Option<u64>, now: u64) -> u6
     ended.unwrap_or(now).saturating_sub(start) / 1000
 }
 
-/// `m:ss`, with hours in front past one hour.
-pub fn clock_text(total_seconds: u64) -> String {
-    let (h, m, s) = (
-        total_seconds / 3600,
-        total_seconds / 60 % 60,
-        total_seconds % 60,
-    );
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
-}
+pub use crate::internal::text::clock_secs as clock_text;
 
 /// The one-line activity: what the agent is doing, or why it is resting.
 pub fn activity_line(agent: &Agent) -> String {

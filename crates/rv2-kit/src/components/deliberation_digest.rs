@@ -304,10 +304,6 @@ pub fn initial(name: &str) -> String {
         .unwrap_or_default()
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// The digest card.
 #[component]
 pub fn DeliberationDigest(
@@ -417,12 +413,12 @@ pub fn DeliberationDigest(
                 Key::Home => {
                     event.prevent_default();
                     focus.set(Focus::None);
-                    focus_id(&focus_ids[0]);
+                    crate::internal::focus_id(&focus_ids[0]);
                     return;
                 }
                 Key::End => {
                     event.prevent_default();
-                    focus_id(&focus_ids[focus_ids.len() - 1]);
+                    crate::internal::focus_id(&focus_ids[focus_ids.len() - 1]);
                     return;
                 }
                 Key::Escape => {
@@ -436,7 +432,7 @@ pub fn DeliberationDigest(
             let next = (current + step).clamp(0, focus_ids.len() as isize - 1) as usize;
             focused_kind.set(Some(next));
             focus.set(Focus::Kind(kinds_keys[next].clone()));
-            focus_id(&focus_ids[next]);
+            crate::internal::focus_id(&focus_ids[next]);
         }
     };
 
@@ -457,7 +453,7 @@ pub fn DeliberationDigest(
                         ids.len().saturating_sub(1)
                     };
                     if let Some(id) = ids.get(index) {
-                        focus_id(id);
+                        crate::internal::focus_id(id);
                     }
                     return;
                 }
@@ -475,7 +471,7 @@ pub fn DeliberationDigest(
             let next = (current + step).clamp(0, ids.len() as isize - 1) as usize;
             focused_model.set(Some(next));
             focus.set(Focus::Model(model_keys[next].clone()));
-            focus_id(&ids[next]);
+            crate::internal::focus_id(&ids[next]);
         }
     };
 

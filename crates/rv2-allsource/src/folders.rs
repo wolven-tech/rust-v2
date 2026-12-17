@@ -199,6 +199,8 @@ mod tests {
             timestamp: "2099-12-31T23:59:59Z".into(),
             version: Some(version),
             tenant_id: Some("default".into()),
+            valid_from: None,
+            valid_to: None,
         }
     }
 

@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dioxus::prelude::*;
 
+pub(crate) mod text;
+
 /// The token sheet every component links before its own stylesheet.
 pub(crate) const KIT_CSS: Asset = asset!("/assets/kit.css");
 
@@ -109,6 +111,14 @@ pub(crate) fn focus_id(id: &str) {
     let _ = id;
 }
 
+/// Focuses the first element matching the CSS `selector` now, if there is one.
+pub(crate) fn focus_selector(selector: &str) {
+    #[cfg(target_arch = "wasm32")]
+    web::focus_selector(selector);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = selector;
+}
+
 pub(crate) fn prefers_reduced_motion() -> bool {
     #[cfg(target_arch = "wasm32")]
     return web_sys::window()
@@ -121,6 +131,18 @@ pub(crate) fn prefers_reduced_motion() -> bool {
         .is_none_or(|query| query.matches());
     #[cfg(not(target_arch = "wasm32"))]
     true
+}
+
+/// Whether the viewer allows motion. Off wasm there is no media query and the
+/// caller's `native` answer stands, which is what SSR and the tests render.
+pub(crate) fn motion_allowed(native: bool) -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = native;
+        !prefers_reduced_motion()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    native
 }
 
 pub(crate) fn use_window_resize(callback: impl FnMut() + 'static) {
@@ -391,6 +413,15 @@ mod web {
 
     pub(super) fn focus_id(id: &str) {
         if let Some(element) = html_element(id) {
+            let _ = element.focus();
+        }
+    }
+
+    pub(super) fn focus_selector(selector: &str) {
+        let element = document()
+            .and_then(|document| document.query_selector(selector).ok().flatten())
+            .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok());
+        if let Some(element) = element {
             let _ = element.focus();
         }
     }

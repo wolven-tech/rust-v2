@@ -16,8 +16,6 @@
 //! (`allframe::resilience::KeyedRateLimiter`), which is the shape getformlab
 //! uses. That resolves OQ-8 in favour of getformlab's arrangement.
 
-#![forbid(unsafe_code)]
-
 pub mod infrastructure;
 pub mod presentation;
 

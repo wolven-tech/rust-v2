@@ -402,12 +402,7 @@ fn card_rows(via: Option<&str>, count: &str) -> Vec<CardRow> {
 /// `false` when the viewer asked for reduced motion; `None` with no browser.
 fn prefers_motion() -> Option<bool> {
     #[cfg(target_arch = "wasm32")]
-    return {
-        let query = web_sys::window()?
-            .match_media("(prefers-reduced-motion: reduce)")
-            .ok()??;
-        Some(!query.matches())
-    };
+    return Some(!crate::internal::prefers_reduced_motion());
     #[cfg(not(target_arch = "wasm32"))]
     None
 }

@@ -9,6 +9,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::initial_of;
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/multi-select-lookup.css");
@@ -229,14 +230,6 @@ fn pick_next(
             )
         }
     }
-}
-
-fn initial_of(label: &str) -> String {
-    label
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().to_string())
-        .unwrap_or_default()
 }
 
 #[component]

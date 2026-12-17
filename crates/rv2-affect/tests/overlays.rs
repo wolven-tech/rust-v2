@@ -13,11 +13,8 @@ use rv2_affect::popover::{
 use rv2_affect::select::{Select, SelectOption, list_placement, select_step, typeahead_index};
 use rv2_affect::tooltip::{Tooltip, has_label};
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 fn view() -> Size {
     Size {
