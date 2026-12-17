@@ -253,6 +253,10 @@ pub fn SingleRunStatusCard(
     #[props(default)] start_collapsed: bool,
     #[props(default)] clock_ms: Option<u64>,
     #[props(default)] class_name: String,
+    /// Display only: no footer action renders and Escape refuses nothing. Collapse and the
+    /// step details still work.
+    #[props(default)]
+    read_only: bool,
 ) -> Element {
     let id = use_hook(|| format!("kit-srsc-{}", next_id()));
     let wall = use_now_ms(clock_ms, 1000);
@@ -360,6 +364,7 @@ pub fn SingleRunStatusCard(
     let request = pending_request.filter(|_| run_phase == RunPhase::AwaitingGrant);
     let actions: Vec<(RunAction, &'static str)> = footer_actions(run_phase)
         .iter()
+        .filter(|_| !read_only)
         .map(|action| (*action, action.label()))
         .collect();
     let tools: Vec<(String, String)> = step_rows
@@ -392,7 +397,7 @@ pub fn SingleRunStatusCard(
                 if open_step().is_some() {
                     open_step.set(None);
                     focus_after_frame(&escape_row_id);
-                } else if run_phase == RunPhase::AwaitingGrant {
+                } else if run_phase == RunPhase::AwaitingGrant && !read_only {
                     if let Some(handler) = &on_refuse {
                         handler.call(());
                     }

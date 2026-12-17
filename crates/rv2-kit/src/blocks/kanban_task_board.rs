@@ -19,7 +19,8 @@ use dioxus::prelude::*;
 use rv2_affect::badge::{Badge, BadgeTone};
 
 use crate::internal::{
-    KIT_CSS, class_list, focus_after_frame, next_id, prefers_motion_script, sleep,
+    KIT_CSS, class_list, focus_after_frame, focus_after_frame_scrolling, next_id,
+    prefers_reduced_motion, sleep,
 };
 
 const CSS: Asset = asset!("/assets/kanban-task-board.css");
@@ -29,19 +30,6 @@ pub const COLUMN_LIMIT: usize = 50;
 /// How long a touch rests on a card before the card lifts for dragging.
 pub const HOLD_MS: u32 = 350;
 const HOLD_SLOP_PX: f64 = 10.0;
-
-/// The board's touchmove guard is attached at mount, before any touch: a listener added during
-/// a lift arrives after Chrome has committed to scrolling, and that scroll cannot be prevented.
-fn touch_guard_js(board: &str) -> String {
-    format!(
-        "const root = document.getElementById({board:?}); \
-         if (root && !root.dataset.kbGuard) {{ \
-           root.dataset.kbGuard = '1'; \
-           root.addEventListener('touchmove', (e) => {{ if (window.__kitKbActive === {board:?}) e.preventDefault(); }}, {{ passive: false }}); \
-         }}"
-    )
-}
-const TOUCH_RELEASE_JS: &str = "window.__kitKbActive = null;";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StatusColumn {
@@ -219,7 +207,10 @@ fn column_label(columns: &[StatusColumn], id: &str) -> String {
         .unwrap_or_default()
 }
 
-fn toggle_id(mut ids: Signal<Vec<String>>, id: &str) {
+fn toggle_id(mut ids: Signal<Vec<String>>, id: &str, read_only: bool) {
+    if read_only {
+        return;
+    }
     let mut next = ids.peek().clone();
     match next.iter().position(|s| s == id) {
         Some(at) => {
@@ -230,53 +221,197 @@ fn toggle_id(mut ids: Signal<Vec<String>>, id: &str) {
     ids.set(next);
 }
 
-/// The board element and a counter bumped by each card move. The counter's effect plays the
-/// move once the new layout is in the DOM.
+/// The board element, a counter bumped by each card move, and each card's position just before
+/// the move. The counter's effect plays the move once the new layout is in the DOM.
 #[derive(Clone, Default, PartialEq)]
 struct Flip {
     board: String,
     seq: u32,
+    from: Vec<(String, f64, f64)>,
 }
 
-/// Records each card's rect and cancels running card animations, so the rects are layout only.
-fn snapshot_js(board: &str) -> String {
-    format!(
-        "const root = document.getElementById({board:?}); \
-         if (root) {{ \
-           const cards = [...root.querySelectorAll('[data-kb-card]')]; \
-           cards.forEach((el) => el.getAnimations().forEach((a) => a.cancel())); \
-           const from = {{}}; \
-           cards.forEach((el) => {{ const r = el.getBoundingClientRect(); from[el.dataset.kbCard] = [r.left, r.top]; }}); \
-           (window.__kitFlip ||= {{}})[{board:?}] = from; \
-         }}"
-    )
+/// Each card's position under `board`, after cancelling running card animations so the
+/// positions are layout only. Empty with no browser.
+fn snapshot(board: &str) -> Vec<(String, f64, f64)> {
+    #[cfg(target_arch = "wasm32")]
+    return web::snapshot(board);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = board;
+        Vec::new()
+    }
 }
 
-/// Glides every card that moved from its snapshot rect to its new one (FLIP). Cards that are
+/// Glides every card that moved from its snapshot position to its new one (FLIP). Cards that are
 /// re-created in another column also lose their first-view rise, which is cancelled first.
-fn play_js(board: &str) -> String {
-    format!(
-        "const root = document.getElementById({board:?}); \
-         const from = window.__kitFlip?.[{board:?}]; \
-         if (!root || !from) return; \
-         delete window.__kitFlip[{board:?}]; \
-         const cards = [...root.querySelectorAll('[data-kb-card]')]; \
-         cards.forEach((el) => el.getAnimations().forEach((a) => a.cancel())); \
-         if (!({motion})) return; \
-         cards.forEach((el) => {{ \
-           const before = from[el.dataset.kbCard]; \
-           if (!before) return; \
-           const r = el.getBoundingClientRect(); \
-           const dx = before[0] - r.left; \
-           const dy = before[1] - r.top; \
-           if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return; \
-           el.animate( \
-             [{{ transform: `translate(${{dx}}px, ${{dy}}px)` }}, {{ transform: 'translate(0, 0)' }}], \
-             {{ duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }} \
-           ); \
-         }});",
-        motion = prefers_motion_script()
-    )
+/// Nothing animates under reduced motion: kit.css's duration rule does not reach
+/// `Element.animate()`.
+fn play(board: &str, from: &[(String, f64, f64)]) {
+    #[cfg(target_arch = "wasm32")]
+    web::play(board, from, prefers_reduced_motion());
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (board, from, prefers_reduced_motion());
+}
+
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use dioxus::dioxus_core::{Runtime, RuntimeGuard};
+    use dioxus::prelude::*;
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen::closure::Closure;
+    use wasm_bindgen::prelude::wasm_bindgen;
+
+    use super::TouchHold;
+
+    // web-sys gates `Element.animate()` and `getAnimations()` behind
+    // `--cfg web_sys_unstable_apis`; these bind the same DOM methods directly.
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(extends = web_sys::Element)]
+        type AnimatedElement;
+
+        #[wasm_bindgen(method, js_name = getAnimations)]
+        fn get_animations(this: &AnimatedElement) -> js_sys::Array;
+
+        #[wasm_bindgen(method)]
+        fn animate(this: &AnimatedElement, keyframes: &js_sys::Array, options: &js_sys::Object);
+
+        type CardAnimation;
+
+        #[wasm_bindgen(method)]
+        fn cancel(this: &CardAnimation);
+    }
+
+    fn cards(board: &str) -> Vec<web_sys::Element> {
+        let Some(list) = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.get_element_by_id(board))
+            .and_then(|root| root.query_selector_all("[data-kb-card]").ok())
+        else {
+            return Vec::new();
+        };
+        (0..list.length())
+            .filter_map(|i| list.item(i)?.dyn_into().ok())
+            .collect()
+    }
+
+    fn cancel_all(cards: &[web_sys::Element]) {
+        for card in cards {
+            for animation in card
+                .unchecked_ref::<AnimatedElement>()
+                .get_animations()
+                .iter()
+            {
+                animation.unchecked_into::<CardAnimation>().cancel();
+            }
+        }
+    }
+
+    pub(super) fn snapshot(board: &str) -> Vec<(String, f64, f64)> {
+        let cards = cards(board);
+        cancel_all(&cards);
+        cards
+            .iter()
+            .filter_map(|card| {
+                let id = card.get_attribute("data-kb-card")?;
+                let rect = card.get_bounding_client_rect();
+                Some((id, rect.left(), rect.top()))
+            })
+            .collect()
+    }
+
+    fn object(pairs: &[(&str, wasm_bindgen::JsValue)]) -> js_sys::Object {
+        let object = js_sys::Object::new();
+        for (key, value) in pairs {
+            let _ = js_sys::Reflect::set(&object, &(*key).into(), value);
+        }
+        object
+    }
+
+    pub(super) fn play(board: &str, from: &[(String, f64, f64)], reduced: bool) {
+        let cards = cards(board);
+        cancel_all(&cards);
+        if reduced {
+            return;
+        }
+        for card in &cards {
+            let Some(id) = card.get_attribute("data-kb-card") else {
+                continue;
+            };
+            let Some((_, left, top)) = from.iter().find(|(key, _, _)| *key == id) else {
+                continue;
+            };
+            let rect = card.get_bounding_client_rect();
+            let (dx, dy) = (left - rect.left(), top - rect.top());
+            if dx.abs() < 0.5 && dy.abs() < 0.5 {
+                continue;
+            }
+            let keyframes = js_sys::Array::of2(
+                &object(&[("transform", format!("translate({dx}px, {dy}px)").into())]),
+                &object(&[("transform", "translate(0, 0)".into())]),
+            );
+            let options = object(&[
+                ("duration", 240.0.into()),
+                ("easing", "cubic-bezier(0.2, 0.8, 0.2, 1)".into()),
+            ]);
+            card.unchecked_ref::<AnimatedElement>()
+                .animate(&keyframes, &options);
+        }
+    }
+
+    pub(super) fn probe(x: f64, y: f64) -> Option<(String, Option<String>)> {
+        let document = web_sys::window()?.document()?;
+        let element = document.element_from_point(x as f32, y as f32)?;
+        let column = element
+            .closest("[data-kb-col]")
+            .ok()
+            .flatten()?
+            .get_attribute("data-kb-col")?;
+        let card = element
+            .closest("[data-kb-card]")
+            .ok()
+            .flatten()
+            .and_then(|card| card.get_attribute("data-kb-card"));
+        Some((column, card))
+    }
+
+    /// The board's non-passive `touchmove` listener, removed when dropped.
+    pub(super) struct TouchGuard {
+        target: web_sys::Element,
+        callback: Closure<dyn FnMut(web_sys::Event)>,
+    }
+
+    impl Drop for TouchGuard {
+        fn drop(&mut self) {
+            let _ = self.target.remove_event_listener_with_callback(
+                "touchmove",
+                self.callback.as_ref().unchecked_ref(),
+            );
+        }
+    }
+
+    /// Stops the page scrolling under a finger while a card is lifted. The listener runs outside
+    /// the Dioxus runtime, so it enters it to read the hold signal.
+    pub(super) fn touch_guard(board: &str, touch: Signal<TouchHold>) -> Option<TouchGuard> {
+        let target = web_sys::window()?.document()?.get_element_by_id(board)?;
+        let runtime = Runtime::try_current()?;
+        let callback = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
+            let _guard = RuntimeGuard::new(runtime.clone());
+            if touch.peek().active {
+                event.prevent_default();
+            }
+        });
+        let options = web_sys::AddEventListenerOptions::new();
+        options.set_passive(false);
+        target
+            .add_event_listener_with_callback_and_add_event_listener_options(
+                "touchmove",
+                callback.as_ref().unchecked_ref(),
+                &options,
+            )
+            .ok()?;
+        Some(TouchGuard { target, callback })
+    }
 }
 
 /// Keeps the board's copy current and reports the full list to the host.
@@ -285,10 +420,14 @@ struct BoardSink {
     items: Signal<Vec<WorkItem>>,
     on_update: Option<EventHandler<Vec<WorkItem>>>,
     flip: Signal<Flip>,
+    read_only: bool,
 }
 
 impl BoardSink {
     fn commit(self, next: Vec<WorkItem>) {
+        if self.read_only {
+            return;
+        }
         let mut items = self.items;
         items.set(next.clone());
         if let Some(handler) = self.on_update {
@@ -298,11 +437,14 @@ impl BoardSink {
 
     /// Commits a card move. The rects are read before the new list renders.
     fn commit_move(self, next: Vec<WorkItem>) {
+        if self.read_only {
+            return;
+        }
         let board = self.flip.peek().board.clone();
-        document::eval(&snapshot_js(&board));
+        let from = snapshot(&board);
         let mut flip = self.flip;
         let seq = flip.peek().seq.wrapping_add(1);
-        flip.set(Flip { board, seq });
+        flip.set(Flip { board, seq, from });
         self.commit(next);
     }
 }
@@ -383,44 +525,48 @@ impl Drag {
         let card = self.dragging.peek().clone();
         let fallback = self.drop_at.peek().clone();
         self.reset();
-        document::eval(TOUCH_RELEASE_JS);
         let Some(card) = card else { return };
-        let columns = columns.to_vec();
-        spawn(async move {
-            let probed = match at {
-                Some((x, y)) => probe_target(x, y).await,
-                None => None,
-            };
-            if let Some((column, before)) = probed.or(fallback) {
-                self.drop_onto(&card, &column, before.as_deref(), &columns);
-            }
-        });
+        let probed = at.and_then(|(x, y)| probe_target(x, y));
+        if let Some((column, before)) = probed.or(fallback) {
+            self.drop_onto(&card, &column, before.as_deref(), columns);
+        }
     }
 }
 
-fn focus_card(id: &str) {
-    document::eval(&format!(
-        "requestAnimationFrame(() => document.getElementById({id:?})?.focus({{ preventScroll: true }}));"
-    ));
+/// The drop target under a viewport point, or `None` when the point is off every column (and
+/// always with no browser).
+fn probe_target(x: f64, y: f64) -> Option<DropAt> {
+    #[cfg(target_arch = "wasm32")]
+    return web::probe(x, y);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = (x, y);
+        None
+    }
 }
 
-/// Element at the pointer, as `[column id, card id]`; each `null` when not on one.
-fn probe_js(x: f64, y: f64) -> String {
-    format!(
-        "const el = document.elementFromPoint({x}, {y}); \
-         const col = el && el.closest('[data-kb-col]'); \
-         const card = el && el.closest('[data-kb-card]'); \
-         return [col ? col.dataset.kbCol : null, card ? card.dataset.kbCard : null];"
-    )
-}
-
-/// The drop target under a viewport point, or `None` when the point is off every column.
-async fn probe_target(x: f64, y: f64) -> Option<DropAt> {
-    let value = document::eval(&probe_js(x, y)).await.ok()?;
-    let parts = value.as_array()?;
-    let column = parts.first()?.as_str()?.to_string();
-    let card = parts.get(1).and_then(|v| v.as_str()).map(str::to_string);
-    Some((column, card))
+/// Holds the board's `touchmove` guard from mount to unmount. It is attached before any touch: a
+/// listener added during a lift arrives after Chrome has committed to scrolling, and that scroll
+/// cannot be prevented.
+fn use_touch_guard(board: &str, touch: Signal<TouchHold>) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        let guard = use_hook(|| Rc::new(RefCell::new(None::<web::TouchGuard>)));
+        let slot = guard.clone();
+        let board = board.to_string();
+        use_effect(move || {
+            if slot.borrow().is_none() {
+                *slot.borrow_mut() = web::touch_guard(&board, touch);
+            }
+        });
+        use_drop(move || {
+            guard.borrow_mut().take();
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = (board, touch);
 }
 
 #[component]
@@ -435,6 +581,13 @@ pub fn KanbanTaskBoard(
     #[props(default)] on_items_update: Option<EventHandler<Vec<WorkItem>>>,
     #[props(default)] initial_view: ViewMode,
     #[props(default, into)] extra_classes: String,
+    /// The board only shows: no drag, keyboard move, quick-add, detail panel or star toggle,
+    /// and it changes none of its items. Search, filters and view stay.
+    #[props(default)]
+    read_only: bool,
+    /// Called with the card a person clicks or activates with Enter.
+    #[props(default)]
+    on_open: Option<EventHandler<WorkItem>>,
 ) -> Element {
     let items = use_signal(|| work_items.clone());
     let mut search = use_signal(String::new);
@@ -451,33 +604,29 @@ pub fn KanbanTaskBoard(
     let starred = use_signal(|| starred_ids.clone());
     let mut starred_only = use_signal(|| false);
     let touch = use_signal(TouchHold::default);
-    let touch_probing = use_signal(|| false);
     let board_dom = use_hook(|| format!("kit-kb-{}", next_id()));
     let flip = use_signal({
         let board_dom = board_dom.clone();
         move || Flip {
             board: board_dom.clone(),
             seq: 0,
+            from: Vec::new(),
         }
     });
-    use_effect({
-        let board_dom = board_dom.clone();
-        move || {
-            document::eval(&touch_guard_js(&board_dom));
-        }
-    });
+    use_touch_guard(&board_dom, touch);
     use_effect(move || {
-        let Flip { board, seq } = flip();
+        let Flip { board, seq, from } = flip();
         if seq == 0 {
             return;
         }
-        document::eval(&play_js(&board));
+        play(&board, &from);
     });
 
     let sink = BoardSink {
         items,
         on_update: on_items_update,
         flip,
+        read_only,
     };
     let drag = Drag {
         sink,
@@ -497,7 +646,9 @@ pub fn KanbanTaskBoard(
     let total = board.len();
     let compact = view() == ViewMode::Compact;
     let root_class = class_list("kit-kb", &extra_classes);
-    let open_item = open_card().and_then(|id| board.iter().find(|i| i.id == id).cloned());
+    let open_item = open_card()
+        .filter(|_| !read_only)
+        .and_then(|id| board.iter().find(|i| i.id == id).cloned());
     let columns = status_columns.clone();
     let shown_total = visible.len();
     let count_text = if shown_total == total {
@@ -593,7 +744,7 @@ pub fn KanbanTaskBoard(
                         let remaining = count.saturating_sub(limit);
                         let heading_id = format!("kit-kb-{cid}-h");
                         let add_id = format!("kit-kb-{cid}-add");
-                        let adding_here = adding() == Some(cid.clone());
+                        let adding_here = !read_only && adding() == Some(cid.clone());
                         let is_over = over_now.as_deref() == Some(cid.as_str()) && dragging_now.is_some();
                         let end_line = dragging_now.is_some() && drop_now == Some((cid.clone(), None));
                         let quick_cid = cid.clone();
@@ -604,7 +755,7 @@ pub fn KanbanTaskBoard(
                                 "data-kb-col": "{cid}",
                                 "data-over": is_over.then_some("true"),
                                 ondragover: move |e: DragEvent| {
-                                    if dragging.peek().is_none() { return; }
+                                    if read_only || dragging.peek().is_none() { return; }
                                     e.prevent_default();
                                     drag.set_over(&column_cid);
                                     drag.set_drop((column_cid.clone(), None));
@@ -612,6 +763,7 @@ pub fn KanbanTaskBoard(
                                 ondrop: {
                                     let target = cid.clone();
                                     move |e: DragEvent| {
+                                        if read_only { return; }
                                         e.prevent_default();
                                         let Some(card) = dragging.peek().clone() else { return };
                                         let before = match drop_at.peek().as_ref() {
@@ -624,18 +776,20 @@ pub fn KanbanTaskBoard(
                                 },
                                 header { class: "kit-kb__col-head",
                                     h3 { id: "{heading_id}", class: "kit-kb__col-title", "{column.label} " span { class: "kit-kb__count", "{count}" } }
-                                    button {
-                                        id: "{add_id}",
-                                        r#type: "button",
-                                        class: "kit-kb__add",
-                                        "aria-label": "Add a task to {column.label}",
-                                        onclick: move |_| {
-                                            adding.set(Some(quick_cid.clone()));
-                                            new_title.set(String::new());
-                                            let field = format!("kit-kb-{quick_cid}-field");
-                                            crate::internal::focus_after_frame(&field);
-                                        },
-                                        "+"
+                                    if !read_only {
+                                        button {
+                                            id: "{add_id}",
+                                            r#type: "button",
+                                            class: "kit-kb__add",
+                                            "aria-label": "Add a task to {column.label}",
+                                            onclick: move |_| {
+                                                if read_only { return; }
+                                                adding.set(Some(quick_cid.clone()));
+                                                new_title.set(String::new());
+                                                focus_after_frame_scrolling(&format!("kit-kb-{quick_cid}-field"));
+                                            },
+                                            "+"
+                                        }
                                     }
                                 }
                                 if adding_here {
@@ -676,7 +830,7 @@ pub fn KanbanTaskBoard(
                                                             adding.set(None);
                                                             new_title.set(String::new());
                                                             sink.commit(next);
-                                                            focus_card(&format!("kit-kb-card-{id}"));
+                                                            focus_after_frame(&format!("kit-kb-card-{id}"));
                                                         }
                                                         Key::Escape => {
                                                             e.prevent_default();
@@ -717,11 +871,11 @@ pub fn KanbanTaskBoard(
                                             let hover_card = card.id.clone();
                                             let columns_for_up = columns.clone();
                                             let columns_for_cancel = columns.clone();
-                                            let board_lift = board_dom.clone();
+                                            let opened_card = card.clone();
                                             rsx! {
                                                 li { key: "{card.id}", class: "kit-kb__card-item", "data-kb-card": "{card.id}", style: "--kit-i: {i};",
                                                     ondragover: move |e: DragEvent| {
-                                                        if dragging.peek().is_none() { return; }
+                                                        if read_only || dragging.peek().is_none() { return; }
                                                         e.prevent_default();
                                                         e.stop_propagation();
                                                         drag.set_over(&hover_cid);
@@ -734,21 +888,21 @@ pub fn KanbanTaskBoard(
                                                         id: "{card_dom}",
                                                         r#type: "button",
                                                         class: "kit-kb__card",
-                                                        draggable: "true",
+                                                        draggable: if read_only { "false" } else { "true" },
                                                         "aria-pressed": if selected { "true" } else { "false" },
                                                         "data-selected": selected.then_some("true"),
                                                         "data-dragging": (dragging_now.as_deref() == Some(card.id.as_str())).then_some("true"),
                                                         ondragstart: move |_| {
+                                                            if read_only { return; }
                                                             let mut dragging = dragging;
                                                             dragging.set(Some(start_id.clone()));
                                                         },
                                                         ondragend: move |_| drag.reset(),
                                                         onpointerdown: move |e: PointerEvent| {
-                                                            if e.pointer_type() != "touch" { return; }
+                                                            if read_only || e.pointer_type() != "touch" { return; }
                                                             let p = e.client_coordinates();
                                                             let token = touch.peek().token + 1;
                                                             let armed = touch_id.clone();
-                                                            let lift_board = board_lift.clone();
                                                             let mut hold = touch;
                                                             hold.set(TouchHold { token, armed: Some(armed.clone()), origin: (p.x, p.y), active: false, moved: false });
                                                             spawn(async move {
@@ -766,7 +920,6 @@ pub fn KanbanTaskBoard(
                                                                 over.set(None);
                                                                 let mut drop_at = drag.drop_at;
                                                                 drop_at.set(None);
-                                                                document::eval(&format!("window.__kitKbActive = {lift_board:?};"));
                                                             });
                                                         },
                                                         onpointermove: move |e: PointerEvent| {
@@ -787,20 +940,11 @@ pub fn KanbanTaskBoard(
                                                                 }
                                                                 return;
                                                             }
-                                                            if *touch_probing.peek() { return; }
-                                                            let mut probing = touch_probing;
-                                                            probing.set(true);
-                                                            let (x, y) = (p.x, p.y);
-                                                            spawn(async move {
-                                                                let found = probe_target(x, y).await;
-                                                                let mut probing = touch_probing;
-                                                                probing.set(false);
-                                                                if dragging.peek().is_none() { return; }
-                                                                if let Some((column, card)) = found {
-                                                                    drag.set_over(&column);
-                                                                    drag.set_drop((column, card));
-                                                                }
-                                                            });
+                                                            if dragging.peek().is_none() { return; }
+                                                            if let Some((column, card)) = probe_target(p.x, p.y) {
+                                                                drag.set_over(&column);
+                                                                drag.set_drop((column, card));
+                                                            }
                                                         },
                                                         onpointerup: move |e: PointerEvent| {
                                                             if e.pointer_type() != "touch" { return; }
@@ -816,9 +960,15 @@ pub fn KanbanTaskBoard(
                                                                 hold.write().moved = false;
                                                                 return;
                                                             }
-                                                            open_card.set(Some(card_id.clone()));
+                                                            if let Some(handler) = on_open {
+                                                                handler.call(opened_card.clone());
+                                                            }
+                                                            if !read_only {
+                                                                open_card.set(Some(card_id.clone()));
+                                                            }
                                                         },
                                                         onkeydown: move |e: KeyboardEvent| {
+                                                            if read_only { return; }
                                                             let next = match e.key() {
                                                                 Key::ArrowLeft => move_column(&key_board, &key_columns, &key_id, -1),
                                                                 Key::ArrowRight => move_column(&key_board, &key_columns, &key_id, 1),
@@ -831,7 +981,7 @@ pub fn KanbanTaskBoard(
                                                                 let mut announce = announce;
                                                                 announce.set(format!("Moved {}", key_cid));
                                                                 sink.commit_move(next);
-                                                                focus_card(&format!("kit-kb-card-{key_id}"));
+                                                                focus_after_frame(&format!("kit-kb-card-{key_id}"));
                                                             }
                                                         },
                                                         span { class: "kit-kb__id", "{identifier}" }
@@ -861,13 +1011,19 @@ pub fn KanbanTaskBoard(
                                                             }
                                                         }
                                                     }
-                                                    button {
-                                                        r#type: "button",
-                                                        class: "kit-kb__star",
-                                                        "aria-pressed": if is_starred { "true" } else { "false" },
-                                                        "aria-label": "{star_label}",
-                                                        onclick: move |_| toggle_id(starred, &star_id),
-                                                        span { "aria-hidden": "true", "★" }
+                                                    if !read_only {
+                                                        button {
+                                                            r#type: "button",
+                                                            class: "kit-kb__star",
+                                                            "aria-pressed": if is_starred { "true" } else { "false" },
+                                                            "aria-label": "{star_label}",
+                                                            onclick: move |_| toggle_id(starred, &star_id, read_only),
+                                                            span { "aria-hidden": "true", "★" }
+                                                        }
+                                                    } else if is_starred {
+                                                        span { class: "kit-kb__star", "data-starred": "true", role: "img", "aria-label": "Starred",
+                                                            span { "aria-hidden": "true", "★" }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1031,7 +1187,7 @@ pub fn KanbanTaskBoard(
                                 r#type: "button",
                                 class: "kit-kb__chip",
                                 "aria-pressed": if panel_starred { "true" } else { "false" },
-                                onclick: move |_| toggle_id(starred, &star_key),
+                                onclick: move |_| toggle_id(starred, &star_key, read_only),
                                 "Star task"
                             }
                             p { class: "kit-kb__meta", "Assignee: {assignee_name}" }

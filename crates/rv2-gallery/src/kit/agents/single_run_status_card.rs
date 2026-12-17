@@ -53,6 +53,19 @@ pub fn SingleRunStatusCardDemo() -> Element {
                 on_open_log: move |_| last.set("open log".into()),
             }
             div { class: "gl-out", "data-out": "single-run-status-card", "{last()}" }
+            p { "Read only, awaiting a grant: no footer controls, and Escape refuses nothing." }
+            SingleRunStatusCard {
+                run_phase: RunPhase::AwaitingGrant,
+                worker_identity: WorkerIdentity { display_label: "Review agent".into(), role_label: Some("Reviewer".into()), mark: None },
+                step_rows: vec![
+                    step("r1", "Read the diff", StepKind::Inspect, StepState::Succeeded, "Files", "src/parse.rs", Some(9_000)),
+                    step("r2", "Run the suite", StepKind::Execute, StepState::InProgress, "Shell", "cargo test", None),
+                ],
+                started_at_ms: Some(gallery_now() - 120_000),
+                clock_ms: Some(gallery_now()),
+                pending_request: Some(PendingRequest { request_title: "Run cargo test".into(), request_command: Some("cargo test".into()) }),
+                read_only: true,
+            }
         }
     }
 }

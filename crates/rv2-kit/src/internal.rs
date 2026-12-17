@@ -6,6 +6,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dioxus::prelude::*;
 
+// The path is explicit because tests/internal_helpers.rs includes this file by
+// `#[path]`, where a bare `mod text;` would look for src/text.rs.
+#[path = "internal/text.rs"]
 pub(crate) mod text;
 
 /// The token sheet every component links before its own stylesheet.
@@ -103,6 +106,16 @@ pub(crate) fn focus_after_frame(id: &str) {
     let _ = id;
 }
 
+/// Like [`focus_after_frame`], without `preventScroll`: the browser scrolls the
+/// element into view as it focuses it. For a field that has just appeared and
+/// must be seen to be typed in.
+pub(crate) fn focus_after_frame_scrolling(id: &str) {
+    #[cfg(target_arch = "wasm32")]
+    web::focus_after_frame_scrolling(id);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = id;
+}
+
 /// Focuses the element with `id` now, if it exists.
 pub(crate) fn focus_id(id: &str) {
     #[cfg(target_arch = "wasm32")]
@@ -117,6 +130,22 @@ pub(crate) fn focus_selector(selector: &str) {
     web::focus_selector(selector);
     #[cfg(not(target_arch = "wasm32"))]
     let _ = selector;
+}
+
+/// Focuses the element with `id` now without scrolling the page to it, if it
+/// exists.
+pub(crate) fn focus_id_quiet(id: &str) {
+    #[cfg(target_arch = "wasm32")]
+    web::focus_id_quiet(id);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = id;
+}
+
+/// Moves focus into a dialog panel when it mounts; the panel is `tabindex="-1"`.
+pub(crate) fn focus_on_mount(event: MountedEvent) {
+    spawn(async move {
+        let _ = event.set_focus(true).await;
+    });
 }
 
 pub(crate) fn prefers_reduced_motion() -> bool {
@@ -411,6 +440,17 @@ mod web {
         });
     }
 
+    pub(super) fn focus_after_frame_scrolling(id: &str) {
+        let id = id.to_string();
+        wasm_bindgen_futures::spawn_local(async move {
+            next_frame().await;
+            next_frame().await;
+            if let Some(element) = html_element(&id) {
+                let _ = element.focus();
+            }
+        });
+    }
+
     pub(super) fn focus_id(id: &str) {
         if let Some(element) = html_element(id) {
             let _ = element.focus();
@@ -423,6 +463,14 @@ mod web {
             .and_then(|element| element.dyn_into::<web_sys::HtmlElement>().ok());
         if let Some(element) = element {
             let _ = element.focus();
+        }
+    }
+
+    pub(super) fn focus_id_quiet(id: &str) {
+        if let Some(element) = html_element(id) {
+            let options = web_sys::FocusOptions::new();
+            options.set_prevent_scroll(true);
+            let _ = element.focus_with_options(&options);
         }
     }
 
@@ -474,7 +522,7 @@ mod web {
             if el.has_attribute(marker) {
                 return None;
             }
-            let _ = el.set_attribute(marker, "1");
+            let _ = el.toggle_attribute_with_force(marker, true);
             let at_end = Rc::new(std::cell::Cell::new(true));
             let on_scroll = {
                 let (el, at_end) = (el.clone(), at_end.clone());

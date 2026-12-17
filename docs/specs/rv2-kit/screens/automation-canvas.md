@@ -23,6 +23,10 @@ Users compose a flow from linked steps. Every flow starts at a trigger and grows
 | on_run | () => void | Fired when a test execution starts. |
 | on_publish | () => void | Fired by the publish control in the breadcrumb bar. |
 | on_navigate | (label: string) => void | Fired by a sidebar entry. |
+| read_only | boolean | Display only. No palette or palette drop, node drag, Alt+arrow nudge, Delete/Backspace, Ctrl/Cmd+Z, connecting or port picker, `a` hotkey, add-on-link, empty-state add, comment tool or Resolve, settings panel, run area or Publish; no structural callback fires. Selection, arrow keys, Home/End, Escape, pan, zoom, fit and opening a comment stay. |
+| bare | boolean | Drops the sidebar and the breadcrumb bar. |
+| initial_selected | node_id? | Step selected at mount. Mounting with it fires no `on_select`. |
+| on_select | (node_id?) => void | Fired once per selection change, from every path that changes it: pointer, arrow keys, Home/End, Escape, backdrop click. |
 
 The shell sidebar holds nine destinations. Two sit at the top, Workflows and Runs (which shows a count); the rest, read bottom to top, are Settings, Knowledge, Workspace, Data tables, Variables, Integrations and Templates.
 
