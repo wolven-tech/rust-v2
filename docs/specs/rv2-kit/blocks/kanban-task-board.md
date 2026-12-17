@@ -13,6 +13,8 @@ A board where tasks move between status columns. People drag or keyboard-move ca
 - `member_options`: list of { id, name, avatar }.
 - `on_items_update(work_items)`: called with the full list after each move, edit, add or delete.
 - `initial_view`: "comfortable" | "compact".
+- `read_only`: when true the board only displays. No drag, keyboard move, quick add, star toggle or detail panel; a starred card shows a static star. Search, label filter and the view toggle still work. `on_items_update` is never called.
+- `on_open(work_item)`: called when a card is clicked, in both modes.
 - `extra_classes`.
 
 ## Anatomy

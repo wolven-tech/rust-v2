@@ -9,7 +9,6 @@
 
 use dioxus::prelude::*;
 
-use crate::components::agent_context_map::focus_on_mount;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/automation-flow-editor.css");
@@ -463,7 +462,7 @@ pub fn AutomationFlowEditor(
                         Key::Escape => {
                             if let Some(anchor) = menu_at() {
                                 menu_at.set(None);
-                                crate::internal::focus_id(&format!("{anchor}-plus"));
+                                focus_id(&format!("{anchor}-plus"));
                             } else {
                                 selected.set(None);
                                 if let Some(h) = on_select {
@@ -487,7 +486,7 @@ pub fn AutomationFlowEditor(
                                     }
                                     if let Some(target) = focus_target {
                                         focused.set(Some(target.clone()));
-                                        crate::internal::focus_id(&format!("{target}-btn"));
+                                        focus_id(&format!("{target}-btn"));
                                     }
                                     announce.set("Step removed".to_string());
                                 }
@@ -522,7 +521,7 @@ pub fn AutomationFlowEditor(
                             if let Some(h) = on_select {
                                 h.call(Some(next.clone()));
                             }
-                            crate::internal::focus_id(&format!("{next}-btn"));
+                            focus_id(&format!("{next}-btn"));
                         }
                         Key::Character(c) if (mods.meta() || mods.ctrl()) && (c == "z" || c == "Z") => {
                             event.prevent_default();
@@ -629,10 +628,10 @@ pub fn AutomationFlowEditor(
                                     if let Some(h) = on_select {
         h.call(Some(id.clone()));
     }
-                                    let script = format!("document.getElementById('{id}-btn')?.focus();");
+                                    let target = format!("{id}-btn");
                                     spawn(async move {
                                         sleep(16).await;
-                                        document::eval(&script);
+                                        focus_id(&target);
                                     });
                                 }
                                 menu_at.set(None);

@@ -111,7 +111,8 @@ pub struct RosterEntry {
     pub current_activity: Option<String>,
     pub last_run_label: Option<String>,
     pub runs_this_week: u32,
-    pub cost_this_week: f64,
+    /// `None` when the week's cost is not known; it renders as "—", never as a price.
+    pub cost_this_week: Option<f64>,
     pub daily_run_counts: Vec<u32>,
     pub owner_name: Option<String>,
     pub instruction_text: Option<String>,
@@ -170,6 +171,11 @@ pub fn name_mark(name: &str) -> String {
         .map_or_else(|| "?".to_string(), |c| c.to_uppercase().collect())
 }
 
+/// `$8.40`, or `—` when the cost is not known.
+pub fn cost_text(cost: Option<f64>) -> String {
+    cost.map_or_else(|| "—".to_string(), |amount| format!("${amount:.2}"))
+}
+
 /// Whether the New agent form can create an agent.
 pub fn form_ready(name: &str) -> bool {
     !name.trim().is_empty()
@@ -204,6 +210,13 @@ pub fn AgentRoster(
     #[props(default)] on_message: Option<EventHandler<RosterEntry>>,
     #[props(default)] on_create: Option<EventHandler<NewAgent>>,
     #[props(default)] on_navigate: Option<EventHandler<String>>,
+    /// Called with the agent whose card is clicked, in both modes.
+    #[props(default)]
+    on_open: Option<EventHandler<RosterEntry>>,
+    /// Display only: no New agent control or form, and no detail panel with its Pause,
+    /// Resume and Message. Cards report through `on_open`; the layout toggle still works.
+    #[props(default)]
+    read_only: bool,
 ) -> Element {
     let uid = use_hook(next_id);
     let mut view = use_signal(move || initial_view);
@@ -218,7 +231,10 @@ pub fn AgentRoster(
 
     let summary = summary_text(&roster_entries);
     let order: Vec<String> = roster_entries.iter().map(|e| e.id.clone()).collect();
-    let open_entry = open_id().and_then(|id| roster_entries.iter().find(|e| e.id == id).cloned());
+    let open_entry = open_id()
+        .filter(|_| !read_only)
+        .and_then(|id| roster_entries.iter().find(|e| e.id == id).cloned());
+    let form_shown = form_open() && !read_only;
     let pending_now = pending();
     let name_now = form_name();
     let mark_now = name_mark(&name_now);
@@ -232,7 +248,7 @@ pub fn AgentRoster(
 
     let mut create = move || {
         let name = form_name().trim().to_string();
-        if !form_ready(&name) {
+        if read_only || !form_ready(&name) {
             return;
         }
         let agent = NewAgent {
@@ -286,19 +302,21 @@ pub fn AgentRoster(
                             }
                         }
                     }
-                    button {
-                        id: "kit-ro-{uid}-new",
-                        r#type: "button",
-                        class: "kit-ro__primary",
-                        "aria-expanded": form_open().to_string(),
-                        "aria-controls": "{form_id}",
-                        onclick: move |_| form_open.toggle(),
-                        "New agent"
+                    if !read_only {
+                        button {
+                            id: "kit-ro-{uid}-new",
+                            r#type: "button",
+                            class: "kit-ro__primary",
+                            "aria-expanded": form_open().to_string(),
+                            "aria-controls": "{form_id}",
+                            onclick: move |_| form_open.toggle(),
+                            "New agent"
+                        }
                     }
                 }
             }
 
-            if form_open() {
+            if form_shown {
                 form {
                     id: "{form_id}",
                     class: "kit-ro__form",
@@ -391,12 +409,16 @@ pub fn AgentRoster(
 
             if is_empty && !is_loading {
                 div { class: "kit-ro__empty",
-                    p { "No agents yet. Add one to start your team." }
-                    button {
-                        r#type: "button",
-                        class: "kit-ro__primary",
-                        onclick: move |_| form_open.set(true),
-                        "New agent"
+                    if read_only {
+                        p { "No agents yet." }
+                    } else {
+                        p { "No agents yet. Add one to start your team." }
+                        button {
+                            r#type: "button",
+                            class: "kit-ro__primary",
+                            onclick: move |_| form_open.set(true),
+                            "New agent"
+                        }
                     }
                 }
             } else if is_loading {
@@ -427,7 +449,8 @@ pub fn AgentRoster(
                                 let state_label = state.label();
                                 let model = format!("{} · {}", entry.model_name, entry.model_provider.label());
                                 let runs = entry.runs_this_week.to_string();
-                                let cost = format!("${:.2}", entry.cost_this_week);
+                                let cost = cost_text(entry.cost_this_week);
+                                let opened = entry.clone();
                                 let display = entry.display_name.clone();
                                 let role = entry.role_label.clone();
                                 let card_id = format!("{grid_base}-{}", entry.id);
@@ -445,7 +468,12 @@ pub fn AgentRoster(
                                             "aria-current": is_open.then_some("true"),
                                             onclick: {
                                                 let pick = self_id.clone();
-                                                move |_| open_id.set(Some(pick.clone()))
+                                                move |_| {
+                                                    if let Some(handler) = on_open {
+                                                        handler.call(opened.clone());
+                                                    }
+                                                    open_id.set(Some(pick.clone()));
+                                                }
                                             },
                                             onkeydown: move |event: KeyboardEvent| {
                                                 let here = focus_order.iter().position(|id| *id == self_id).unwrap_or(0);
@@ -501,7 +529,7 @@ pub fn AgentRoster(
                             let skills_line = entry.skill_names.join(", ");
                             let apps = entry.app_refs.clone();
                             let recent = entry.recent_tasks.clone();
-                            let cost = format!("${:.2}", entry.cost_this_week);
+                            let cost = cost_text(entry.cost_this_week);
                             let owner = entry.owner_name.clone().unwrap_or_else(|| "You".to_string());
                             let last_run = entry.last_run_label.clone().unwrap_or_else(|| "No runs yet".to_string());
                             let nav_skills_label = format!("Skills ({nav_skills})");

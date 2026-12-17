@@ -15,8 +15,10 @@ workspace = true
 [dependencies]
 chrono.workspace = true
 memchr = "2.8.4"
+proc-macro2 = "1.0.107"
 rv2-isa = { path = "../isa" }
 serde_json.workspace = true
 sha2.workspace = true
+syn = { version = "2.0.119", features = ["full", "visit"] }
 toml = "0.8.23"
 rv2-a2ui.workspace = true

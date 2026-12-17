@@ -80,6 +80,16 @@ pub fn AgentTaskBoardDemo() -> Element {
                 }
             }
             div { class: "gl-out", "data-out": "agent-task-board", "{last()}" }
+            p { "Read only: no New task, no panel actions. Clicking a card reports it." }
+            div { style: "height: 640px; overflow: auto;",
+                AgentTaskBoard {
+                    tasks: tasks(),
+                    agents: demo_agents(),
+                    clock_ms: Some(now),
+                    read_only: true,
+                    on_open: move |task: TaskRecord| last.set(format!("open {} (read only)", task.id)),
+                }
+            }
         }
         Item { slug: "agent-task-board-empty", name: "AgentTaskBoard (empty)",
             div { style: "height: 640px; overflow: auto;",

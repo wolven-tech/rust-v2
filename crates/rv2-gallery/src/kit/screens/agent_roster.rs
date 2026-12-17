@@ -16,7 +16,7 @@ fn roster_entry(id: &str, name: &str, state: RunState) -> RosterEntry {
         current_activity: Some("Reading the Q3 notes".into()),
         last_run_label: Some("12 min ago".into()),
         runs_this_week: 14,
-        cost_this_week: 8.4,
+        cost_this_week: Some(8.4),
         daily_run_counts: vec![1, 2, 0, 3, 4, 2, 2],
         owner_name: Some("Dana".into()),
         instruction_text: Some("Summarise new notes.\nKeep claims sourced.\nFlag anything unclear.\nAsk before publishing.".into()),
@@ -46,6 +46,9 @@ pub fn AgentRosterDemo() -> Element {
         entry.identity_hue_token = Some(hue.to_string());
     }
     let empty: Vec<RosterEntry> = Vec::new();
+    let mut unpriced = roster_entry("kai", "Kai", RunState::Idle);
+    unpriced.cost_this_week = None;
+    let read_only_entries = vec![entries[0].clone(), unpriced];
     rsx! {
         Item { slug: "agent-roster", name: "AgentRoster",
             div { style: "height: 720px; overflow: auto;",
@@ -61,6 +64,12 @@ pub fn AgentRosterDemo() -> Element {
                 }
             }
             div { class: "gl-out", "data-out": "agent-roster", "{last()}" }
+            p { "Read only: no New agent and no detail panel. Kai's cost is unknown and shows —." }
+            AgentRoster {
+                roster_entries: read_only_entries,
+                read_only: true,
+                on_open: move |entry: RosterEntry| last.set(format!("open {} (read only)", entry.id)),
+            }
         }
         Item { slug: "agent-roster-empty", name: "AgentRoster (empty)",
             div { style: "height: 640px; overflow: auto;",

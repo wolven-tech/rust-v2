@@ -2,9 +2,17 @@
 #[path = "../src/kit_eval.rs"]
 mod kit_eval;
 
+#[allow(dead_code)]
+#[path = "../src/kit_scan.rs"]
+mod kit_scan;
+
 use std::collections::BTreeMap;
 
 use kit_eval::{count_calls, judge, parse_ratchet};
+
+/// The ratchet at this change's base, committed because CI checks out shallow
+/// and no git history can be read.
+const BASE_RATCHET: &str = "tooling/xtask/fixtures/kit-eval-ratchet-c3d76ac.txt";
 
 fn map(pairs: &[(&str, usize)]) -> BTreeMap<String, usize> {
     pairs
@@ -15,8 +23,22 @@ fn map(pairs: &[(&str, usize)]) -> BTreeMap<String, usize> {
 
 #[test]
 fn calls_are_counted_and_comments_are_not() {
-    let code = "document::eval(\"a\");\n// document::eval in a comment\nlet x = document::eval(&s); document::eval(&t);\n";
-    assert_eq!(count_calls(code), 3);
+    let code = "fn f() {\ndocument::eval(\"a\");\n// document::eval in a comment\nlet x = document::eval(&s); document::eval(&t);\n}\n";
+    assert_eq!(count_calls(code).unwrap(), 3);
+}
+
+#[test]
+fn the_new_counter_never_holds_more_than_the_base_ratchet() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let base = parse_ratchet(&std::fs::read_to_string(root.join(BASE_RATCHET)).unwrap());
+    let now = parse_ratchet(&std::fs::read_to_string(root.join(kit_eval::RATCHET)).unwrap());
+    for (file, count) in &now {
+        let allowed = base.get(file).copied();
+        assert!(
+            allowed.is_some_and(|allowed| *count <= allowed),
+            "{file}: {count} on the ratchet, {allowed:?} at the base"
+        );
+    }
 }
 
 #[test]

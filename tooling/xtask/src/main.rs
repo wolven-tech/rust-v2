@@ -30,6 +30,8 @@
 //! - `cargo xtask kit-prefixes` — the rv2-kit class-block ownership scan alone.
 //! - `cargo xtask kit-eval [--write]` — the kit's `document::eval` ratchet alone;
 //!   `--write` lowers it to today's counts.
+//! - `cargo xtask kit-reach [--islands <dir>] <path>…` — every kit file the
+//!   given components reach, with its evals, raw HTML and URL sinks.
 //! - `cargo xtask live` — run the tests that need a live Core.
 //! - `cargo xtask collection` — build the public A2UI collection and test the
 //!   staged site in Chrome.
@@ -53,6 +55,8 @@ mod dockerfile;
 mod kit_colours;
 mod kit_eval;
 mod kit_prefixes;
+mod kit_reach;
+mod kit_scan;
 mod process;
 mod protection;
 mod styles;
@@ -80,6 +84,10 @@ fn main() -> std::process::ExitCode {
                 kit_eval::check(&root)
             }
         }),
+        Some("kit-reach") => styles::workspace_root().and_then(|root| {
+            let args: Vec<String> = std::env::args().skip(2).collect();
+            kit_reach::run(&root, &args)
+        }),
         Some("wasm") => wasm_boundary(),
         Some("live") => live(),
         Some("collection") => collection(),
@@ -98,7 +106,7 @@ fn main() -> std::process::ExitCode {
                 eprintln!("unknown task: {name}\n");
             }
             eprintln!(
-                "usage: cargo xtask <ci [lint|build|test|verify]|styles|kit-colours|kit-prefixes|kit-eval [--write]|wasm|live|collection|core|stage-web|stage-cloudflare|prepare-cloudflare|receipt-cloudflare|stage-app|indexnow|protection [--apply]>"
+                "usage: cargo xtask <ci [lint|build|test|verify]|styles|kit-colours|kit-prefixes|kit-eval [--write]|kit-reach [--islands <dir>] <path>...|wasm|live|collection|core|stage-web|stage-cloudflare|prepare-cloudflare|receipt-cloudflare|stage-app|indexnow|protection [--apply]>"
             );
             return std::process::ExitCode::FAILURE;
         }

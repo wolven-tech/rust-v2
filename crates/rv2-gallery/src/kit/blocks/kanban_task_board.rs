@@ -169,6 +169,18 @@ pub fn KanbanItem() -> Element {
             None,
         ),
     ];
+    // Card DOM ids come from item ids, so the second board on the page needs its own.
+    let read_only_items: Vec<WorkItem> = items
+        .iter()
+        .take(4)
+        .cloned()
+        .map(|item| WorkItem {
+            id: format!("ro-{}", item.id),
+            ..item
+        })
+        .collect();
+    let read_only_columns = columns.clone();
+    let mut opened = use_signal(String::new);
     rsx! {
         Item { slug: "kanban-task-board", name: "KanbanTaskBoard",
             KanbanTaskBoard {
@@ -189,6 +201,17 @@ pub fn KanbanItem() -> Element {
                 ],
                 on_items_update: move |_: Vec<WorkItem>| {},
             }
+            p { "Read only: no drag, quick add, star toggle or panel. Clicking a card reports it." }
+            KanbanTaskBoard {
+                breadcrumb_segments: vec!["Meridian".into(), "Storefront".into()],
+                board_name: "Storefront (read only)",
+                status_columns: read_only_columns,
+                work_items: read_only_items,
+                read_only: true,
+                on_items_update: move |_: Vec<WorkItem>| {},
+                on_open: move |item: WorkItem| opened.set(item.title),
+            }
+            p { "Opened: {opened}" }
         }
     }
 }
