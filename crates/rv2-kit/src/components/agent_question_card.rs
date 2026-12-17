@@ -124,10 +124,6 @@ pub fn step_row(index: usize, count: usize, step: isize) -> usize {
     (index as isize + step).rem_euclid(count as isize) as usize
 }
 
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Question card above the chat input.
 #[component]
 pub fn AgentQuestionCard(
@@ -149,7 +145,7 @@ pub fn AgentQuestionCard(
     use_effect(use_reactive((&reveal_token,), move |(token,)| {
         if token > 0 {
             folded.set(false);
-            focus_element(&format!("{reveal_id}-{token}-0"));
+            crate::internal::focus_id(&format!("{reveal_id}-{token}-0"));
         }
     }));
 

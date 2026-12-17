@@ -1119,7 +1119,7 @@ pub fn IssueBoardScreen(
 
 /// Keyboard move on a card: Space picks it up, arrows move the target, Space or Enter drops, Escape cancels.
 /// Enter on a card that is not being moved opens its issue.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn handle_card_key(
     event: KeyboardEvent,
     issue_id: &str,

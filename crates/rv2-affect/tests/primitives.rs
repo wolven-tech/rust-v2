@@ -15,11 +15,8 @@ use rv2_affect::skeleton::{Loading, Skeleton};
 use rv2_affect::spinner::Spinner;
 use rv2_affect::switch::{Switch, SwitchPlacement, SwitchSize};
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 #[test]
 fn button_renders_variant_size_and_a_shimmer_copy_of_its_label() {

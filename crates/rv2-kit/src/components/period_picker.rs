@@ -18,7 +18,7 @@ use crate::internal::{KIT_CSS, class_list, next_id, sleep};
 fn focus_later(id: String) {
     spawn(async move {
         sleep(16).await;
-        document::eval(&format!("document.getElementById({id:?})?.focus();"));
+        crate::internal::focus_id(&id);
     });
 }
 

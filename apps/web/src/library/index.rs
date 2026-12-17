@@ -7,7 +7,9 @@ use rv2_ui::{Chip, ChipGroup, Eyebrow, Heading, Text, Tone};
 
 use super::icons::{Glyph, Icon, group_glyph};
 use super::{Library, RawLink, sorted};
-use crate::{DiscoveryHead, PUBLIC_PRODUCT_NAME, Shell};
+use crate::PUBLIC_PRODUCT_NAME;
+use crate::head::DiscoveryHead;
+use crate::shell::Shell;
 
 #[component]
 pub fn ComponentsIndex() -> Element {

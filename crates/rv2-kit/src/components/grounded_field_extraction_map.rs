@@ -388,7 +388,7 @@ fn reveal(stage_id: &str, index: usize) {
 /// Whether the viewer has not asked for reduced motion. `None` with no browser.
 fn prefers_motion() -> Option<bool> {
     #[cfg(target_arch = "wasm32")]
-    return browser::prefers_motion();
+    return Some(!crate::internal::prefers_reduced_motion());
     #[cfg(not(target_arch = "wasm32"))]
     None
 }
@@ -455,21 +455,6 @@ mod browser {
         if let Ok(scroll) = scroll.dyn_into::<js_sys::Function>() {
             let _ = scroll.call1(&target, &options);
         }
-    }
-
-    pub(super) fn prefers_motion() -> Option<bool> {
-        let window = web_sys::window()?;
-        let match_media = js_sys::Reflect::get(&window, &"matchMedia".into())
-            .ok()?
-            .dyn_into::<js_sys::Function>()
-            .ok()?;
-        let query = match_media
-            .call1(&window, &"(prefers-reduced-motion: reduce)".into())
-            .ok()?;
-        let matches = js_sys::Reflect::get(&query, &"matches".into())
-            .ok()?
-            .as_bool()?;
-        Some(!matches)
     }
 }
 

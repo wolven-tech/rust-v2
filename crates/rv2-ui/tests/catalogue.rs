@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 use rv2_ui::{
-    Arrive, AttentionQueue, Bar, Boundary, BoundaryPill, Citation, ClockDirection, Dated, Fact,
+    Arrive, AttentionQueue, Boundary, BoundaryPill, Citation, ClockDirection, Dated, Fact,
     FactList, GroundingNote, HelpTip, Lean, LedgerCell, LedgerColumn, LedgerRow, LedgerTable, Pace,
     Part, QueueItem, RowMenu, SectionTimer, SegmentFlow, SegmentedControl, Sparkline, SplitBar,
     Tally, TimerReadout, Verdict, clock, pace, spark_points,
@@ -56,7 +56,6 @@ fn a_tally_past_the_counter_range_still_says_the_whole_number() {
 fn growing_marks_opt_in_and_stagger_their_parts() {
     let html = render(|| {
         rsx! {
-            Bar { label: "Roles", count: 3, of: 6, arrive: Arrive::Grow }
             SplitBar {
                 label: "Cost",
                 arrive: Arrive::Grow,
@@ -64,9 +63,13 @@ fn growing_marks_opt_in_and_stagger_their_parts() {
             }
         }
     });
-    assert_eq!(html.matches("rv2-grow").count(), 3, "{html}");
+    assert_eq!(html.matches("rv2-grow").count(), 2, "{html}");
     assert!(html.contains("--i:1"), "{html}");
-    let still = render(|| rsx! { Bar { label: "Roles", count: 3, of: 6 } });
+    let still = render(|| {
+        rsx! {
+            SplitBar { label: "Cost", parts: vec![Part::new("Energy", 3.0, "£3", "red")] }
+        }
+    });
     assert!(!still.contains("rv2-grow"), "{still}");
 }
 

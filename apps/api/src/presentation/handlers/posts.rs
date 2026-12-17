@@ -5,9 +5,9 @@
 //! - `GET /posts/{id}` → **fold-on-read**. `entity_id` is known and the stream
 //!   is a handful of events, so a tenant-scoped fold is one HTTP call and is
 //!   perfectly fresh.
-//! - `GET /posts` → **the `posts_v2` worker** by design, since folding on read
-//!   scans every `content.post.*` event on every page load. The worker is
-//!   suspended (`build_state`), so today the list folds on read.
+//! - `GET /posts` → **the posts worker**, since folding on read scans every
+//!   `content.post.*` event on every page load. Until the worker has started
+//!   and caught up (`build_state`), the list folds on read.
 //!
 //! ## Authorization (R4)
 //!
@@ -82,10 +82,11 @@ pub async fn create(
     Ok((StatusCode::CREATED, Json(view)))
 }
 
-/// `GET /posts` — from the `posts_v2` worker, falling back to a store scan.
+/// `GET /posts` — from the posts worker, falling back to a store scan.
 ///
-/// The worker is suspended (see `build_state`), so the scan serves every
-/// request today. It reads every `content.post.*` event.
+/// The scan serves the request until the worker has started and caught up:
+/// mid-replay its read model is a partial list. It reads every
+/// `content.post.*` event.
 ///
 /// ## Pagination
 ///
@@ -108,16 +109,17 @@ pub async fn list(
     ExtractAuthUser(_actor): ExtractAuthUser,
     Query(query): Query<ListPostsQuery>,
 ) -> Result<Json<Vec<PostView>>, ApiError> {
-    let mut posts: Vec<PostView> = if let Some(handle) = state.posts_handle() {
-        // Bind the `Arc<RwLock<_>>` before locking: `handle.state()` returns by
-        // value, so locking it inline would drop the temporary while borrowed.
-        let shared = handle.state();
-        let guard = shared.read().await;
-        guard.posts().cloned().collect()
-    } else {
-        tracing::debug!("posts worker unavailable; falling back to a full fold-on-read");
-        fold_all_posts(&state).await?
-    };
+    let mut posts: Vec<PostView> =
+        if let Some(handle) = state.posts_handle().filter(|h| h.is_caught_up()) {
+            // Bind the `Arc<RwLock<_>>` before locking: `handle.state()` returns by
+            // value, so locking it inline would drop the temporary while borrowed.
+            let shared = handle.state();
+            let guard = shared.read().await;
+            guard.posts().cloned().collect()
+        } else {
+            tracing::debug!("posts worker not caught up; falling back to a full fold-on-read");
+            fold_all_posts(&state).await?
+        };
 
     // Newest first, then by id, so the order is total and the page boundaries
     // below are stable across requests.

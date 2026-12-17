@@ -79,7 +79,7 @@ pub struct FollowUpPick {
 }
 
 #[derive(Clone, PartialEq, Debug)]
-#[allow(clippy::large_enum_variant)]
+#[expect(clippy::large_enum_variant)]
 pub enum Selection {
     Branch {
         index: usize,

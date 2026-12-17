@@ -15,7 +15,7 @@
 use dioxus::prelude::*;
 
 use crate::agents::delegation_card_tree::accent_hue;
-use crate::agents::single_run_status_card::{focus_by_id, format_mm_ss, initial_of};
+use crate::agents::single_run_status_card::{format_mm_ss, initial_of};
 use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_now_ms};
 
 const CSS: Asset = asset!("/assets/work-queue-flow.css");
@@ -563,7 +563,7 @@ pub fn WorkQueueFlow(
                         event.prevent_default();
                         focus.set(next);
                         if let Some(&job) = order.get(next) {
-                            focus_by_id(&format!("{flow_id}-job-{}", job_rows[job].job_key));
+                            crate::internal::focus_id(&format!("{flow_id}-job-{}", job_rows[job].job_key));
                         }
                     }
                 },

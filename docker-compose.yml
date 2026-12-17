@@ -28,7 +28,7 @@
 
 services:
   core:
-    image: ghcr.io/all-source-os/allsource-core-community:latest
+    image: ghcr.io/all-source-os/allsource-core-community:0.31.2
     platform: linux/amd64
     ports:
       - "3900:3900"
@@ -64,7 +64,7 @@ services:
   # gateway concerns it owns: per-tenant rate limits, quotas, billing, and any
   # external or untrusted client.
   query-service:
-    image: ghcr.io/all-source-os/allsource-query-service-community:latest
+    image: ghcr.io/all-source-os/allsource-query-service-community:0.31.2
     platform: linux/amd64
     profiles: ["gateway"]
     ports:

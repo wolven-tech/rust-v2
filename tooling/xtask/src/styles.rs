@@ -152,7 +152,7 @@ pub fn compile(out_dir: Option<&Path>) -> Result<Vec<Stylesheet>, Box<dyn std::e
 }
 
 pub fn workspace_root() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    // CARGO_MANIFEST_DIR is tooling/tailwind; the root is two levels up.
+    // CARGO_MANIFEST_DIR is tooling/xtask; the root is two levels up.
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     Ok(manifest
         .parent()

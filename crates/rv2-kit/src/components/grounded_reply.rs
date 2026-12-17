@@ -179,10 +179,6 @@ pub fn valid_cites(numbers: &[usize], source_count: usize) -> Vec<usize> {
         .collect()
 }
 
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Answer with sources, streamed reveal, follow-ups and an action bar.
 #[component]
 pub fn GroundedReply(
@@ -356,7 +352,7 @@ pub fn GroundedReply(
                 if event.key() == Key::Escape && open_source().is_some() {
                     event.prevent_default();
                     open_source.set(None);
-                    focus_element(&opener());
+                    crate::internal::focus_id(&opener());
                 }
             },
             header { class: "kit-gr__head",
@@ -540,7 +536,7 @@ pub fn GroundedReply(
 }
 
 /// One paragraph or list item. Markers are buttons; a source hover highlights the paragraph.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn render_block(
     block: Block,
     block_index: usize,

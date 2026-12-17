@@ -4,7 +4,7 @@
 //!
 //! With the feature **off** the adapter is `MemoryDatabaseAdapter`, so
 //! `cargo test -p api` is hermetic and needs no running Core. With it **on**
-//! the adapter is the vendored [`AllsourceAuthAdapter`], which stores users and
+//! the adapter is the crates.io [`AllsourceAuthAdapter`], which stores users and
 //! sessions as AllSource events. This split is copied from getformlab and is
 //! the reason the API's own test suite is fast.
 //!
@@ -74,16 +74,34 @@ const UNMOUNTED_SESSION_ROUTES: [&str; 6] = [
 ];
 
 #[cfg(feature = "allsource-auth")]
-fn adapter(config: &ServerConfig) -> ApiAuthDb {
-    better_auth_allsource::AllsourceAuthAdapter::new(
+async fn adapter(config: &ServerConfig) -> ApiAuthDb {
+    // The adapter sends no tenant unless told, and Core answers a tenant-less
+    // read with an empty 200: every user would vanish. Same tenant as
+    // `rv2_allsource::AllSource`, so auth and domain events stay together.
+    let tenant = std::env::var("ALLSOURCE_TENANT_ID").unwrap_or_else(|_| "default".to_string());
+    let adapter = better_auth_allsource::AllsourceAuthAdapter::new(
         &config.allsource_core_url,
         &config.allsource_query_url,
         &config.allsource_api_key,
     )
+    .with_tenant_id(tenant);
+
+    // Until this has run, a user written before 0.15 is found only by an
+    // exact-case match on `email`. A failure costs that, not the boot: sign-in
+    // still works for the exact address, and the next boot retries.
+    match adapter.backfill_normalized_emails().await {
+        Ok(report) => tracing::info!(
+            scanned = report.scanned,
+            backfilled = report.backfilled,
+            "auth users carry emailNormalized"
+        ),
+        Err(error) => tracing::warn!(%error, "emailNormalized backfill failed; retried next boot"),
+    }
+    adapter
 }
 
 #[cfg(not(feature = "allsource-auth"))]
-fn adapter(_config: &ServerConfig) -> ApiAuthDb {
+async fn adapter(_config: &ServerConfig) -> ApiAuthDb {
     better_auth::adapters::MemoryDatabaseAdapter::new()
 }
 
@@ -125,7 +143,7 @@ pub async fn build_auth(config: &ServerConfig) -> Result<Arc<ApiBetterAuth>, Str
     auth_config.account.encrypt_oauth_tokens = true;
 
     let mut builder = AuthBuilder::new(auth_config)
-        .database(adapter(config))
+        .database(adapter(config).await)
         .plugin(EmailPasswordPlugin::new().enable_signup(true))
         .plugin(SessionManagementPlugin::new());
 

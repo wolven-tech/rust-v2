@@ -553,7 +553,7 @@ pub fn AgentToolReachMap(
                                     if let Some(n) = next {
                                         event.prevent_default();
                                         pick.call(ids[n].clone());
-                                        document::eval(&format!("document.getElementById('{base_keys}-tab-{n}')?.focus();"));
+                                        crate::internal::focus_id(&format!("{base_keys}-tab-{n}"));
                                     }
                                 },
                                 "{label}"

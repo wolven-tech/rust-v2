@@ -103,12 +103,10 @@ pub fn decode(envelope: &EventEnvelope) -> Result<DomainEvent, DecodeError> {
     Ok(event)
 }
 
-/// Fixtures shared by this crate's unit tests and its integration tests.
-///
-/// Exposed under `cfg(test)` **and** unconditionally behind the `test-support`
-/// path so `tests/` can use it: an integration test links the crate as an
-/// external dependency and cannot see `#[cfg(test)]` items.
-pub mod test_support {
+/// Fixtures shared by this crate's unit tests. Test-only: an integration test
+/// under `tests/` links the crate as an external dependency and cannot see it.
+#[cfg(test)]
+pub(crate) mod test_support {
     use chrono::{DateTime, Utc};
     use uuid::Uuid;
 

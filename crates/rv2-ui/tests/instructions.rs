@@ -8,11 +8,8 @@
 use dioxus::prelude::*;
 use rv2_ui::{Input, LinkButton, NavLink, ProductHeader, TextField, TextLink, Variant};
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 /// The opening tag carrying `attribute`, from `<` to `>`.
 fn tag_with<'a>(html: &'a str, attribute: &str) -> &'a str {

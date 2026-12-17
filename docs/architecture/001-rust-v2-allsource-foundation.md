@@ -15,14 +15,14 @@ not verify are in [§10 Open Questions](#102-open-questions), never patched over
 | # | Decision | Choice | One-line rationale |
 |---|---|---|---|
 | D1 | Repo strategy | **Fresh repo `rust-v2`**, seeded by copying `tooling/meta` + docs from rust-v1 | rust-v1's git history is 90% TypeScript that never lands in v2; an in-place migration means a months-long broken `main`. |
-| D2 | Rust edition / toolchain | **edition 2024**, `rust-toolchain.toml` channel `1.97.1` (pinned) | `allsource-core` needs 1.92, `allframe` 1.89, `dioxus` 1.83; 2024 needs 1.85. Local toolchain is 1.97.1. |
+| D2 | Rust edition / toolchain | **edition 2024**, `rust-toolchain.toml` channel `1.100.1` (pinned); MSRV `rust-version = "1.89"` in `[workspace.package]` | MSRV is the highest `rust-version` in the resolved dependency graph: `allframe` and `uuid` 1.89, `dioxus` 1.83; 2024 needs 1.85. `.clippy.toml` `msrv` matches it. |
 | D3 | AllSource access | **Official `allsource` crate v0.23.0 from crates.io** (`CoreClient` + `QueryClient` + `ProjectionWorker`) | An official typed client exists now; getformlab hand-rolled one because it predates it (pins `allframe` 0.1.12). Do not re-hand-roll. |
 | D4 | Deployment mode | **Remote Core** — `CoreClient` → `:3900`, `QueryClient` → `:3902`, both URLs from env | User decision. `allsource-core` (embedded, longhand's mode) is **not** a rust-v2 dependency. |
 | D5 | `allframe` role | `allframe 0.1.28` for router / health / openapi / resilience / rate-limit **only**. Not `cqrs-allsource`. | The `allsource` SDK owns event I/O; layering allframe's CQRS on top would give two competing event abstractions. |
 | D6 | API shape | **`apps/api` stays a separate Axum service.** Dioxus apps are clients over REST. Server functions are **not** used for business endpoints. | better-auth mounts its own Axum router (OAuth callbacks, cookie scoping); allframe already owns routing; a stable REST+OpenAPI contract survives a future Tauri/mobile client. |
 | D7 | `apps/app` (dashboard) | **Dioxus 0.7.10 web CSR SPA** (`features = ["web","router"]`), no `fullstack`, no SSR; `cargo xtask stage-app` validates compiled public site/API identity and noindex policy | Authenticated dashboard — SEO irrelevant; keeps the crate 100% `wasm32` and out of `dioxus-server` while preventing localhost production links. |
 | D8 | `apps/web` (marketing) | **Dioxus 0.7.10 fullstack in SSG mode**, built with `dx build --package web --platform web --release --ssg --fullstack true`, validated by `cargo xtask stage-web`, and deployed as static files | Marketing pages need crawlable HTML. SSG uses the server binary at *build* time only — nothing extra to run in prod. |
-| D9 | `better-auth-allsource` | **Vendor `crates/better-auth-allsource/` from getformlab.** Do **not** use the crates.io release. | The published `better-auth-allsource 0.14.12` declares `better-auth-core ^0.8`; `better-auth 0.10.0` needs `better-auth-core 0.10.0`. Two incompatible trait copies → will not compile. Proof in [§5.1](#51-the-better-auth-allsource-port). |
+| D9 | `better-auth-allsource` | **crates.io `0.15.4`** (`default-features = false`, `rustls`), with `.with_tenant_id(ALLSOURCE_TENANT_ID)` and `backfill_normalized_emails()` at boot. **Was:** vendored from getformlab until upstream required `better-auth-core 0.10`. | 0.15 needs `better-auth-core ^0.10`, matching `better-auth 0.10.0`. Verified 2026-12-17 against Core 0.31.2: `cargo xtask live` auth tests pass, and a pre-0.15 mixed-case user is backfilled and signs in with either case. The vendoring rationale is in [§5.1](#51-the-better-auth-allsource-port). |
 | D10 | `event_type` wire format | `<domain>.<entity>.<action>`, lowercase dot-notation, e.g. `identity.user.registered` | AllSource validates event types as "lowercase, dot-notation" (`docs/current/EVENT_STORE_FEATURES.md:53`). |
 | D11 | Variant↔wire mapping | Explicit `DomainEvent::event_type(&self) -> &'static str` + `from_wire`, enforced by an exhaustive round-trip test. **No `decode_event` fallback, no `normalize_event_type`.** | getformlab's fallback silently mis-decodes; the SDK's normalizer is lossy (`TwoFactorCreated` → `two.factor.created`). See [§3.2](#32-eventtype-naming-and-the-serde-tag-reconciliation). |
 | D12 | Event evolution | Additive only. Every post-v1 field carries `#[serde(default)]`. Breaking change ⇒ **new** event type + retained old variant. Golden-JSON corpus test. | Old events are immutable and must keep deserializing forever. |
@@ -45,7 +45,7 @@ not verify are in [§10 Open Questions](#102-open-questions), never patched over
 rust-v2/
 ├── Cargo.toml                     # virtual workspace manifest
 ├── Cargo.lock                     # committed
-├── rust-toolchain.toml            # channel = "1.97.1", targets += wasm32-unknown-unknown
+├── rust-toolchain.toml            # channel = "1.100.1", targets += wasm32-unknown-unknown
 ├── rustfmt.toml  .clippy.toml  cargo-sort.toml   # copied from rust-v1
 ├── meta.toml                      # meta orchestrator (see §1.4)
 ├── deny.toml                      # cargo-deny: license + duplicate-version policy
@@ -156,7 +156,7 @@ strip = true
 
 ```toml
 [toolchain]
-channel = "1.97.1"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]
 targets = ["wasm32-unknown-unknown"]
 ```
@@ -718,9 +718,10 @@ impl EventFolder for PostFolder {
 - `GET /posts` (the list) → **`ProjectionWorker`**. Folding on read would mean scanning every
   `content.post.*` event in the store on every page load.
 
-  **Suspended 2026-11-23 (C.2-f):** the worker is not started, and `GET /posts` folds on read
-  with a tenant-scoped scan, until Core reports a per-entity sequence on queried and streamed
-  events.
+  **Restarted 2026-12-17 (C.2-f):** suspended from 2026-11-23 because Core 0.23 read every
+  event back as `version: 1`. Core 0.31 reports the per-entity sequence (contract test B18), so
+  `build_state` starts the worker in the background and `GET /posts` folds on read only until
+  it has started and caught up.
 
 `apps/api` starts exactly one worker per cross-entity read model at boot, holds the
 `ProjectionHandle` in `AppState`, and blocks readiness until `handle.is_caught_up()`:
@@ -789,6 +790,9 @@ re-emitting `CoachFollowUpScheduled` for the same id must not duplicate
 ## 5. Auth
 
 ### 5.1 The `better-auth-allsource` port
+
+**Superseded 2026-12-17 (D9):** upstream 0.15 requires `better-auth-core ^0.10`, so the
+crates.io release replaced the vendored copy. The reasoning below is why the vendor existed.
 
 **The prompt's premise needs correcting, and the correction strengthens its conclusion.**
 
@@ -1671,9 +1675,11 @@ state. Everything folded before the last ack is gone. Observed live: after a
 restart `GET /posts` returned 2 of 4 posts, with no error anywhere.
 
 Fixed with the mechanism Core already provides, wired in both directions:
-`state_flush_entities` pushes each entity's state to Core's projection KV as
-the worker folds, and `get_projection_state_summary` reads it back at boot
-before the stream attaches. Sound because the flushed state is always at or
+`state_flush_entities` pushes each entity's state to Core as the worker folds,
+and boot reads it back before the stream attaches. Since SDK 0.26 the store is
+the read model named after the worker (`read_model(name).page`); Core removed
+the projection-KV routes, and the worker was renamed `posts_v3` so its cursor
+replays into the new store. Sound because the flushed state is always at or
 before the cursor, the worker replays forward from the cursor, and the reducer
 is idempotent. **§4.3 should be amended:** a worker checkpoint alone is not a
 durable read model, and any new `ProjectionWorker` in this codebase must wire
@@ -1690,8 +1696,10 @@ through `/api/v1/events/query` and the stream all carry `version: 1`.
 it applied for that entity, so after a post's `created` event its edits and
 delete never reach the reducer. Observed live on Core 0.23.0: the list showed
 deleted posts with their pre-edit titles; `GET /posts/{id}` (fold-on-read,
-no dedup) was correct throughout. The worker is not started until this
-changes; contract test B18 pins the behaviour and fails the day it does.
+no dedup) was correct throughout. **Resolved in Core 0.31:** queried events carry
+the append version (B18 now asserts `[1, 2, 3]`), and the worker runs again.
+Verified 2026-12-17 against Core 0.31.2: after a create, an edit and a delete,
+then an API restart, `GET /posts` lists the edited title and not the deleted post.
 
 **C.2-e — D5's allframe role is wrong about what allframe is.** D5 reads
 "`allframe 0.1.28` for router / health / openapi / resilience / rate-limit".
@@ -1859,13 +1867,14 @@ empty result.
 ## Appendix E — D20 realised: platform capabilities
 
 D20 mapped rust-v1's TypeScript support packages onto Rust equivalents but
-nothing implemented the two vendor integrations. Both now exist as crates with
-tests, wired into `AppState`.
+nothing implemented the two vendor integrations. Both were built as crates with
+tests and wired into `AppState`; the email crate was removed on 2026-12-16
+because nothing ever sent a mail through it (see the row below).
 
 | D20 said | Built |
 |---|---|
 | `analytics` → PostHog + AllSource events | `crates/rv2-analytics` on `posthog-rs` 0.23.2, PostHog's **official** SDK. Tracks `post_published` from the create handler — the same place rust-v1 tracked from its server-action middleware. |
-| `email` → `tera` | `crates/rv2-email` on `tera` 2.1.1 **plus `resend-rs` 0.29.0**, Resend's official SDK. D20 named only a template engine; a template engine does not send anything. |
+| `email` → `tera` | **Removed 2026-12-16.** `crates/rv2-email` was built on `tera` 2.1.1 plus `resend-rs` 0.29.0, Resend's official SDK, but `AppState.mailer` was read nowhere: no handler sent a mail. The crate, its two dependencies and its environment variables were deleted ([stack cleanup audit](../reports/2026-12-16-stack-cleanup-audit.md), `srv-03`). It returns with its first sender, the better-auth `EmailProvider` for verification mail (item 14 of the [Google sign-in design](../plans/2026-11-26-google-sign-in-design.md)). |
 | `jobs` → deleted | Still nothing. See below. |
 
 ### What D20 got wrong about email
@@ -1877,13 +1886,15 @@ in `turbo.json`, and **no code ever read it**. The capability was configured and
 absent, which is the worst of both states, because the configuration implies it
 works.
 
-rust-v2 sends. That is a small scope increase over both D20 and rust-v1, taken
-deliberately.
+rust-v2 built the sender, a small scope increase over both D20 and rust-v1, and
+then repeated rust-v1's mistake one level down: a mailer constructed at boot that
+no code called. It was removed rather than left configured and absent.
 
 ### Degradation is the design, not a fallback
 
-Neither integration can fail a boot or a request when its key is missing:
-analytics logs the event, email renders it to the log. Two consequences worth
+Neither integration could fail a boot or a request when its key was missing:
+analytics logs the event, and email rendered it to the log while the crate
+existed. Two consequences worth
 stating, because they are easy to regress:
 
 - `cargo run -p api` works on a fresh clone with no vendor accounts at all.

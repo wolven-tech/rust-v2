@@ -27,18 +27,18 @@ rv2-isa check                   # UI7 over apps/*/src
 | Go somewhere, inline | [`TextLink`](#textlink), [`ArrowLink`](#arrowlink), [`AffiliateLink`](#affiliatelink) | `a` |
 | Enter a value | [`TextField`](#textfield), [`TextArea`](#textarea), [`Select`](#select), [`Input`](#input) | `label` + control |
 | Pick from many | [`CommandSelect`](#commandselect) | button + combobox |
-| Toggle a facet | [`Checkbox`](#checkbox), [`FieldSet`](#fieldset) | native controls |
+| Toggle a facet | [`Checkbox`](#checkbox) | native controls |
 | Contain | [`Card`](#card), [`Section`](#section), [`Container`](#container), [`Grid`](#grid), [`Divider`](#divider) | `div`/`section`/`hr` |
-| Reveal | [`Disclosure`](#disclosure), [`Faq`](#faq) | `details` |
+| Reveal | [`Faq`](#faq) | `details` |
 | Say | [`Heading`](#heading), [`Text`](#text), [`Eyebrow`](#eyebrow) | `h1`–`h4`, `p` |
 | Title a page, with its actions | [`PageHeader`](#pageheader) | `header` with `h1`, subtitle and an action slot |
 | Label a custom control | [`FieldShell`](#fieldshell) | `label` + help and error lines the caller binds by id |
 | Number a step | [`StepMarker`](#stepmarker) | `span`, zero-padded |
 | Enter a page | [`PageEntrance`](#pageentrance) | `div` with a finite CSS entrance, none under reduced motion |
 | Ask for consent | [`ConsentFooter`](#consentfooter) | the shared consent stylesheet and script; a product adapter mounts it ([`../design-system/consent-footer.md`](../design-system/consent-footer.md)) |
-| Signal | [`Badge`](#badge), [`Status`](#status), [`Swatch`](#swatch), [`Bar`](#bar) | `span`/`div` |
+| Signal | [`Badge`](#badge), [`Swatch`](#swatch) | `span`/`div` |
 | Report state | [`EmptyState`](#emptystate), [`Skeleton`](#skeleton), [`ErrorBanner`](#errorbanner) | — |
-| Navigate | [`ProductHeader`](#productheader), [`NavigationRail`](#navigationrail), [`ProcessRail`](#processrail), [`Tabs`](#tabs), [`Footer`](#footer) | `header`/`nav` |
+| Navigate | [`ProductHeader`](#productheader), [`NavigationRail`](#navigationrail), [`ProcessRail`](#processrail), [`Footer`](#footer) | `header`/`nav` |
 | Market | [`Hero`](#hero), [`FeatureCard`](#featurecard), [`StepList`](#steplist), [`FactList`](#factlist), [`PricingCard`](#pricingcard) | composites (UI6) |
 | Compose a bet page | [`ArticleTemplate`](#articletemplate), [`ComparisonTemplate`](#comparisontemplate), [`DirectoryTemplate`](#directorytemplate), [`ToolTemplate`](#tooltemplate) | composites (UI6) |
 | Do or go, with weight | [`PressButton`](#pressbutton), [`PressLink`](#presslink) | `button`, `a` on a ledge |
@@ -94,7 +94,7 @@ Placed by an agent with these wire props:
 | `variant` | `primary / secondary / outline / danger / ghost` | — | Emphasis. |
 | `action` | `{event: {name, context}}` | — | The event sent when pressed. |
 
-Example, `apps/web/src/kit_catalogue.rs:103`:
+Example, `apps/web/src/kit_catalogue.rs:100`:
 
 ```rust
 Button { size: Size::Small, onclick: move |_| elapsed += 15, "+15s" }
@@ -153,12 +153,11 @@ it.
 |---|---|---|---|
 | `href` | `String` | required |  |
 | `external` | `bool` | `false` | Opens in a new tab with `rel="noopener noreferrer"`. |
-| `strong` | `bool` | `false` | The link is the subject of its line, not a route off it. |
 | `sponsored` | `bool` | `false` | Marks a paid or affiliate link for search engines. |
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `crates/rv2-ui/tests/instructions.rs:33`:
+Example, `crates/rv2-ui/tests/instructions.rs:30`:
 
 ```rust
 TextLink { href: "https://example.com", external: true, "Elsewhere" }
@@ -186,7 +185,7 @@ The arrow is `aria-hidden` — it is decoration, and a screen reader reading
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/page.rs:133`:
+Example, `apps/web/src/library/page.rs:135`:
 
 ```rust
 ArrowLink { href: "/components", "Back to the library" }
@@ -340,7 +339,7 @@ the focus ring.
 | `onkeydown` | `Option<EventHandler<KeyboardEvent>>` | `Default` |  |
 | `onfocusin` | `Option<EventHandler<FocusEvent>>` | `Default` |  |
 
-Example, `crates/rv2-ui/tests/instructions.rs:107`:
+Example, `crates/rv2-ui/tests/instructions.rs:104`:
 
 ```rust
 Input { id: "q", value: "", oninput: |_| {} }
@@ -408,30 +407,11 @@ saying which ones are worth choosing.
 | `disabled` | `bool` | `false` |  |
 | `onchange` | `EventHandler<bool>` | required |  |
 
-Example, `crates/rv2-ui/tests/field_contracts.rs:153`:
+Example, `crates/rv2-ui/tests/field_contracts.rs:150`:
 
 ```rust
 Checkbox { label: "Mid-size", checked: false, count: 4, basis: "headcount band, not revenue", onchange: |_| {} }
 ```
-
-
-### FieldSet
-
-`rv2_ui::FieldSet` · module `form` · intent: Toggle a facet · emits native controls
-
-A group of controls under a legend, with the count of how many are on.
-
-`native` fieldset and legend rather than a styled div: a screen reader
-announces the legend with every control inside it, which is the only thing
-that tells someone tabbing through thirty checkboxes which group they are
-in.
-
-| Prop | Type | Default | Notes |
-|---|---|---|---|
-| `legend` | `String` | required |  |
-| `note` | `Option<String>` | `Default` | A sentence under the legend saying what the group does, for a group whose meaning is not obvious from its title alone. |
-| `active` | `usize` | `Default` | How many controls in this group are switched on. |
-| `children` | `Element` | — |  |
 
 
 ### Card
@@ -501,7 +481,7 @@ Section { id: "figures",
         Eyebrow { "Default theme" }
         Heading { "Figures that arrive" }
         Text { class: "mt-2", tone: Tone::Muted,
-            "Counts and bars settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
+            "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
         }
         Figures {}
     }
@@ -531,7 +511,7 @@ Container {
     Eyebrow { "Default theme" }
     Heading { "Figures that arrive" }
     Text { class: "mt-2", tone: Tone::Muted,
-        "Counts and bars settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
+        "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
     }
     Figures {}
 }
@@ -567,9 +547,6 @@ Grid { columns: 2, class: "mt-6 items-start gap-8",
     div { class: "space-y-4",
         p { class: "text-5xl font-semibold text-ink", Tally { value: 174 } }
         Text { tone: Tone::Muted, "roles counted this week" }
-        Bar { label: "Remote", count: 92, of: 120, arrive: Arrive::Grow }
-        Bar { label: "Hybrid", count: 120, of: 120, arrive: Arrive::Grow, emphasis: true }
-        Bar { label: "On site", count: 31, of: 120, arrive: Arrive::Grow }
     }
     div { class: "space-y-6",
         SplitBar {
@@ -603,30 +580,11 @@ Horizontal rule.
 |---|---|---|---|
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:263`:
+Example, `apps/web/src/pages/about.rs:40`:
 
 ```rust
 Divider {}
 ```
-
-
-### Disclosure
-
-`rv2_ui::Disclosure` · module `primitives` · intent: Reveal · emits `details`
-
-A native `details`/`summary` disclosure.
-
-Native rather than a signal and a conditional render, because the browser
-already gives this keyboard operation, the right ARIA state and find-in-page
-that reaches inside a closed section. A hand-rolled one gives up all three.
-
-| Prop | Type | Default | Notes |
-|---|---|---|---|
-| `summary` | `String` | required |  |
-| `open` | `bool` | `false` |  |
-| `class` | `String` | `Default` |  |
-| `accent` | `Option<String>` | `Default` | A CSS colour for a left rule down the open body, used where the disclosure carries a graded judgement rather than plain detail. |
-| `children` | `Element` | — |  |
 
 
 ### Faq
@@ -645,7 +603,7 @@ the same place.
 |---|---|---|---|
 | `items` | `Vec<QandA>` | required |  |
 
-Example, `apps/web/src/main.rs:367`:
+Example, `apps/web/src/pages/home.rs:153`:
 
 ```rust
 Faq {
@@ -726,7 +684,7 @@ Example, `apps/web/src/kit_catalogue.rs:25`:
 
 ```rust
 Text { class: "mt-2", tone: Tone::Muted,
-    "Counts and bars settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
+    "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
 }
 ```
 
@@ -786,7 +744,7 @@ Labels a custom control whose ID and description attributes the caller binds.
 | `error` | `Option<String>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `crates/rv2-ui/tests/field_contracts.rs:56`:
+Example, `crates/rv2-ui/tests/field_contracts.rs:53`:
 
 ```rust
 FieldShell { id: "custom", label: "Custom amount", help: "Blank means unknown",
@@ -820,7 +778,7 @@ Opt-in finite page entrance. Reduced-motion users receive no animation.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:208`:
+Example, `apps/web/src/shell.rs:25`:
 
 ```rust
 PageEntrance { {children} }
@@ -861,23 +819,6 @@ Badge { fill: BadgeFill::Tint, "12" }
 ```
 
 
-### Status
-
-`rv2_ui::Status` · module `primitives` · intent: Signal · emits `span`/`div`
-
-How healthy something is, as a dot plus its label.
-
-The dot is what makes a column of these scannable; the label is what makes
-it readable when the dot is invisible to you. Both, always — a colour on its
-own is not a status anyone can act on.
-
-| Prop | Type | Default | Notes |
-|---|---|---|---|
-| `label` | `String` | required |  |
-| `tone` | `StatusTone` | required |  |
-| `detail` | `Option<String>` | `Default` |  |
-
-
 ### Swatch
 
 `rv2_ui::Swatch` · module `primitives` · intent: Signal · emits `span`/`div`
@@ -892,44 +833,6 @@ company.
 |---|---|---|---|
 | `colour` | `String` | required |  |
 | `class` | `String` | `Default` |  |
-
-
-### Bar
-
-`rv2_ui::Bar` · module `primitives` · intent: Signal · emits `span`/`div`
-
-One labelled row of a proportional bar chart.
-
-The number is always rendered as text and the bar sits behind it. That
-order is deliberate: the bar is the thing a reader scans and the number is
-the thing they act on, so the number can never be the part that got
-estimated from a pixel width. A reader with the bar hidden — a screen
-reader, a high-contrast mode, a printout — loses nothing.
-
-`of` is the largest count in the set rather than the total, because the
-question these answer is "which of these is biggest" far more often than
-"what share of the whole is this". A bar scaled to a total where one bucket
-holds 95% is six invisible slivers and one full bar.
-
-| Prop | Type | Default | Notes |
-|---|---|---|---|
-| `label` | `String` | required |  |
-| `count` | `usize` | required |  |
-| `of` | `usize` | required | The largest count in the set, which sets the full width. |
-| `colour` | `Option<String>` | `Default` | A CSS colour for the fill, where the category already has one the reader knows. |
-| `emphasis` | `bool` | `false` | Whether this row is one the reader is hunting for. |
-| `arrive` | `crate::Arrive` | `Default` |  |
-| `children` | `Element` | — |  |
-
-Example, `apps/web/src/kit_catalogue.rs:66`:
-
-```rust
-Bar { label: "Remote", count: 92, of: 120, arrive: Arrive::Grow }
-```
-
-Pinned by tests:
-
-- growing marks opt in and stagger their parts (`crates/rv2-ui/tests/catalogue.rs`)
 
 
 ### EmptyState
@@ -1046,7 +949,7 @@ Compact route, policy, or article index.
 | `current` | `Option<String>` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:852`:
+Example, `apps/web/src/pages/about.rs:30`:
 
 ```rust
 NavigationRail {
@@ -1096,31 +999,6 @@ Pinned by tests:
 - a column rail keeps the current step semantics (`crates/rv2-ui/tests/records.rs`)
 
 
-### Tabs
-
-`rv2_ui::Tabs` · module `tabs` · intent: Navigate · emits `header`/`nav`
-
-A tab list whose current value belongs to the caller.
-
-`label` names the group for a screen reader. Without it the list announces
-as an unlabelled set of tabs, which says what the control is but not what it
-switches.
-
-`controls` is the `id` of the element the tabs switch, and it is required
-rather than optional: a tab list referencing no panel announces as a set of
-buttons that change nothing. The caller marks that element `role="tabpanel"`
-and points its `aria-labelledby` at `tab-{value}`.
-
-| Prop | Type | Default | Notes |
-|---|---|---|---|
-| `tabs` | `Vec<Tab>` | required |  |
-| `value` | `String` | required |  |
-| `label` | `String` | required |  |
-| `controls` | `String` | required |  |
-| `onselect` | `EventHandler<String>` | required |  |
-| `class` | `String` | `Default` |  |
-
-
 ### Footer
 
 `rv2_ui::Footer` · module `site` · intent: Navigate · emits `header`/`nav`
@@ -1132,7 +1010,7 @@ Site footer.
 | `columns` | `Vec<FooterColumn>` | `Default` |  |
 | `note` | `Option<Element>` | `Default` | Attribution or copyright line. |
 
-Example, `apps/web/src/main.rs:209`:
+Example, `apps/web/src/shell.rs:26`:
 
 ```rust
 Footer {
@@ -1181,7 +1059,7 @@ belongs here.
 | `actions` | `Option<Element>` | `Default` | Call-to-action row. |
 | `media` | `Option<Element>` | `Default` | Illustration or screenshot, rendered beside the copy on wide screens. |
 
-Example, `apps/web/src/main.rs:250`:
+Example, `apps/web/src/pages/home.rs:36`:
 
 ```rust
 Hero {
@@ -1210,7 +1088,7 @@ Numbered card in a feature grid.
 | `step` | `Option<u8>` | `Default` |  |
 | `action` | `Option<Element>` | `Default` | Trailing link, e.g. an `ArrowLink`. |
 
-Example, `apps/web/src/main.rs:286`:
+Example, `apps/web/src/pages/home.rs:72`:
 
 ```rust
 FeatureCard {
@@ -1238,7 +1116,7 @@ a step is inserted.
 |---|---|---|---|
 | `steps` | `Vec<Step>` | required |  |
 
-Example, `apps/web/src/main.rs:270`:
+Example, `apps/web/src/pages/home.rs:56`:
 
 ```rust
 StepList {
@@ -1266,7 +1144,7 @@ digits align down the column.
 | `facts` | `Vec<Fact>` | required |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:123`:
+Example, `apps/web/src/kit_catalogue.rs:120`:
 
 ```rust
 FactList {
@@ -1298,7 +1176,7 @@ One-off or subscription price block.
 | `action` | `Option<Element>` | `Default` |  |
 | `note` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/main.rs:338`:
+Example, `apps/web/src/pages/home.rs:124`:
 
 ```rust
 PricingCard {
@@ -1491,7 +1369,7 @@ Pinned by tests:
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:456`:
+Example, `apps/web/src/pages/kit.rs:85`:
 
 ```rust
 PressLink { href: "#cards", icon: STAR_ICON.to_string(), "Find an activity" }
@@ -1523,7 +1401,7 @@ State is the caller's: `saved` in, `ontoggle` with the next value out.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:495`:
+Example, `apps/web/src/pages/kit.rs:124`:
 
 ```rust
 SaveToggle {
@@ -1558,7 +1436,7 @@ toggles.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:51`:
+Example, `apps/web/src/library/index.rs:53`:
 
 ```rust
 ChipGroup { label: "Filter by group", class: "lib-chips",
@@ -1598,7 +1476,7 @@ colour alone.
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:52`:
+Example, `apps/web/src/library/index.rs:54`:
 
 ```rust
 Chip {
@@ -1635,7 +1513,7 @@ once per card rather than twice.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:488`:
+Example, `apps/web/src/pages/kit.rs:117`:
 
 ```rust
 MediaCard {
@@ -1685,7 +1563,7 @@ where [`crate::ProductHeader`]'s sticky app bar would read as software.
 | `current` | `Option<String>` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:432`:
+Example, `apps/web/src/pages/kit.rs:61`:
 
 ```rust
 Masthead {
@@ -1719,7 +1597,7 @@ it inside a `position: relative` parent.
 |---|---|---|---|
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/main.rs:449`:
+Example, `apps/web/src/pages/kit.rs:78`:
 
 ```rust
 Sparkle {}
@@ -1749,7 +1627,7 @@ Placed by an agent with these wire props:
 | `stats` | `[{label, value, note?, lean?}]` | required | The figures, in order. |
 | `density` | `compact / hero` | — | compact: a summary row. hero: the band the page is about. |
 
-Example, `apps/web/src/main.rs:522`:
+Example, `apps/web/src/pages/kit.rs:151`:
 
 ```rust
 StatStrip {
@@ -1798,7 +1676,7 @@ Placed by an agent with these wire props:
 | `context` | `string \| {path}` | — | The period or basis. |
 | `lean` | `neutral / good / close / bad` | — | Whether the figure is good news. |
 
-Example, `apps/web/src/main.rs:545`:
+Example, `apps/web/src/pages/kit.rs:174`:
 
 ```rust
 ResultPanel { label: "True cost", value: "£18.40", context: format!("per session, {}", period()),
@@ -1847,7 +1725,7 @@ Placed by an agent with these wire props:
 | `warnAt` | `number 0–1` | — | Share of max from which the fill shows caution. |
 | `criticalAt` | `number 0–1` | — | Share of max from which the fill shows fault. |
 
-Example, `apps/web/src/main.rs:542`:
+Example, `apps/web/src/pages/kit.rs:171`:
 
 ```rust
 Meter { label: "Monthly budget", value: 212.0, max: 250.0, readout: "£212 of £250", warn_at: 0.8, critical_at: 0.95, ticks: 10 }
@@ -1867,9 +1745,6 @@ Pinned by tests:
 A whole split into its parts — energy against fees, principal against
 interest — as one bar with a legend that carries every figure.
 
-[`crate::Bar`] compares many things to the biggest of them; this shows what
-one thing is made of.
-
 With [`crate::Arrive::Grow`] the parts settle left to right, so the bar
 reads as one whole filling once.
 
@@ -1879,7 +1754,7 @@ reads as one whole filling once.
 | `parts` | `Vec<Part>` | required |  |
 | `arrive` | `crate::Arrive` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:71`:
+Example, `apps/web/src/kit_catalogue.rs:68`:
 
 ```rust
 SplitBar {
@@ -1925,7 +1800,7 @@ Placed by an agent with these wire props:
 | `title` | `string \| {path}` | — | The verdict in words. |
 | `verdict` | `note / clear / caution / stop` | — | What the callout is telling the reader. stop is announced as an alert. |
 
-Example, `apps/web/src/main.rs:571`:
+Example, `apps/web/src/pages/kit.rs:200`:
 
 ```rust
 Callout { verdict: Verdict::Clear, title: "Applies", "The offer clears the floor by £38." }
@@ -1953,7 +1828,7 @@ a note and what to do next.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/main.rs:556`:
+Example, `apps/web/src/pages/kit.rs:185`:
 
 ```rust
 Receipt {
@@ -2013,7 +1888,7 @@ Placed by an agent with these wire props:
 | `suffix` | `string \| {path}` | — | A unit after the number. |
 | `help` | `string \| {path}` | — | A line under the field. |
 
-Example, `apps/web/src/main.rs:534`:
+Example, `apps/web/src/pages/kit.rs:163`:
 
 ```rust
 UnitField { label: "Price per kWh, pence", value: price(), suffix: "p/kWh", oninput: move |e: FormEvent| price.set(e.value()) }
@@ -2031,9 +1906,8 @@ Pinned by tests:
 A joined row of mutually exclusive options that narrows what is shown: a
 list/map view, monthly/yearly prices, a scope.
 
-Not [`crate::Tabs`]: tabs switch between panels, this filters one. Buttons
-with `aria-pressed` inside a named group, the same contract as
-[`crate::Chip`].
+It filters one panel rather than switching between panels. Buttons with
+`aria-pressed` inside a named group, the same contract as [`crate::Chip`].
 
 | Prop | Type | Default | Notes |
 |---|---|---|---|
@@ -2044,7 +1918,7 @@ with `aria-pressed` inside a named group, the same contract as
 | `flow` | `SegmentFlow` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:114`:
+Example, `apps/web/src/kit_catalogue.rs:111`:
 
 ```rust
 SegmentedControl {
@@ -2481,7 +2355,7 @@ line. The stroke colour is the `--rv2-spark-stroke` hook.
 | `values` | `Vec<f64>` | required |  |
 | `label` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:81`:
+Example, `apps/web/src/kit_catalogue.rs:78`:
 
 ```rust
 Sparkline { values: vec![61.0, 60.0, 62.0, 59.0, 58.0, 57.0], label: "Resting heart rate, falling over 6 weeks" }
@@ -2512,7 +2386,7 @@ themselves when there are no rows; the table owns no copy.
 | `total` | `Option<LedgerRow>` | `Default` |  |
 | `action_label` | `String` | `"Actions".to_string()` | The header of the trailing action column, when any row has an action. |
 
-Example, `apps/web/src/kit_catalogue.rs:156`:
+Example, `apps/web/src/kit_catalogue.rs:153`:
 
 ```rust
 LedgerTable {
@@ -2550,7 +2424,7 @@ The kit has no date library, so the caller passes the date twice: ISO for
 | `dated` | `Dated` | `Default` |  |
 | `href` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:166`:
+Example, `apps/web/src/kit_catalogue.rs:163`:
 
 ```rust
 Citation { source: "the school's inspection report", date_iso: "2026-09-24", date_text: "24 Sep 2026", dated: Dated::Checked, href: "https://reports.ofsted.gov.uk/" }
@@ -2582,7 +2456,7 @@ the client and still leaves the `href` for a new tab or no script.
 | `numbered` | `bool` | `Default` | Prints 01, 02… beside each row for a queue read by position. |
 | `on_open` | `Option<EventHandler<(MouseEvent, String)>>` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:167`:
+Example, `apps/web/src/kit_catalogue.rs:164`:
 
 ```rust
 AttentionQueue {
@@ -2647,7 +2521,7 @@ inside it, so this one call goes through `document::eval`, as `Dialog`'s
 | `label` | `String` | `"More actions".to_string()` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:139`:
+Example, `apps/web/src/kit_catalogue.rs:136`:
 
 ```rust
 RowMenu { id: "kit-row-refund",
@@ -2677,7 +2551,7 @@ text; this is for the definition someone may want once.
 | `title` | `String` | required |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:110`:
+Example, `apps/web/src/kit_catalogue.rs:107`:
 
 ```rust
 HelpTip { id: "kit-scope-help", label: "Explain what counts as a scope change", title: "What counts as a scope change?",
@@ -2707,7 +2581,7 @@ Children are the controls: start, pause, skip.
 | `warn_pct` | `u8` | `80` |  |
 | `children` | `Element` | — |  |
 
-Example, `crates/rv2-ui/tests/catalogue.rs:158`:
+Example, `crates/rv2-ui/tests/catalogue.rs:161`:
 
 ```rust
 TimerReadout { label: "Section", elapsed_secs: 130, planned_secs: 120, direction: ClockDirection::Down }
@@ -2739,7 +2613,7 @@ Children are the run controls.
 | `warn_pct` | `u8` | `80` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:95`:
+Example, `apps/web/src/kit_catalogue.rs:92`:
 
 ```rust
 SectionTimer {
@@ -2771,7 +2645,7 @@ only the colour.
 |---|---|---|---|
 | `boundary` | `Boundary` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:109`:
+Example, `apps/web/src/kit_catalogue.rs:106`:
 
 ```rust
 BoundaryPill {}
@@ -2795,7 +2669,7 @@ ran: "Grounded in 4 checklist facts · local only".
 | `boundary` | `Boundary` | `Default` |  |
 | `noun` | `String` | `"facts".to_string()` | What was cited, plural. |
 
-Example, `apps/web/src/kit_catalogue.rs:121`:
+Example, `apps/web/src/kit_catalogue.rs:118`:
 
 ```rust
 GroundingNote { cited: 4, noun: "checklist facts" }
@@ -2920,8 +2794,9 @@ enum in `feedback`
 
 Where an assistant's work runs, as the reader is told it.
 
-A kit-local enum: apps map `rv2_ai::DataBoundary` onto it, so the kit does
-not depend on `rv2-ai` and a product without it can still say "on device".
+A kit-local enum: a product using `rv2-ai` maps `rv2_ai::DataBoundary` onto
+it, so the kit does not depend on `rv2-ai` and a product without it can still
+say "on device".
 
 - `OnDevice`
 - `RemoteWithConsent` — Sent to a remote model, with the reader's consent.
@@ -3401,25 +3276,6 @@ fn note(self, note: impl Into<String>) -> Self
 fn lean(self, lean: Lean) -> Self
 ```
 
-### StatusTone
-
-enum in `primitives`
-
-How a [`Status`] reads at a glance.
-
-Named apart from [`crate::typography::Tone`], which grades text emphasis
-rather than health.
-
-- `Ok`
-- `Warn`
-- `Bad`
-- `Muted`
-
-```rust
-fn dot(self) -> &'static str
-fn text(self) -> &'static str
-```
-
 ### Step
 
 struct in `site`
@@ -3439,16 +3295,6 @@ The edge of a [`Card`].
 - `Flat` — Hairline border, rounded, no shadow.
 - `Slab` — Square, a 2px ink border and a hard offset shadow: the printed-slab look of Logo Handoff, Talk Run Card, Sponsor Ledger and Solar Quote. Pairs with [`crate::Press::Offset`].
 
-
-### Tab
-
-struct in `tabs`
-
-One selectable tab.
-
-```rust
-fn new(value: impl Into<String>, label: impl Into<String>) -> Self
-```
 
 ### Toast
 
@@ -3513,16 +3359,13 @@ Visual weight of a [`Button`] or [`LinkButton`].
 
 `Outline` is the quiet secondary action — "Clear every filter", "Export CSV"
 — that apps had been hand-writing as `rounded-md border border-rule …` seven
-times. `Link` is a button that reads as a text link, for an action sitting
-in running text where a filled control would shout; it is still a
-`<button>`, because it does something rather than going somewhere.
+times.
 
 - `Primary`
 - `Secondary`
 - `Outline`
 - `Danger`
 - `Ghost`
-- `Link`
 
 
 ### Verdict
@@ -3548,15 +3391,12 @@ down past roughly 75 characters per line, so guide pages want a tighter
 measure than a three-column card grid does.
 
 `Narrow` is a single form — sign-in and the like — where a wider column only
-stretches the inputs. `Dense` is a data screen that wants every column it can
-get: a filter rail beside a results table. It also takes the smaller gutter,
-because on such a screen the gutter is width the data does not get.
+stretches the inputs.
 
 - `Narrow`
 - `Prose`
 - `Default`
 - `Wide`
-- `Dense`
 
 
 ### clock

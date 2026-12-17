@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use dioxus::prelude::*;
 
 use crate::components::series_trend_chart::{
-    compact_number, focus_element, group_digits, nice_axis, non_negative, tick_values,
+    compact_number, group_digits, nice_axis, non_negative, tick_values,
 };
 use crate::internal::{KIT_CSS, class_list, next_id};
 
@@ -452,12 +452,12 @@ pub fn SegmentedBarExplorer(
                                                     }
                                                 }
                                                 open.set(None);
-                                                focus_element(&button_id);
+                                                crate::internal::focus_id(&button_id);
                                             }
                                             Key::Escape => {
                                                 event.prevent_default();
                                                 open.set(None);
-                                                focus_element(&button_id);
+                                                crate::internal::focus_id(&button_id);
                                             }
                                             _ => {}
                                         }

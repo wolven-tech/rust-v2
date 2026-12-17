@@ -8,6 +8,73 @@ Nothing here is released yet — the workspace is at `0.1.0` and every crate is
 
 ## [Unreleased]
 
+### Changed — every check runs locally (2026-12-16)
+
+- **No GitHub Actions workflow.** `ci`, `collection`, `deps`, `live` and
+  `vendor-check` are deleted; what they checked runs in `cargo xtask`. Supply
+  chain (`cargo deny`, one lockfile) and the vendor-bridge report moved into
+  `cargo xtask ci lint`, the A2UI Chrome run is `cargo xtask collection`, and
+  `cargo xtask live` was already the live-Core job. `cargo xtask ci lint` fails if
+  a workflow file appears that the closed, empty `ALLOWED` list in
+  `tooling/xtask/src/actions.rs` does not name.
+- **Branch protection requires no status check**, since none is reported any
+  more; Dependabot no longer watches GitHub Actions.
+- **xtask owns its children.** Each step runs in its own process group under a
+  285-second deadline (`XTASK_STEP_TIMEOUT` lowers it); a step past it, or an
+  xtask that is interrupted, is killed with every process it started. An outer
+  `timeout` used to kill xtask and leave its `cargo` holding the build lock.
+- **New lint steps:** `cargo machete` over every member (`vendor/` keeps its
+  upstream manifest), and a check that every workspace member and `[patch]`
+  path reaches the Docker build context.
+- **The Dockerfile copies the allowlisted context.** Its hand-kept manifest
+  list had fallen seven members and the vendored patch behind, so the image no
+  longer resolved; `.dockerignore` is now an allowlist.
+- **The predecessor scan reads tracked files only** (`git grep`), so a local
+  graph export or log can no longer fail it.
+- `docs/README.md` indexes every document. `cargo-sort.toml` (run by nothing) is
+  deleted; `meta.toml` drops its per-crate library projects and `bacon`'s wasm
+  job runs `cargo xtask wasm`, so neither keeps a crate list of its own.
+  `.claude/skills/prove-it` links to the prove-it skill for Claude Code.
+
+### Removed — dead code from the stack cleanup audit (2026-12-16)
+
+[`docs/reports/2026-12-16-stack-cleanup-audit.md`](docs/reports/2026-12-16-stack-cleanup-audit.md)
+records each finding and the owner's decision.
+
+- **`crates/rv2-email`** with `resend-rs` and `tera`: `AppState.mailer` was read
+  nowhere. It returns with its first sender, verification mail for Google
+  sign-in. Dead server and contract surface went with it.
+- **Parked `rv2-ui` items with no consumer**, and the web router split into
+  modules.
+- `rv2-kit`'s dev profile drops line tables.
+
+### Added — Cloudflare, kit and A2UI (2026-11-20 to 2026-12-08)
+
+- **Cloudflare static release profile**: `cargo xtask stage-cloudflare`,
+  `prepare-cloudflare` and `receipt-cloudflare`.
+- **Google sign-in** on `apps/api` with a signed pending-origin return target
+  ([design](docs/plans/2026-11-26-google-sign-in-design.md)).
+- **A2UI surfaces** rendered from the rv2 catalog; catalog v1 frozen at
+  `crates/rv2-a2ui/catalog/released/v1.json`; `rv2-isa` learned what an agent
+  may place; the public collection previews every catalog component
+  ([report](docs/reports/2026-12-05-a2ui-collection.md)).
+- **`rv2-affect` and `rv2-kit`**: the affectUI port and the clean-room rebuild
+  of the Pro items, brought to high parity, browsable on the site, with bet page
+  templates, an ad consent gate, an icon rail, a details column and `StepRail`.
+- **`rv2-ui` additions**: tactile, readout, overlay and catalogue components,
+  and a shared dismissible consent footer.
+- **`main`'s branch protection** versioned as data with `cargo xtask protection`.
+
+### Fixed (2026-11-20 to 2026-12-07)
+
+- Auth, tenant-read, post-list and gate defects from the whole-repository
+  review ([003](docs/review/003-whole-repo-review.md)).
+- The kit reaches the DOM through `web-sys`, so it runs without `eval`.
+- Kit dark theme and 390px amendments; cold kit builds split into bounded
+  phases.
+- Dependency updates through Dependabot (posthog-rs, syn 3, base64, gloo-net
+  and routine groups); dependency debug info dropped from dev builds.
+
 ### Removed — the hiring register and beads
 
 - **`apps/hiring`, `crates/rv2-hiring` and `tooling/hiring-register`.** The

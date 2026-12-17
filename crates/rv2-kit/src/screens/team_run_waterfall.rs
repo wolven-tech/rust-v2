@@ -409,7 +409,7 @@ struct RowView {
     index: usize,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn row_views(
     base: &str,
     all: &[Run],

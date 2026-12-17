@@ -558,7 +558,7 @@ pub fn SettingsBilling(
                                 };
                                 let next = (row_focus() as isize + step).clamp(0, invoice_count as isize - 1) as usize;
                                 row_focus.set(next);
-                                document::eval(&format!("document.getElementById('{uid}-inv-{next}')?.focus();"));
+                                crate::internal::focus_id(&format!("{uid}-inv-{next}"));
                             },
                             thead {
                                 tr {

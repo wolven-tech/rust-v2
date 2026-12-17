@@ -1,6 +1,8 @@
 mod model;
 
-use super::{DiscoveryHead, PUBLIC_PRODUCT_NAME, Shell};
+use crate::PUBLIC_PRODUCT_NAME;
+use crate::head::DiscoveryHead;
+use crate::shell::Shell;
 use dioxus::prelude::*;
 use model::Preview;
 use rv2_a2ui_dioxus::{A2uiSurface, Edit};

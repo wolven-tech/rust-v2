@@ -8,11 +8,8 @@ use rv2_ui::{
     RedlineDiff, Stamp, Surface, ToastQueue, Verdict,
 };
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 #[test]
 fn a_dialog_is_named_by_its_title_and_described_by_its_description() {

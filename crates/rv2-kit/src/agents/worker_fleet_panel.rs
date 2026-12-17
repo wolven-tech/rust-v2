@@ -12,7 +12,7 @@
 use dioxus::prelude::*;
 
 use crate::agents::delegation_card_tree::accent_hue;
-use crate::agents::single_run_status_card::{focus_by_id, format_mm_ss, initial_of};
+use crate::agents::single_run_status_card::{format_mm_ss, initial_of};
 use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_now_ms};
 
 const CSS: Asset = asset!("/assets/worker-fleet-panel.css");
@@ -411,7 +411,7 @@ pub fn WorkerFleetPanel(
                         if let Some(next) = next_lead(order_len, focused, name) {
                             event.prevent_default();
                             focus.set(next);
-                            focus_by_id(&format!("{id}-lead-{next}"));
+                            crate::internal::focus_id(&format!("{id}-lead-{next}"));
                         }
                     },
                     for (key, lead) in leads.clone().into_iter().map(|l| (l.index.to_string(), l)) {

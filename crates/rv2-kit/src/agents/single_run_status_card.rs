@@ -15,11 +15,6 @@ use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id, use_now_m
 
 const CSS: Asset = asset!("/assets/single-run-status-card.css");
 
-/// Moves keyboard focus to the element with `id`; a missing element is ignored.
-pub(crate) fn focus_by_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// `m:ss`, minutes unpadded and not wrapped at an hour.
 pub fn format_mm_ss(ms: u64) -> String {
     let total = ms / 1000;

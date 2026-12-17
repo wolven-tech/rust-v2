@@ -454,11 +454,6 @@ fn split_range(weights: &[f64], lo: usize, hi: usize, area: Rect, out: &mut [Rec
     split_range(weights, cut, hi, second, out);
 }
 
-/// Moves keyboard focus to the element with `id`. Call from an event handler.
-pub fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// One sparkline tile under a `SeriesTrendBlock`: its label, last value and sparkline.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SparkTile {

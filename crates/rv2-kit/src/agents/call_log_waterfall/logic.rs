@@ -557,13 +557,7 @@ pub(super) fn status_glyph(status: CallStatus) -> &'static str {
     }
 }
 
-pub(super) fn plural(n: usize, one: &str, many: &str) -> String {
-    if n == 1 {
-        format!("{n} {one}")
-    } else {
-        format!("{n} {many}")
-    }
-}
+pub(super) use crate::internal::text::plural;
 
 pub(super) fn sort_attr(sort: Option<(SortKey, SortDir)>, key: SortKey) -> &'static str {
     match sort {

@@ -16,8 +16,7 @@
 use dioxus::prelude::*;
 
 use crate::components::series_trend_chart::{
-    SeriesTone, finite_or_zero, focus_element, group_digits, non_negative, share, signed_percent,
-    wrap_index,
+    SeriesTone, finite_or_zero, group_digits, non_negative, share, signed_percent, wrap_index,
 };
 use crate::internal::{KIT_CSS, class_list, next_id};
 
@@ -182,7 +181,7 @@ pub fn PartOfTotalCard(
                                 if let Some(index) = next {
                                     event.prevent_default();
                                     pick(keys[index].clone());
-                                    focus_element(&format!("{key_base}-p-{index}"));
+                                    crate::internal::focus_id(&format!("{key_base}-p-{index}"));
                                 }
                             }
                         },

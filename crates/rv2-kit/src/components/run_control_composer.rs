@@ -11,10 +11,6 @@ use dioxus::prelude::*;
 use crate::internal::{KIT_CSS, next_id};
 
 const CSS: Asset = asset!("/assets/run-control-composer.css");
-
-fn focus_query(query: &str) {
-    document::eval(&format!("document.querySelector({query:?})?.focus();"));
-}
 /// Queued messages shown before the tray scrolls.
 pub const TRAY_VISIBLE: usize = 4;
 
@@ -384,11 +380,11 @@ pub fn RunControlComposer(
                         div { class: "kit-rcc__access-menu", role: "menu", id: "{access_menu_id}",
                             onmounted: {
                                 let menu = access_menu_id.clone();
-                                move |_: MountedEvent| focus_query(&format!("#{menu} [aria-checked=\"true\"]"))
+                                move |_: MountedEvent| crate::internal::focus_selector(&format!("#{menu} [aria-checked=\"true\"]"))
                             },
                             onclick: {
                                 let toggle = access_toggle_id.clone();
-                                move |_| focus_query(&format!("#{toggle}"))
+                                move |_| crate::internal::focus_selector(&format!("#{toggle}"))
                             },
                             onkeydown: {
                                 let menu = access_menu_id.clone();
@@ -397,7 +393,7 @@ pub fn RunControlComposer(
                                     Key::Escape => {
                                         event.prevent_default();
                                         access_open.set(false);
-                                        focus_query(&format!("#{toggle}"));
+                                        crate::internal::focus_selector(&format!("#{toggle}"));
                                     }
                                     Key::ArrowDown | Key::ArrowUp => {
                                         event.prevent_default();

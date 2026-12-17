@@ -278,10 +278,6 @@ fn clock_text(epoch_secs: i64) -> String {
     format!("{:02}:{:02}", day_secs / 3600, (day_secs % 3600) / 60)
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 fn scroll_into_view(id: &str) {
     document::eval(&format!(
         "document.getElementById({id:?})?.scrollIntoView({{block: 'center', behavior: 'smooth'}});"
@@ -469,7 +465,7 @@ pub fn InterAgentMessageFeed(
             event.prevent_default();
             if let Some(next) = next_entry(visible.len(), roving_index, key) {
                 roving.set(next);
-                focus_id(&format!("{feed_key}-entry-{}", visible[next]));
+                crate::internal::focus_id(&format!("{feed_key}-entry-{}", visible[next]));
             }
         }
     };
@@ -765,7 +761,7 @@ pub fn InterAgentMessageFeed(
                                         onclick: move |event: MouseEvent| {
                                             event.stop_propagation();
                                             reply_to.set(Some(reply_value.clone()));
-                                            focus_id(&reply_focus);
+                                            crate::internal::focus_id(&reply_focus);
                                         },
                                         "Reply"
                                     }
@@ -902,7 +898,7 @@ pub fn InterAgentMessageFeed(
                                     event.prevent_default();
                                     preview.set(None);
                                     if let Some(id) = key_return.clone() {
-                                        focus_id(&id);
+                                        crate::internal::focus_id(&id);
                                     }
                                 }
                             },
@@ -915,7 +911,7 @@ pub fn InterAgentMessageFeed(
                                     onclick: move |_| {
                                         preview.set(None);
                                         if let Some(id) = close_return.clone() {
-                                            focus_id(&id);
+                                            crate::internal::focus_id(&id);
                                         }
                                     },
                                     "×"

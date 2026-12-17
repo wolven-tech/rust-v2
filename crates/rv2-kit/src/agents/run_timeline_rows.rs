@@ -15,7 +15,7 @@
 
 use dioxus::prelude::*;
 
-use crate::agents::single_run_status_card::{focus_by_id, format_mm_ss};
+use crate::agents::single_run_status_card::format_mm_ss;
 use crate::internal::{KIT_CSS, next_id};
 
 const CSS: Asset = asset!("/assets/run-timeline-rows.css");
@@ -506,7 +506,7 @@ pub fn RunTimelineRows(
                         event.prevent_default();
                         focused.set(Some(next));
                         open.set(Some(Card::Step(drawn[next].0)));
-                        focus_by_id(&format!("{id}-s{}", drawn[next].0));
+                        crate::internal::focus_id(&format!("{id}-s{}", drawn[next].0));
                     }
                 },
                 div { class: "kit-rtr__body",

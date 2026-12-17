@@ -17,7 +17,7 @@ struct HostProps {
     messages: Vec<ServerMessage>,
 }
 
-#[allow(non_snake_case)]
+#[expect(non_snake_case)]
 fn Host(props: HostProps) -> Element {
     let surfaces = use_signal(|| {
         let mut surfaces = Surfaces::new();

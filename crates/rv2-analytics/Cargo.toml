@@ -3,8 +3,12 @@ name = "rv2-analytics"
 description = "Product analytics. Server-only; a no-op when unconfigured."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 publish = false
+
+[lints]
+workspace = true
 
 [dependencies]
 posthog-rs = { workspace = true }

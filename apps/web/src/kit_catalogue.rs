@@ -8,7 +8,7 @@
 
 use dioxus::prelude::*;
 use rv2_ui::{
-    AffiliateLink, AffiliateOffer, Arrive, AttentionQueue, Bar, Boundary, BoundaryPill, Button,
+    AffiliateLink, AffiliateOffer, Arrive, AttentionQueue, Boundary, BoundaryPill, Button,
     Citation, Container, Dated, Eyebrow, Fact, FactList, Grid, GroundingNote, Heading, HelpTip,
     Lean, LedgerCell, LedgerColumn, LedgerRow, LedgerTable, Part, QueueItem, RowMenu, Section,
     SectionTimer, SegmentFlow, SegmentedControl, Size, Sparkline, SplitBar, Tally, Text, Tone,
@@ -23,7 +23,7 @@ pub fn KitCatalogue() -> Element {
                 Eyebrow { "Default theme" }
                 Heading { "Figures that arrive" }
                 Text { class: "mt-2", tone: Tone::Muted,
-                    "Counts and bars settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
+                    "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
                 }
                 Figures {}
             }
@@ -63,9 +63,6 @@ fn Figures() -> Element {
             div { class: "space-y-4",
                 p { class: "text-5xl font-semibold text-ink", Tally { value: 174 } }
                 Text { tone: Tone::Muted, "roles counted this week" }
-                Bar { label: "Remote", count: 92, of: 120, arrive: Arrive::Grow }
-                Bar { label: "Hybrid", count: 120, of: 120, arrive: Arrive::Grow, emphasis: true }
-                Bar { label: "On site", count: 31, of: 120, arrive: Arrive::Grow }
             }
             div { class: "space-y-6",
                 SplitBar {

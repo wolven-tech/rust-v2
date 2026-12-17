@@ -1,7 +1,5 @@
 //! Components of the delegated run chat: the answer group, the streamed reply, the sidebar item, the agent card and the steps panel.
 
-use dioxus::prelude::*;
-
 use super::*;
 use crate::internal::{focus_after_frame, sleep};
 
@@ -66,7 +64,7 @@ pub fn StreamedReply(text: String, streaming: bool) -> Element {
     let mut motion = use_signal(|| false);
     use_hook(move || {
         spawn(async move {
-            motion.set(dom::motion_allowed());
+            motion.set(crate::internal::motion_allowed(false));
             while *shown.peek() < total {
                 sleep(WORD_MS).await;
                 shown += 1;

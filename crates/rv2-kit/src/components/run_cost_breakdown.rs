@@ -21,7 +21,7 @@ use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 
-use crate::components::series_trend_chart::{finite_or_zero, focus_element, non_negative};
+use crate::components::series_trend_chart::{finite_or_zero, non_negative};
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/run-cost-breakdown.css");
@@ -572,7 +572,7 @@ pub fn RunCostBreakdown(
                             if event.key() == Key::Escape {
                                 event.prevent_default();
                                 commit_escape(None);
-                                focus_element(&escape_row_id);
+                                crate::internal::focus_id(&escape_row_id);
                             }
                         },
                         if !prompt.is_empty() {
@@ -609,7 +609,7 @@ pub fn RunCostBreakdown(
         let row_id_of = |i: usize| format!("{keys_base}-row-{i}");
         let mut move_to = |i: usize| {
             focus_index.set(i);
-            focus_element(&row_id_of(i));
+            crate::internal::focus_id(&row_id_of(i));
         };
         match event.key() {
             Key::ArrowDown => {
@@ -732,7 +732,7 @@ pub fn RunCostBreakdown(
                                 .iter()
                                 .position(|r| r.step.step_id == cid)
                                 .unwrap_or(0);
-                            focus_element(&format!("{keys_base_for_costliest}-row-{index}"));
+                            crate::internal::focus_id(&format!("{keys_base_for_costliest}-row-{index}"));
                         },
                         "{label}"
                     }

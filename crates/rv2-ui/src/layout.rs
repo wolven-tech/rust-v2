@@ -13,9 +13,7 @@ use dioxus::prelude::*;
 /// measure than a three-column card grid does.
 ///
 /// `Narrow` is a single form — sign-in and the like — where a wider column only
-/// stretches the inputs. `Dense` is a data screen that wants every column it can
-/// get: a filter rail beside a results table. It also takes the smaller gutter,
-/// because on such a screen the gutter is width the data does not get.
+/// stretches the inputs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Width {
     Narrow,
@@ -23,7 +21,6 @@ pub enum Width {
     #[default]
     Default,
     Wide,
-    Dense,
 }
 
 impl Width {
@@ -33,7 +30,6 @@ impl Width {
             Width::Prose => "max-w-2xl px-6",
             Width::Default => "max-w-5xl px-6",
             Width::Wide => "max-w-7xl px-6",
-            Width::Dense => "max-w-[110rem] px-4",
         }
     }
 }

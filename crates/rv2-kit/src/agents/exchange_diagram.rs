@@ -250,10 +250,6 @@ fn chip_dom_id(scope: &str, key: &str) -> String {
     format!("{scope}-chip-{key}")
 }
 
-fn focus_element(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 #[derive(Clone, Debug, PartialEq)]
 enum Pick {
     Actor(String),
@@ -534,7 +530,7 @@ pub fn ExchangeDiagram(
                         };
                         event.prevent_default();
                         if let Some(k) = next_index(focused(), nav_keys.len(), key).and_then(|target| nav_keys.get(target)) {
-                            focus_element(&row_dom_id(&scope, k));
+                            crate::internal::focus_id(&row_dom_id(&scope, k));
                         }
                     },
                     for row in rows {

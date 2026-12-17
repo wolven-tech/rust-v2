@@ -211,7 +211,7 @@ pub fn ConnectorPicker(
                     let mods = event.modifiers();
                     if (mods.ctrl() || mods.meta()) && event.key() == Key::Character("/".into()) {
                         event.prevent_default();
-                        document::eval(&format!("document.getElementById({search:?})?.focus();"));
+                        crate::internal::focus_id(&search);
                     }
                 }
             },
@@ -306,7 +306,7 @@ pub fn ConnectorPicker(
                                                 move |_| {
                                                     picked.set(row_id.clone());
                                                     detail_pane.set(true);
-                                                    document::eval(&format!("document.getElementById({search:?})?.focus();"));
+                                                    crate::internal::focus_id(&search);
                                                 }
                                             },
                                             span { class: "kit-cp__mark", "aria-hidden": "true",

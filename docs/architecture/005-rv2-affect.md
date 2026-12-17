@@ -11,7 +11,7 @@ blocks and 17 illustrations. The licence notice is
 | # | Decision | Why |
 |---|---|---|
 | AF1 | A new crate, not a module of `rv2-ui`. | `rv2-ui` is a closed instruction set grown one consumer at a time (UI8) and styled with Tailwind against one register source (UI2). affectUI is a catalogue whose every item carries its own stylesheet and its own token set. Merging them would either break UI8 seventy times or force every item through a Tailwind rewrite that loses the original's look. |
-| AF2 | `rv2-affect` is outside the instruction set, as `rv2_ui::motion` is (UI9). | It has no in-repo consumer yet. An app may use it, but the ISA's rules (UI5–UI7) are stated against `rv2-ui` and are not extended to this crate. |
+| AF2 | `rv2-affect` is outside the instruction set, as `rv2_ui::motion` is (UI9). | Its in-repo consumers are `rv2-kit`, which is built on it, and the `/components` library `apps/web` renders from the `rv2-gallery` registry; neither app's own screens use it. An app may, but the ISA's rules (UI5–UI7) are stated against `rv2-ui` and are not extended to this crate. |
 | AF3 | CSS is the original's, moved verbatim from each TSX template string into `assets/<slug>.css`. Class names (`ui-*`), data attributes and `--aui-*` variables are unchanged. | affectUI's theming docs then apply as written, and a diff against an upstream release stays readable. |
 | AF4 | Each `--aui-*` hook is mapped onto an rv2 register by `assets/rv2-bridge.css`, linked by the `Rv2Theme` component. Without it the originals' hex fallbacks apply. | UI1/UI2 ask that colours come from one register source. The bridge is the values-only seam UI3 describes: an app theming rv2's registers themes these components too. |
 | AF5 | No `web-sys`, no JS package. Measurement and focus use `onmounted`; Web Animations, clipboard, `matchMedia`, timers and document-level listeners use `document::eval`. | Same dependency line as `rv2-ui`. Where a port loses fidelity the module doc says what, under "Port losses". |
@@ -27,6 +27,6 @@ blocks and 17 illustrations. The licence notice is
 
 ## Previewing
 
-`dx serve --package app --example affect_gallery --platform web` renders every
-component on one page, with a light/dark switch. The gate renders no page
+`dx serve --package web --platform web --ssg` serves the `/components` library,
+which renders every component from the gallery registry. The gate renders no page
 (see `AGENTS.md`), so open it after changing a component.

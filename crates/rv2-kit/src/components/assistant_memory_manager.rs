@@ -102,10 +102,6 @@ pub fn matches_query(memory: &Memory, query: &str) -> bool {
     needle.is_empty() || memory.memory_text.to_lowercase().contains(&needle)
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// The panel. Memories are listed by group; each can be edited, paused or forgotten.
 #[component]
 pub fn AssistantMemoryManager(
@@ -379,7 +375,7 @@ pub fn AssistantMemoryManager(
                                         let len = keys_values.len() as isize;
                                         let next = (current + step).rem_euclid(len) as usize;
                                         group_filter.set(keys_values[next].clone());
-                                        focus_id(&keys_ids[next]);
+                                        crate::internal::focus_id(&keys_ids[next]);
                                     },
                                     "{chip_text}"
                                 }

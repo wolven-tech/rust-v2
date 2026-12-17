@@ -311,7 +311,7 @@ pub fn TrafficSplitRouter(
                                             if let Some(n) = next {
                                                 event.prevent_default();
                                                 commit.call(Policy { active_strategy: ids[n].clone(), fallback: fb.clone() });
-                                                document::eval(&format!("document.getElementById('{base}-s-{n}')?.focus();"));
+                                                crate::internal::focus_id(&format!("{base}-s-{n}"));
                                             }
                                         }
                                     },

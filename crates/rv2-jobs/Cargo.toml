@@ -3,8 +3,12 @@ name = "rv2-jobs"
 description = "In-process periodic job scheduler. Layer 2, server-only."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 publish = false
+
+[lints]
+workspace = true
 
 [dependencies]
 metrics.workspace = true

@@ -88,19 +88,6 @@ pub struct EventEnvelope {
     pub version: Option<i64>,
 }
 
-impl EventEnvelope {
-    /// Parse [`Self::ingested_at`] if it is well-formed RFC 3339.
-    ///
-    /// Returns `None` rather than erroring: ingest time is observability data,
-    /// not domain data, so a bad value must never break a fold (D13).
-    #[must_use]
-    pub fn ingested_at_utc(&self) -> Option<DateTime<Utc>> {
-        DateTime::parse_from_rfc3339(&self.ingested_at)
-            .ok()
-            .map(|dt| dt.with_timezone(&Utc))
-    }
-}
-
 /// The kinds of stream this workspace writes.
 ///
 /// Stream ids are `<entity>:<uuid>` — `user:6f1c…`, `post:9ab2…`. The vendored
@@ -127,21 +114,6 @@ impl StreamKind {
 #[must_use]
 pub fn stream(kind: StreamKind, id: Uuid) -> String {
     format!("{}:{id}", kind.prefix())
-}
-
-/// Split a stream id back into its kind prefix and uuid.
-///
-/// Returns `None` if the id does not have the `<prefix>:<uuid>` shape or the
-/// prefix is not one we own.
-#[must_use]
-pub fn parse_stream(entity_id: &str) -> Option<(StreamKind, Uuid)> {
-    let (prefix, rest) = entity_id.split_once(':')?;
-    let kind = match prefix {
-        "user" => StreamKind::User,
-        "post" => StreamKind::Post,
-        _ => return None,
-    };
-    Some((kind, rest.parse().ok()?))
 }
 
 /// Top-level domain event.
@@ -312,22 +284,6 @@ mod tests {
     }
 
     #[test]
-    fn stream_ids_round_trip() {
-        let id = Uuid::new_v4();
-        for kind in [StreamKind::User, StreamKind::Post] {
-            let s = stream(kind, id);
-            assert_eq!(parse_stream(&s), Some((kind, id)));
-        }
-        assert_eq!(
-            parse_stream("auth-user:abc"),
-            None,
-            "auth namespace is not ours"
-        );
-        assert_eq!(parse_stream("nonsense"), None);
-        assert_eq!(parse_stream("post:not-a-uuid"), None);
-    }
-
-    #[test]
     fn stream_kind_matches_the_variant_family() {
         for event in sample_of_every_variant() {
             let expected = match event {
@@ -361,10 +317,9 @@ mod tests {
             version: Some(1),
         };
         let decoded = decode(&envelope).unwrap();
-        assert_eq!(decoded.occurred_at(), ts("2024-03-01T12:00:00Z"));
-        assert_ne!(
-            Some(decoded.occurred_at()),
-            envelope.ingested_at_utc(),
+        assert_eq!(
+            decoded.occurred_at(),
+            ts("2024-03-01T12:00:00Z"),
             "a migrated event must not read as 'now'"
         );
     }
@@ -384,7 +339,6 @@ mod tests {
             ingested_at: "not a timestamp".into(),
             version: None,
         };
-        assert_eq!(envelope.ingested_at_utc(), None);
         assert_eq!(decode(&envelope).unwrap(), event);
     }
 }

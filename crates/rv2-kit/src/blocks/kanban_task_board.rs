@@ -633,7 +633,7 @@ pub fn KanbanTaskBoard(
                                             adding.set(Some(quick_cid.clone()));
                                             new_title.set(String::new());
                                             let field = format!("kit-kb-{quick_cid}-field");
-                                            document::eval(&format!("requestAnimationFrame(() => document.getElementById({field:?})?.focus());"));
+                                            crate::internal::focus_after_frame(&field);
                                         },
                                         "+"
                                     }

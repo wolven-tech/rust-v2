@@ -214,10 +214,6 @@ pub fn mark_index(author_id: &str) -> usize {
     (hash % 6) as usize
 }
 
-fn focus_id(id: &str) {
-    document::eval(&format!("document.getElementById({id:?})?.focus();"));
-}
-
 /// Replays an agent's edits across a run.
 #[component]
 pub fn ChangeReplay(
@@ -323,7 +319,7 @@ pub fn ChangeReplay(
                 Key::Escape => {
                     event.prevent_default();
                     open.set(None);
-                    focus_id(&chart);
+                    crate::internal::focus_id(&chart);
                     return;
                 }
                 _ => return,

@@ -81,12 +81,11 @@ nothing else in kit source.
 
 | Operand | Values | Used by |
 |---|---|---|
-| `Variant` | `Primary`, `Secondary`, `Outline`¹, `Danger`, `Ghost`, `Link`¹ | `Button`, `LinkButton` |
+| `Variant` | `Primary`, `Secondary`, `Outline`¹, `Danger`, `Ghost` | `Button`, `LinkButton` |
 | `Size` | `Small`¹, `Default`, `Large` | `Button`, `LinkButton` |
 | `HeadingSize` | `Display`, `Section`, `Title`¹ (one entry's name), `Card` — the first three in `--font-display` | `Heading` |
 | `Tone` | `Default`, `Muted`, `Small`, `Lead`, `OnInk`¹ | `Text` |
-| `StatusTone` | `Ok`, `Warn`, `Bad`, `Muted` | `Status` |
-| `Width` | `Narrow`¹ (`sm`), `Prose` (`2xl`), `Default` (`5xl`), `Wide` (`7xl`), `Dense`¹ (`110rem`, data-dense screens) | `Container` |
+| `Width` | `Narrow`¹ (`sm`), `Prose` (`2xl`), `Default` (`5xl`), `Wide` (`7xl`) | `Container` |
 | `Space` | `Tight`, `Default`, `Loose` | `Section` |
 | `Pad` | `None`, `Default` (`p-4`), `Roomy`¹ (`p-6`) | `Card` |
 | `Surface` | `Flat`, `Slab` (2px ink border, hard offset shadow) | `Card` |
@@ -97,7 +96,7 @@ nothing else in kit source.
 | `Verdict` | `Note`, `Clear`, `Caution`, `Stop` | `Callout`, `Receipt`, `Stamp`, `Gate`, `Toast` |
 | `DialogKind` | `Centered`, `Drawer` | `Dialog` |
 | `RailLayout` | `Row`, `Column` | `ProcessRail` |
-| `Arrive` | `Static`, `Grow` (grows from its baseline on scroll) | `Bar`, `SplitBar` |
+| `Arrive` | `Static`, `Grow` (grows from its baseline on scroll) | `SplitBar` |
 | `FactWeight` | `Item`, `Total`, `Chosen` (a set figure standing in for the computed one) | `Fact` |
 | `SegmentFlow` | `Row`, `StackNarrow` | `SegmentedControl` |
 | `PopoverAlign` / `PopoverRole` | `Start`, `End` / `Content`, `Note` | `Popover` |
@@ -109,9 +108,7 @@ nothing else in kit source.
 
 ¹ Added by this decision; each closes a gap with existing raw call sites.
 
-`Tabs` lost its `TabsVariant` operand: the underline variant had no consumer
-(UI8). `Variant::Link` keeps the size's type scale and drops its padding, so it
-sits on the baseline of the sentence it is in. `Card` is flat: every
+`Card` is flat: every
 hand-made surface it replaced was, and the hiring ledger spends its one shadow
 on a verdict. `Surface::Slab` is the exception the printed-slab bets share: a
 hard offset shadow paired with `Press::Offset`, chosen per card, never a
@@ -126,18 +123,18 @@ default.
 | Go somewhere, inline | `TextLink`¹, `ArrowLink`, `AffiliateLink` | `a` | underlined raw anchors in `hiring`; Ready Play Days affiliate offers |
 | Enter a value | `TextField`, `TextArea`, `Select`, `Input`¹ | `label` + control | 4 raw inputs |
 | Pick from many | `CommandSelect` | button + combobox | — (named external consumer: A Place Ahead) |
-| Toggle a facet | `Checkbox`, `FieldSet` | native controls | — |
+| Toggle a facet | `Checkbox` | native controls | — |
 | Contain | `Card`, `Section`, `Container`, `Grid`, `Divider` | `div`/`section`/`hr` | 9 hand-rolled surfaces, raw `max-w-*` wrappers |
-| Reveal | `Disclosure`, `Faq` | `details` | — (the hiring filter rail keeps its own `details` inside a `Card`: its summary holds a heading, a count and an action, which `Disclosure`'s text summary cannot) |
+| Reveal | `Faq` | `details` | — |
 | Say | `Heading`, `Text`, `Eyebrow` | `h1`–`h4`, `p` | raw headings in `hiring`, `app` |
 | Title a page, with its actions | `PageHeader` | `header` with `h1`, subtitle and an action slot | — |
 | Label a custom control | `FieldShell` | `label` + help and error lines the caller binds by id | — |
 | Number a step | `StepMarker` | `span`, zero-padded | — (inside `FeatureCard` and `StepList`) |
 | Enter a page | `PageEntrance` | `div` with a finite CSS entrance, none under reduced motion | — |
 | Ask for consent | `ConsentFooter` | the shared consent stylesheet and script; a product adapter mounts it ([`../design-system/consent-footer.md`](../design-system/consent-footer.md)) | — |
-| Signal | `Badge`, `Status`, `Swatch`, `Bar` | `span`/`div` | — |
+| Signal | `Badge`, `Swatch` | `span`/`div` | — |
 | Report state | `EmptyState`, `Skeleton`, `ErrorBanner` | — | — |
-| Navigate | `ProductHeader`, `NavigationRail`, `ProcessRail`, `Tabs`, `Footer` | `header`/`nav` | — |
+| Navigate | `ProductHeader`, `NavigationRail`, `ProcessRail`, `Footer` | `header`/`nav` | — |
 | Market | `Hero`, `FeatureCard`, `StepList`, `FactList`, `PricingCard` | composites (UI6) | — |
 | Compose a bet page | `ArticleTemplate`, `ComparisonTemplate`, `DirectoryTemplate`, `ToolTemplate` | composites (UI6) | Ready Play Days guides, Solar Quote comparison, JobBreakdown directory, Sponsor Ledger tool |
 | Do or go, with weight | `PressButton`, `PressLink` | `button`, `a` on a ledge | Ready Play Days: `action-button` overrides on `Button` (UI5) |
@@ -207,7 +204,7 @@ dismiss, Escape, one-open-at-a-time and the top layer with no script. CSS
 anchor positioning places it under its trigger where supported; elsewhere the
 browser centres it. `RowMenu` is the second use of `document::eval`: a native
 popover stays open on a click inside it, so choosing an action calls
-`hidePopover()`. `Disclosure` stays the instruction for inline expansion.
+`hidePopover()`.
 The timers render props only: each app owns its clock, so the kit still has no
 timer.
 
@@ -216,11 +213,20 @@ timer.
 `NavLink::route(key, label, href)` for something that can be the current page,
 `NavLink::new(label, href)` for anything else, `.external()` for either.
 
-`TextLink` also exports its classes as `TEXT_LINK` and `TEXT_LINK_STRONG`,
-because the kit has no router (see `lib.rs`): an app's router `Link` takes the
+`TextLink` also exports its classes as `TEXT_LINK`, because the kit has no router (see `lib.rs`): an app's router `Link` takes the
 class rather than re-typing it.
 
-`Row` and `Stack` had no consumer and are deleted (UI8).
+`Row` and `Stack` had no consumer and are deleted (UI8). So are `Disclosure`,
+`Status`/`StatusTone`, `FieldSet`, `Tabs`, `Bar`, `Width::Dense`,
+`Variant::Link` and `TextLink`'s `strong` prop with `TEXT_LINK_STRONG`, whose
+only consumer was the removed `apps/hiring`. `Checkbox` has no consumer here and
+stays anyway: it is the only instruction the raw-element check can name for an
+`input[type=checkbox]`.
+
+`rv2-kit` and `rv2-affect` sit outside this instruction set
+([`005-rv2-affect.md`](005-rv2-affect.md), AF2). Their consumer under UI8 is the
+public component library `apps/web` serves at `/components`, which renders every
+entry of the `rv2-gallery` registry.
 
 The A2UI catalog in [`004-a2ui-surface.md`](004-a2ui-surface.md) publishes a
 subset of these instructions to agents. `rv2-a2ui-dioxus` is a consumer of
@@ -245,13 +251,6 @@ or the kit itself, whose job is emitting markup. At the time of writing no
 exception exists; the first one was `apps/hiring`'s skip link.
 
 ## Not decided here
-
-- **The components only `apps/hiring` used.** With it removed, nothing in this
-  repo renders `Badge`/`BadgeFill`, `Bar`, `Disclosure`, `Status`, `Swatch`,
-  `TextLink`/`TEXT_LINK_STRONG`, `Checkbox`, `FieldSet`, `Select`, `Tabs`, or
-  the operands `Width::Dense`, `Variant::Link` and `Pad::None`. UI8 says delete
-  them; they are kept for now only because a product bet may be the consumer,
-  and UI8 counts an external consumer only once it is named here.
 
 - Whether `motion` keeps earning its weight. `lib.rs` already says delete the
   module and `/motion` together when it stops.

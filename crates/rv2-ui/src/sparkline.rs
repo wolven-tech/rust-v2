@@ -3,7 +3,7 @@
 //! Drawn from jbt-fit's metric cards (`jbt-ui` `metrics.rs`), whose point maths
 //! is ported in [`spark_points`]. A sparkline is the shape of a series, never
 //! its value: the figure it belongs to is text beside it, as with
-//! [`crate::Bar`].
+//! [`crate::SplitBar`].
 
 use dioxus::prelude::*;
 

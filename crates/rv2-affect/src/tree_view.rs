@@ -532,7 +532,7 @@ impl Ctx {
 }
 
 /// The rows of one level, each with its open branch below it. `n` numbers the rendered rows for their label ids.
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn render_level(
     ctx: &Ctx,
     list: &[TreeNode],
@@ -587,7 +587,7 @@ fn render_level(
     out
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments)]
 fn item_view(
     ctx: &Ctx,
     node: &TreeNode,

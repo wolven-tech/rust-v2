@@ -19,8 +19,8 @@
 use dioxus::prelude::*;
 
 use crate::components::series_trend_chart::{
-    IndexMove, SeriesTone, compact_number, focus_element, group_digits, non_negative, share,
-    share_label, step_index, wrap_index,
+    IndexMove, SeriesTone, compact_number, group_digits, non_negative, share, share_label,
+    step_index, wrap_index,
 };
 use crate::internal::{KIT_CSS, class_list, next_id};
 use rv2_affect::button::{Button, ButtonVariant};
@@ -388,7 +388,7 @@ pub fn QuotaUsagePanel(
                             if let Some(index) = next {
                                 event.prevent_default();
                                 pick(ids[index].clone());
-                                focus_element(&format!("{key_base}-period-{index}"));
+                                crate::internal::focus_id(&format!("{key_base}-period-{index}"));
                             }
                         }
                     },

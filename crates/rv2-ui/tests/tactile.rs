@@ -6,11 +6,8 @@ use rv2_ui::{
     Chip, ChipGroup, Masthead, MediaCard, NavLink, Press, PressButton, PressLink, SaveToggle,
 };
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+mod common;
+use common::render;
 
 #[test]
 fn a_press_icon_is_hidden_from_assistive_technology() {

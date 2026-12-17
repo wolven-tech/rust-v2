@@ -461,5 +461,5 @@ pub fn WizardReview(rows: Vec<ReviewRow>, go_to: Callback<usize, ()>) -> Element
 /// Step bodies are consumer markup, so the wizard can only find a field by the `name` it was given.
 fn focus_field(scope: &str, field: &str) {
     let selector = format!("#{scope} [name={field:?}]");
-    document::eval(&format!("document.querySelector({selector:?})?.focus();"));
+    crate::internal::focus_selector(&selector);
 }

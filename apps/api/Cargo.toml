@@ -3,10 +3,14 @@ name = "api"
 description = "The rust-v2 HTTP API. The only server process."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 # Never published: internal workspace crate. Also what makes cargo-deny's
 # `allow-wildcard-paths` apply — it is skipped for publishable crates.
 publish = false
+
+[lints]
+workspace = true
 
 [[bin]]
 name = "api"
@@ -21,7 +25,11 @@ default = []
 # Selects the real AllSource-backed better-auth adapter. OFF by default so
 # `cargo test -p api` is hermetic and needs no running Core (§5.2). `meta dev`
 # and the release build turn it on.
-allsource-auth = []
+allsource-auth = ["dep:better-auth-allsource"]
+# Compiles `AppState::faults`, the switches integration tests flip to simulate
+# a Core outage. Enabled for tests by the self dev-dependency below; off in
+# every build that serves traffic.
+test-faults = []
 
 [dependencies]
 # D5: allframe supplies resilience / rate-limit / health primitives as a
@@ -32,7 +40,7 @@ allsource.workspace = true
 axum.workspace = true
 base64.workspace = true
 better-auth.workspace = true
-better-auth-allsource.workspace = true
+better-auth-allsource = { workspace = true, optional = true }
 chrono = { workspace = true, features = ["clock"] }
 hmac.workspace = true
 metrics.workspace = true
@@ -45,7 +53,6 @@ rv2-allsource.workspace = true
 rv2-analytics.workspace = true
 rv2-api-types.workspace = true
 rv2-domain.workspace = true
-rv2-email.workspace = true
 rv2-events.workspace = true
 rv2-jobs.workspace = true
 rv2-shared.workspace = true
@@ -62,5 +69,6 @@ url.workspace = true
 uuid = { workspace = true, features = ["v4", "v5"] }
 
 [dev-dependencies]
+api = { path = ".", features = ["test-faults"] }
 reqwest.workspace = true
 serde.workspace = true

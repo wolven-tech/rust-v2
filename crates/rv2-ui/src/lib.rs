@@ -31,18 +31,15 @@
 //!
 //! Deliberately shadcn-shaped but **minimal**: the set was fixed by auditing a
 //! real marketing page rather than by porting a component catalogue, and has
-//! grown only where an app needed something twice (UI8). Everything here is
-//! used by `apps/web` or `apps/app`, with named exceptions: [`CommandSelect`]'s
-//! consumer is A Place Ahead, outside this repo, and its preview lives in
-//! `apps/app/examples`; [`tactile`]'s consumer is Ready Play Days, and its
-//! gallery is `apps/web`'s `/kit`; [`overlay`]'s consumer is jbt-fit and
-//! [`RedlineDiff`]'s is Edit Scope, with the same gallery; and the components only the removed hiring app used
-//! are listed under "Not decided here" in
-//! `docs/architecture/003-ui-semantic-isa.md` until someone keeps or deletes
-//! them. There is no tooltip, carousel
-//! or date picker, because no page needs one yet — an unused component is
-//! bundle weight and maintenance cost with nothing on the other side of the
-//! ledger.
+//! grown only where an app needed something twice (UI8). A component here is
+//! used by `apps/web` or `apps/app`, or its external consumer is named in
+//! `docs/architecture/003-ui-semantic-isa.md` (the Instructions table and the
+//! notes under it) or, for the bet templates, affiliate links and ad gate, in
+//! `docs/NEXT_BET_START.md`. `apps/web`'s `/kit` mounts most of them as a
+//! gallery; a gallery is not a consumer. A component with neither is deleted.
+//! There is no tooltip, carousel or date picker, because no page needs one yet
+//! — an unused component is bundle weight and maintenance cost with nothing on
+//! the other side of the ledger.
 //!
 //! ## Dependencies
 //!
@@ -64,7 +61,7 @@
 //!
 //! ## A deviation from "minimal", recorded rather than hidden
 //!
-//! The scope note above says every component here is used by an app. [`motion`]
+//! The scope note above asks every component for a consumer. [`motion`]
 //! stretches that: it is a set of *playful* components — a pokeable mascot, a
 //! foil card, a pull-cord — reimplemented from [FeralUI](https://feralui.dev)'s
 //! ideas, and they exist because a kit with no personality is a kit nobody
@@ -74,7 +71,6 @@
 //! If they stop earning their bundle weight, delete the module and the page
 //! together.
 
-#![forbid(unsafe_code)]
 #![allow(non_snake_case)] // Dioxus components are PascalCase by convention.
 
 pub mod ad_coordinator;
@@ -96,7 +92,6 @@ pub mod queue;
 pub mod readout;
 pub mod site;
 pub mod sparkline;
-pub mod tabs;
 pub mod tactile;
 pub mod timer;
 pub mod typography;
@@ -114,8 +109,8 @@ pub use crate::feedback::{
     Receipt, Skeleton, Stamp, Surface, Verdict,
 };
 pub use crate::form::{
-    Checkbox, Choice, ChoiceGroup, FieldSet, FieldShell, Input, SegmentFlow, SegmentedControl,
-    Select, TextArea, TextField, UnitField, field_description,
+    Checkbox, Choice, ChoiceGroup, FieldShell, Input, SegmentFlow, SegmentedControl, Select,
+    TextArea, TextField, UnitField, field_description,
 };
 pub use crate::layout::{Container, Divider, Grid, Section, Space, Width};
 pub use crate::ledger::{
@@ -129,9 +124,8 @@ pub use crate::overlay::{
     ToastHandle, ToastProvider, ToastQueue, Toaster, use_toast,
 };
 pub use crate::primitives::{
-    ArmedDeleteButton, ArrowLink, Badge, BadgeFill, Bar, Button, DeleteClick, Disclosure,
-    LinkButton, Size, Status, StatusTone, StepMarker, Swatch, TEXT_LINK, TEXT_LINK_STRONG,
-    TextLink, Variant,
+    ArmedDeleteButton, ArrowLink, Badge, BadgeFill, Button, DeleteClick, LinkButton, Size,
+    StepMarker, Swatch, TEXT_LINK, TextLink, Variant,
 };
 pub use crate::product_shell::{
     NavLink, NavigationRail, PageEntrance, ProcessRail, ProcessStep, ProductHeader, RailLayout,
@@ -146,7 +140,6 @@ pub use crate::site::{
     Step, StepList,
 };
 pub use crate::sparkline::{Sparkline, spark_points};
-pub use crate::tabs::{Tab, Tabs};
 pub use crate::tactile::{
     Chip, ChipGroup, Masthead, MediaCard, Press, PressButton, PressLink, SaveToggle, Sparkle,
 };

@@ -3,10 +3,14 @@ name = "web"
 description = "Dioxus marketing site, built SSG. Replaces rust-v1 apps/web (Next.js)."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 # Never published: internal workspace crate. Also what makes cargo-deny's
 # `allow-wildcard-paths` apply — it is skipped for publishable crates.
 publish = false
+
+[lints]
+workspace = true
 
 [[bin]]
 name = "web"

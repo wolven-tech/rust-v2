@@ -12,8 +12,8 @@ use uuid::Uuid;
 
 use crate::{Validated, ValidationError, non_empty_bounded};
 
-pub const TITLE_MAX: usize = 200;
-pub const CONTENT_MAX: usize = 20_000;
+pub(crate) const TITLE_MAX: usize = 200;
+pub(crate) const CONTENT_MAX: usize = 20_000;
 
 /// Validate a create-post command and produce the event to append.
 ///

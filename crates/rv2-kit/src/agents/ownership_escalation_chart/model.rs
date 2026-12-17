@@ -135,13 +135,7 @@ pub enum NavKey {
     End,
 }
 
-pub fn plural(n: usize, one: &str, many: &str) -> String {
-    if n == 1 {
-        format!("{n} {one}")
-    } else {
-        format!("{n} {many}")
-    }
-}
+pub use crate::internal::text::plural;
 
 pub fn hierarchy(nodes: &[Node]) -> Hierarchy {
     let n = nodes.len();

@@ -11,16 +11,15 @@ Inspect actual results for the reviewed SHA. Match trigger, changed path, featur
 
 ## Declared checks
 
-Repeat `git grep -nE 'pull_request|paths|schedule|workflow_dispatch|run:' -- .github/workflows`. Trace `git grep -nE 'fn |check\(|--|ignored' -- tooling/xtask/src/main.rs` through callees. The alias is in `.cargo/config.toml`.
+No workflow runs on GitHub: `tooling/xtask/src/actions.rs` fails `ci lint` if any file appears under `.github/workflows`. Trace `git grep -n 'fn ci_\|step(' -- tooling/xtask/src/main.rs` through callees. The alias is in `.cargo/config.toml`.
 
 | Trigger | Check and limit |
 |---|---|
-| CI PR, schedule or dispatch | `ci_lint` checks formatting and locked workspace Clippy with all targets/features and denied warnings. `ci_build` and `ci_test` use locked workspace defaults. Ignored tests and non-default runtime paths need separate evidence. |
-| Same | `ci_verify` compares generated styles and ISA index. `no_predecessor` skips binary and excluded directories. Rust hue scanning targets apps and crates. CSS and eval checks have narrower roots. `wasm_boundary` compiles named packages and examines app dependency trees. Compiler success gives no interaction evidence. |
-| Supply chain, path-filtered PR, schedule or dispatch | Inspect manifest, lock, toolchain, deny and workflow path list in `.github/workflows/deps.yml`. Lockfile inspection and cargo-deny cover dependency policy. Changes only to audit exceptions miss this filter. |
-| Live Core, path-filtered PR or dispatch | `.github/workflows/live.yml` selects API, storage, auth, events, domain, xtask, lock and workflow paths. An A2UI-only change misses this trigger. `live` selects ignored `core_contract` and `vertical_slice` tests. |
-| A2UI collection, path-filtered PR | `.github/workflows/collection.yml` stages a release, verifies artwork and exercises the collection in Chrome. Inspect its paths and confirm the job ran on the tested SHA. The check covers the local fixtures and kit navigation only. |
-| Vendor check, schedule or dispatch | `.github/workflows/vendor-check.yml` checks upstream compatibility separately from PR validation. |
+| `cargo xtask ci lint` | Formatting, the Actions gate, Dockerfile inputs, cargo-deny and one-lockfile, the vendor-bridge report, cargo machete (vendor ignored), and locked workspace Clippy with all targets/features and denied warnings. |
+| `cargo xtask ci build` / `ci test` | Locked workspace defaults. Ignored tests and non-default runtime paths need separate evidence. |
+| `cargo xtask ci verify` | Compares generated styles and ISA index. `no_predecessor` skips binary and excluded directories. Rust hue scanning targets apps and crates. CSS and eval checks have narrower roots. `wasm_boundary` compiles named packages and examines app dependency trees. Compiler success gives no interaction evidence. |
+| `cargo xtask live` | Runs the ignored `core_contract` and `vertical_slice` tests against a running Core. Nothing triggers it automatically; confirm it ran on the tested SHA. |
+| `cargo xtask collection` | Stages a release, verifies artwork and exercises the A2UI collection in local Chrome with dx 0.7.10. Covers the local fixtures and kit navigation only. |
 | Manual | `cargo xtask protection` checks live policy drift. A test of configured job names cannot establish enforcement. |
 
 Compare `git grep -n -F '#[ignore' -- apps crates tooling` against workflow and runner target names. `two_instances_sharing_one_core_admit_one_session` in `apps/api/tests/google_sign_in.rs` is ignored and outside `live`. Review generated fixtures via `git grep -n 'fn ' -- crates/rv2-a2ui/tests crates/rv2-events/tests/golden.rs`. Rendering assertions alone do not exercise typing or dispatch.

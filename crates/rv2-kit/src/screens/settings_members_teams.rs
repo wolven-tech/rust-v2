@@ -300,7 +300,7 @@ pub fn SettingsMembersTeams(
                     if let Some(next) = next {
                         tab.set(next);
                         let id = if next == MembersTab::Members { format!("{uid}-tab-members") } else { format!("{uid}-tab-teams") };
-                        document::eval(&format!("requestAnimationFrame(() => document.getElementById({id:?})?.focus());"));
+                        crate::internal::focus_after_frame(&id);
                     }
                 },
                 button {
@@ -681,7 +681,7 @@ pub fn SettingsMembersTeams(
                                                                         move |e: KeyboardEvent| {
                                                                             if e.key() == Key::Escape {
                                                                                 row_menu.set(None);
-                                                                                document::eval(&format!("document.getElementById({more_id:?})?.focus();"));
+                                                                                crate::internal::focus_id(&more_id);
                                                                             }
                                                                         }
                                                                     },
@@ -726,7 +726,7 @@ pub fn SettingsMembersTeams(
                                                                                 let more_id = more_id.clone();
                                                                                 move |_| {
                                                                                     row_menu.set(None);
-                                                                                    document::eval(&format!("document.getElementById({more_id:?})?.focus();"));
+                                                                                    crate::internal::focus_id(&more_id);
                                                                                     pending_remove.set(Some(id.clone()));
                                                                                 }
                                                                             },

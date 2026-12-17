@@ -272,9 +272,8 @@ impl SegmentFlow {
 /// A joined row of mutually exclusive options that narrows what is shown: a
 /// list/map view, monthly/yearly prices, a scope.
 ///
-/// Not [`crate::Tabs`]: tabs switch between panels, this filters one. Buttons
-/// with `aria-pressed` inside a named group, the same contract as
-/// [`crate::Chip`].
+/// It filters one panel rather than switching between panels. Buttons with
+/// `aria-pressed` inside a named group, the same contract as [`crate::Chip`].
 #[component]
 pub fn SegmentedControl(
     label: String,
@@ -465,42 +464,6 @@ pub fn Select(
                     option { value: "{key}", selected: key == value, "{text}" }
                 }
             }
-        }
-    }
-}
-
-/// A group of controls under a legend, with the count of how many are on.
-///
-/// `native` fieldset and legend rather than a styled div: a screen reader
-/// announces the legend with every control inside it, which is the only thing
-/// that tells someone tabbing through thirty checkboxes which group they are
-/// in.
-#[component]
-pub fn FieldSet(
-    legend: String,
-    /// A sentence under the legend saying what the group does, for a group
-    /// whose meaning is not obvious from its title alone.
-    #[props(default)]
-    note: Option<String>,
-    /// How many controls in this group are switched on.
-    #[props(default)]
-    active: usize,
-    children: Element,
-) -> Element {
-    rsx! {
-        fieldset { class: "border-t border-rule-soft pt-3",
-            legend { class: "flex items-baseline gap-2 pr-2 text-xs font-semibold uppercase tracking-wide text-ink-muted",
-                "{legend}"
-                if active > 0 {
-                    span { class: "font-normal normal-case tracking-normal text-ink-muted",
-                        "({active} on)"
-                    }
-                }
-            }
-            if let Some(text) = note {
-                p { class: "pb-1 text-xs text-ink-muted", "{text}" }
-            }
-            {children}
         }
     }
 }

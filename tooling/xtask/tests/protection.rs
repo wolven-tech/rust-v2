@@ -1,8 +1,8 @@
-#[allow(dead_code)]
+#[expect(dead_code)]
 #[path = "../src/protection.rs"]
 mod protection;
 
-use protection::{POLICY, WORKFLOW, drift, job_names, unknown_contexts};
+use protection::{POLICY, drift, required_contexts};
 use serde_json::{Value, json};
 
 fn repo_file(path: &str) -> String {
@@ -27,33 +27,22 @@ fn live(contexts: &[&str], admins: bool) -> Value {
     })
 }
 
-#[test]
-fn every_required_check_is_a_job_the_workflow_reports() {
-    assert_eq!(
-        unknown_contexts(&policy(), &repo_file(WORKFLOW)),
-        Vec::<String>::new()
-    );
+fn unchecked(admins: bool) -> Value {
+    json!({
+        "enforce_admins": { "enabled": admins },
+        "allow_force_pushes": { "enabled": false },
+        "allow_deletions": { "enabled": false }
+    })
 }
 
 #[test]
-fn a_renamed_job_leaves_its_required_check_unreported() {
-    let workflow = repo_file(WORKFLOW).replace("name: check", "name: gate");
-    assert_eq!(unknown_contexts(&policy(), &workflow), ["check"]);
-}
-
-#[test]
-fn job_names_come_from_jobs_only_not_from_steps_or_the_workflow() {
-    let workflow = "name: CI\njobs:\n  a:\n    name: first\n    steps:\n      - name: a step\n  b:\n    name: \"second\"\n";
-    assert_eq!(
-        job_names(workflow).into_iter().collect::<Vec<_>>(),
-        ["first", "second"]
-    );
+fn the_policy_requires_no_status_check_because_no_workflow_reports_one() {
+    assert!(required_contexts(&policy()).is_empty());
 }
 
 #[test]
 fn settings_matching_the_policy_have_no_drift() {
-    let live = live(&["check"], true);
-    assert!(drift(&policy(), Some(&live)).is_empty());
+    assert!(drift(&policy(), Some(&unchecked(true))).is_empty());
 }
 
 #[test]
@@ -62,9 +51,10 @@ fn an_unprotected_branch_is_drift() {
 }
 
 #[test]
-fn a_missing_check_and_an_admin_bypass_are_each_reported() {
-    let problems = drift(&policy(), Some(&live(&[], false)));
-    assert_eq!(problems.len(), 2, "{problems:?}");
+fn a_leftover_required_check_and_an_admin_bypass_are_each_reported() {
+    let problems = drift(&policy(), Some(&live(&["check"], false)));
+    assert_eq!(problems.len(), 3, "{problems:?}");
     assert!(problems[0].starts_with("required checks"));
-    assert!(problems[1].starts_with("enforce_admins"));
+    assert!(problems[1].starts_with("strict"));
+    assert!(problems[2].starts_with("enforce_admins"));
 }

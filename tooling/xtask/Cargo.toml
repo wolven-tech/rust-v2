@@ -3,13 +3,18 @@ name = "xtask"
 description = "Development commands. `cargo xtask ci` is what CI runs."
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 version.workspace = true
 # Never published: internal workspace crate. Also what makes cargo-deny's
 # `allow-wildcard-paths` apply — it is skipped for publishable crates.
 publish = false
 
+[lints]
+workspace = true
+
 [dependencies]
 chrono.workspace = true
+memchr = "2.8.4"
 rv2-isa = { path = "../isa" }
 serde_json.workspace = true
 sha2.workspace = true

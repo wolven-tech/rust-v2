@@ -16,8 +16,6 @@
 //!
 //! Rendering lives in `rv2-a2ui-dioxus`, so this crate needs no renderer.
 
-#![forbid(unsafe_code)]
-
 pub mod catalog;
 pub mod pointer;
 pub mod surface;
