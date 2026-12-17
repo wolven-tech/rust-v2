@@ -6,12 +6,14 @@ Source item: affectUI Pro `screens/agents` (functional reference only; see READM
 Gives a person a single place to see every agent they run, along with its status and access. From here they can pause or resume an agent, message it, inspect it, or add a new one to the team.
 
 ## Data
-- `roster_entries`: list of `{ id, display_name, role_label, identity_hue_token, model_name, model_provider: "anthropic" | "openai" | "google" | "xai" | other, run_state: "working" | "idle" | "paused", current_activity?, last_run_label?, runs_this_week, cost_this_week, daily_run_counts?: number[], owner_name?, instruction_text?, skill_names?: string[], app_refs?: [{ id, entry_name, identity_mark? }], recent_tasks?: [{ entry_title, task_state, occurred_at }] }`.
+- `roster_entries`: list of `{ id, display_name, role_label, identity_hue_token, model_name, model_provider: "anthropic" | "openai" | "google" | "xai" | other, run_state: "working" | "idle" | "paused", current_activity?, last_run_label?, runs_this_week, cost_this_week?, daily_run_counts?: number[], owner_name?, instruction_text?, skill_names?: string[], app_refs?: [{ id, entry_name, identity_mark? }], recent_tasks?: [{ entry_title, task_state, occurred_at }] }`.
 - `identity_hue_token` is chosen from the design system's accent palette.
+- `cost_this_week` is optional. A missing cost renders as "—", never as a price.
 - `initial_view`: `"grid" | "list"`.
 - `initial_open_id`: string or null.
 - `is_loading`, `is_empty`: booleans.
-- Callbacks: `on_pause(agent, paused)`, `on_message(agent)`, `on_create(agent)`, `on_navigate(entry_label)`.
+- Callbacks: `on_pause(agent, paused)`, `on_message(agent)`, `on_create(agent)`, `on_navigate(entry_label)`, `on_open(agent)` (a card click, in both modes).
+- `read_only`: boolean, default false. When true there is no New agent control (toolbar or empty state) and no form, and a card click opens no detail panel, so Pause, Resume and Message are gone. Cards report through `on_open`; the layout toggle still works.
 
 ## Anatomy
 1. Sidebar (shared app frame).

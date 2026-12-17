@@ -153,6 +153,17 @@ pub fn AutomationCanvasDemo() -> Element {
                     }
                 }
             }
+            p { "Read only and bare: no sidebar, breadcrumb, palette, editing, comments tool, settings or run area. The agent step starts selected; selecting reports through on_select." }
+            div { style: "width: min(100%, 887px); height: 560px; overflow: hidden; border: 1px solid var(--kit-rule-soft);",
+                AutomationCanvas {
+                    canvas_nodes: flow_nodes.clone(),
+                    canvas_edges: flow_edges.clone(),
+                    read_only: true,
+                    bare: true,
+                    initial_selected: Some("agent".to_string()),
+                    on_select: move |id: Option<String>| last.set(format!("select {}", id.unwrap_or_else(|| "none".into()))),
+                }
+            }
         }
     }
 }

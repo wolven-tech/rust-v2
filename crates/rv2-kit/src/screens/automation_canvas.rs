@@ -21,6 +21,7 @@
 //! Browser checks: pointer drag, touch pinch and pan, Space pan, wheel zoom, focus movement, Escape order and the run timeline
 //! are verified in the gallery, not in the SSR tests.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -74,9 +75,7 @@ fn picker_dom(base: usize, index: usize) -> String {
 }
 
 fn focus_now(id: &str) {
-    document::eval(&format!(
-        "document.getElementById({id:?})?.focus({{ preventScroll: true }});"
-    ));
+    focus_id_quiet(id);
 }
 
 /// The board's client rectangle, in CSS pixels.
@@ -211,12 +210,42 @@ pub fn AutomationCanvas(
     #[props(default)] on_run: EventHandler<()>,
     #[props(default)] on_publish: EventHandler<()>,
     #[props(default)] on_navigate: EventHandler<String>,
+    /// Display only. No palette, node or link editing, connecting, picker, undo, comment tool,
+    /// settings panel, run area or Publish. Selection, pan, zoom, fit and opening a comment stay.
+    #[props(default)]
+    read_only: bool,
+    /// Drops the sidebar and the breadcrumb bar, for a host that frames the board itself.
+    #[props(default)]
+    bare: bool,
+    /// The step selected at mount. Mounting with it reports nothing through `on_select`.
+    #[props(default)]
+    initial_selected: Option<String>,
+    /// Called whenever the selection changes, by pointer, keys, Escape or a backdrop click.
+    #[props(default)]
+    on_select: Option<EventHandler<Option<String>>>,
 ) -> Element {
     let base = use_hook(next_id);
     let mut nodes = use_signal(|| canvas_nodes.clone());
     let mut edges = use_signal(|| canvas_edges.clone());
     let mut comments = use_signal(|| canvas_comments.clone());
-    let mut selected = use_signal(|| None::<String>);
+    let mut selected = use_signal(|| initial_selected.clone());
+    // One effect reports every selection change, so no path that sets the signal can miss it.
+    // `.0` marks the first run, which mounting causes and which reports nothing; `.1` is the
+    // last value seen, since setting the signal to the value it holds still reruns the effect.
+    let select_seen = use_hook(|| Rc::new(RefCell::new((true, initial_selected.clone()))));
+    use_effect(move || {
+        let current = selected();
+        let mut seen = select_seen.borrow_mut();
+        let first = std::mem::replace(&mut seen.0, false);
+        if first || seen.1 == current {
+            return;
+        }
+        seen.1 = current.clone();
+        drop(seen);
+        if let Some(handler) = on_select {
+            handler.call(current);
+        }
+    });
     let mut focus_link = use_signal(|| None::<String>);
     let mut view = use_signal(View::default);
     let mut board_mount = use_signal(|| None::<Rc<MountedData>>);
@@ -336,6 +365,9 @@ pub fn AutomationCanvas(
     });
 
     let mut commit = move |next_nodes: Vec<CanvasNode>, next_edges: Vec<CanvasEdge>| {
+        if read_only {
+            return;
+        }
         nodes.set(next_nodes.clone());
         edges.set(next_edges.clone());
         on_change.call((next_nodes, next_edges));
@@ -352,6 +384,9 @@ pub fn AutomationCanvas(
                          title: &'static str,
                          pos: (f64, f64),
                          link_from: Option<(String, Port)>| {
+        if read_only {
+            return;
+        }
         let mut list = nodes();
         let id = next_step_id(&list);
         let mut next_edges = edges();
@@ -395,6 +430,9 @@ pub fn AutomationCanvas(
     };
 
     let mut remove_step = move |id: String| {
+        if read_only {
+            return;
+        }
         let list = nodes();
         let Some(removed) = list.iter().find(|n| n.id == id).cloned() else {
             return;
@@ -455,6 +493,9 @@ pub fn AutomationCanvas(
         selected.set(Some(id.clone()));
         focus_link.set(None);
         config_open.set(true);
+        if read_only {
+            return;
+        }
         drag.set(Some(Drag::Move {
             id,
             start: (c.x, c.y),
@@ -480,7 +521,7 @@ pub fn AutomationCanvas(
 
     let mut port_down = move |e: PointerEvent, id: String, port: Port, at: (f64, f64)| {
         e.stop_propagation();
-        if e.trigger_button() != Some(MouseButton::Primary) {
+        if read_only || e.trigger_button() != Some(MouseButton::Primary) {
             return;
         }
         suppress_click.set(false);
@@ -535,7 +576,7 @@ pub fn AutomationCanvas(
             suppress_click.set(false);
             return;
         }
-        if comment_tool() {
+        if comment_tool() && !read_only {
             let c = e.client_coordinates();
             let client = (c.x, c.y);
             with_board(board_mount, move |b| {
@@ -637,6 +678,9 @@ pub fn AutomationCanvas(
                 origin,
                 moved,
             } => {
+                if read_only {
+                    return;
+                }
                 let dx = (p.0 - start.0) / z;
                 let dy = (p.1 - start.1) / z;
                 let now = moved || slop(start, p);
@@ -820,7 +864,7 @@ pub fn AutomationCanvas(
             return;
         }
         if mods.ctrl() || mods.meta() {
-            if matches!(&key, Key::Character(c) if c.eq_ignore_ascii_case("z")) {
+            if !read_only && matches!(&key, Key::Character(c) if c.eq_ignore_ascii_case("z")) {
                 e.prevent_default();
                 let mut stack = undo();
                 let Some((node, restored)) = stack.pop() else {
@@ -885,6 +929,9 @@ pub fn AutomationCanvas(
                     return;
                 };
                 if mods.alt() {
+                    if read_only {
+                        return;
+                    }
                     let step = if mods.shift() { NUDGE_FAR } else { NUDGE };
                     nudge_node(id, ux * step, uy * step);
                     return;
@@ -893,7 +940,7 @@ pub fn AutomationCanvas(
                     select_node(target);
                 }
             }
-            Key::Delete | Key::Backspace => {
+            Key::Delete | Key::Backspace if !read_only => {
                 e.prevent_default();
                 if let Some(link) = focus_link() {
                     let next: Vec<CanvasEdge> =
@@ -927,7 +974,7 @@ pub fn AutomationCanvas(
                         None => announce.set("This step has no links".to_string()),
                     }
                 }
-                "a" | "A" => {
+                "a" | "A" if !read_only => {
                     e.prevent_default();
                     let Some(id) = current else {
                         return;
@@ -939,7 +986,7 @@ pub fn AutomationCanvas(
                         focus_after_frame(&picker_dom(base, 0));
                     }
                 }
-                "c" | "C" => {
+                "c" | "C" if !read_only => {
                     e.prevent_default();
                     comment_tool.set(true);
                     announce
@@ -964,6 +1011,9 @@ pub fn AutomationCanvas(
     };
 
     let add_from_picker = move |kind: NodeKind, title: &'static str| {
+        if read_only {
+            return;
+        }
         let Some(anchor) = picker() else {
             return;
         };
@@ -1018,6 +1068,9 @@ pub fn AutomationCanvas(
     };
 
     let post_draft = move |_: ()| {
+        if read_only {
+            return;
+        }
         let text = draft_text().trim().to_string();
         let Some((x, y)) = draft() else {
             return;
@@ -1046,6 +1099,9 @@ pub fn AutomationCanvas(
     };
 
     let toggle_resolved = move |id: String| {
+        if read_only {
+            return;
+        }
         let mut list = comments();
         let mut now_resolved = false;
         if let Some(c) = list.iter_mut().find(|c| c.id == id) {
@@ -1062,7 +1118,7 @@ pub fn AutomationCanvas(
     };
 
     let start_run = move |_e: MouseEvent| {
-        if running() {
+        if read_only || running() {
             return;
         }
         let list = nodes();
@@ -1188,7 +1244,7 @@ pub fn AutomationCanvas(
                 let prev = siblings[(index + siblings.len() - 1) % siblings.len()].clone();
                 focus_now(&link_dom(base, &prev));
             }
-            Key::Delete | Key::Backspace => {
+            Key::Delete | Key::Backspace if !read_only => {
                 e.prevent_default();
                 let next: Vec<CanvasEdge> =
                     edges().into_iter().filter(|x| x.id != edge_id).collect();
@@ -1235,19 +1291,21 @@ pub fn AutomationCanvas(
             onpointercancel: root_cancel,
             onkeydown: root_keys,
             h2 { id: "kit-ac-{base}-title", class: "kit-sr", "Automation canvas, {project_name}" }
-            nav { class: "{side_class}", "aria-label": "Sidebar",
-                p { class: "kit-ac__ws", "{workspace_name}" }
-                ul { class: "kit-ac__navlist",
-                    for item in NAV {
-                        li { key: "{item}",
-                            button {
-                                class: "kit-ac__navitem",
-                                r#type: "button",
-                                "aria-current": if item == "Workflows" { "page" } else { "false" },
-                                onclick: move |_| on_navigate.call(item.to_string()),
-                                "{item}"
-                                if item == "Runs" {
-                                    span { class: "kit-ac__count", "{log_count}" }
+            if !bare {
+                nav { class: "{side_class}", "aria-label": "Sidebar",
+                    p { class: "kit-ac__ws", "{workspace_name}" }
+                    ul { class: "kit-ac__navlist",
+                        for item in NAV {
+                            li { key: "{item}",
+                                button {
+                                    class: "kit-ac__navitem",
+                                    r#type: "button",
+                                    "aria-current": if item == "Workflows" { "page" } else { "false" },
+                                    onclick: move |_| on_navigate.call(item.to_string()),
+                                    "{item}"
+                                    if item == "Runs" {
+                                        span { class: "kit-ac__count", "{log_count}" }
+                                    }
                                 }
                             }
                         }
@@ -1256,97 +1314,103 @@ pub fn AutomationCanvas(
             }
 
             div { class: "kit-ac__main",
-                header { class: "kit-ac__crumbs",
-                    button {
-                        class: "kit-ac__btn kit-ac__sidetoggle",
-                        r#type: "button",
-                        "aria-expanded": "{side_open()}",
-                        onclick: move |_| side_open.toggle(),
-                        "Menu"
-                    }
-                    nav { "aria-label": "Breadcrumb",
-                        ol { class: "kit-ac__trail",
-                            li { "{workspace_name}" }
-                            li { "{project_name}" }
-                            li { "aria-current": "page", "{path_branch}" }
+                if !bare {
+                    header { class: "kit-ac__crumbs",
+                        button {
+                            class: "kit-ac__btn kit-ac__sidetoggle",
+                            r#type: "button",
+                            "aria-expanded": "{side_open()}",
+                            onclick: move |_| side_open.toggle(),
+                            "Menu"
                         }
-                    }
-                    span { class: "kit-ac__chip", "{branch_status}" }
-                    button {
-                        class: "kit-ac__btn kit-ac__btn--primary",
-                        r#type: "button",
-                        onclick: move |_| on_publish.call(()),
-                        "Publish"
+                        nav { "aria-label": "Breadcrumb",
+                            ol { class: "kit-ac__trail",
+                                li { "{workspace_name}" }
+                                li { "{project_name}" }
+                                li { "aria-current": "page", "{path_branch}" }
+                            }
+                        }
+                        span { class: "kit-ac__chip", "{branch_status}" }
+                        if !read_only {
+                            button {
+                                class: "kit-ac__btn kit-ac__btn--primary",
+                                r#type: "button",
+                                onclick: move |_| on_publish.call(()),
+                                "Publish"
+                            }
+                        }
                     }
                 }
 
                 div { class: "kit-ac__body",
-                    aside { class: "{palette_class}", "aria-label": "Steps",
-                        div { class: "kit-ac__palhead",
-                            h3 { class: "kit-ac__palttl", "Nodes" }
-                            button {
-                                class: "kit-ac__btn kit-ac__palclose",
-                                r#type: "button",
-                                "aria-label": "Close node list",
-                                onclick: move |_| palette_open.set(false),
-                                "×"
-                            }
-                        }
-                        button {
-                            id: "{ui_dom(base, \"addnode\")}",
-                            class: "kit-ac__btn kit-ac__addnode",
-                            r#type: "button",
-                            "aria-expanded": "{palette_open()}",
-                            onclick: move |_| palette_open.toggle(),
-                            "Add node"
-                        }
-                        for group in GROUP_NAMES {
-                            section { key: "{group}", class: "kit-ac__group", "aria-label": "{group}",
-                                h3 { class: "kit-ac__grouptitle", "{group}",
-                                    span { class: "kit-ac__groupcount", {PALETTE.iter().filter(|(g, _, _)| *g == group).count().to_string()} }
+                    if !read_only {
+                        aside { class: "{palette_class}", "aria-label": "Steps",
+                            div { class: "kit-ac__palhead",
+                                h3 { class: "kit-ac__palttl", "Nodes" }
+                                button {
+                                    class: "kit-ac__btn kit-ac__palclose",
+                                    r#type: "button",
+                                    "aria-label": "Close node list",
+                                    onclick: move |_| palette_open.set(false),
+                                    "×"
                                 }
-                                ul { class: "kit-ac__items",
-                                    for (kind, title) in PALETTE.iter().filter(|(g, _, _)| *g == group).map(|(_, k, t)| (*k, *t)) {
-                                        {
-                                            let glyph = kind.glyph();
-                                            let word = kind.word();
-                                            rsx! {
-                                                li { key: "{title}",
-                                                    button {
-                                                        class: "kit-ac__item",
-                                                        r#type: "button",
-                                                        "aria-label": "Add {title}",
-                                                        onpointerdown: move |e: PointerEvent| {
-                                                            if e.trigger_button() != Some(MouseButton::Primary) {
-                                                                return;
-                                                            }
-                                                            suppress_click.set(false);
-                                                            let c = e.client_coordinates();
-                                                            drag.set(Some(Drag::Palette {
-                                                                kind,
-                                                                title,
-                                                                start: (c.x, c.y),
-                                                                cursor: (c.x, c.y),
-                                                                moved: false,
-                                                            }));
-                                                        },
-                                                        onclick: move |_| {
-                                                            let mut add = add_step;
-                                                            let anchor = selected().and_then(|s| nodes().into_iter().find(|n| n.id == s));
-                                                            match anchor {
-                                                                Some(a) => {
-                                                                    let port = first_free_port(&a, &edges());
-                                                                    add(kind, title, (a.pos_x, a.pos_y + NODE_H + 40.0), Some((a.id.clone(), port)));
+                            }
+                            button {
+                                id: "{ui_dom(base, \"addnode\")}",
+                                class: "kit-ac__btn kit-ac__addnode",
+                                r#type: "button",
+                                "aria-expanded": "{palette_open()}",
+                                onclick: move |_| palette_open.toggle(),
+                                "Add node"
+                            }
+                            for group in GROUP_NAMES {
+                                section { key: "{group}", class: "kit-ac__group", "aria-label": "{group}",
+                                    h3 { class: "kit-ac__grouptitle", "{group}",
+                                        span { class: "kit-ac__groupcount", {PALETTE.iter().filter(|(g, _, _)| *g == group).count().to_string()} }
+                                    }
+                                    ul { class: "kit-ac__items",
+                                        for (kind, title) in PALETTE.iter().filter(|(g, _, _)| *g == group).map(|(_, k, t)| (*k, *t)) {
+                                            {
+                                                let glyph = kind.glyph();
+                                                let word = kind.word();
+                                                rsx! {
+                                                    li { key: "{title}",
+                                                        button {
+                                                            class: "kit-ac__item",
+                                                            r#type: "button",
+                                                            "aria-label": "Add {title}",
+                                                            onpointerdown: move |e: PointerEvent| {
+                                                                if e.trigger_button() != Some(MouseButton::Primary) {
+                                                                    return;
                                                                 }
-                                                                None => {
-                                                                    let c = nodes().len() as f64 * 16.0 + 40.0;
-                                                                    add(kind, title, (c, c), None);
+                                                                suppress_click.set(false);
+                                                                let c = e.client_coordinates();
+                                                                drag.set(Some(Drag::Palette {
+                                                                    kind,
+                                                                    title,
+                                                                    start: (c.x, c.y),
+                                                                    cursor: (c.x, c.y),
+                                                                    moved: false,
+                                                                }));
+                                                            },
+                                                            onclick: move |_| {
+                                                                let mut add = add_step;
+                                                                let anchor = selected().and_then(|s| nodes().into_iter().find(|n| n.id == s));
+                                                                match anchor {
+                                                                    Some(a) => {
+                                                                        let port = first_free_port(&a, &edges());
+                                                                        add(kind, title, (a.pos_x, a.pos_y + NODE_H + 40.0), Some((a.id.clone(), port)));
+                                                                    }
+                                                                    None => {
+                                                                        let c = nodes().len() as f64 * 16.0 + 40.0;
+                                                                        add(kind, title, (c, c), None);
+                                                                    }
                                                                 }
-                                                            }
-                                                        },
-                                                        span { class: "kit-ac__glyph", "aria-hidden": "true", "{glyph}" }
-                                                        span { class: "kit-ac__kind", "{word}" }
-                                                        span { class: "kit-ac__label", "{title}" }
+                                                            },
+                                                            span { class: "kit-ac__glyph", "aria-hidden": "true", "{glyph}" }
+                                                            span { class: "kit-ac__kind", "{word}" }
+                                                            span { class: "kit-ac__label", "{title}" }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1538,7 +1602,7 @@ pub fn AutomationCanvas(
                             }
 
                             div { class: "kit-ac__overlay",
-                                if is_empty && !is_loading {
+                                if is_empty && !is_loading && !read_only {
                                     div { class: "kit-ac__empty",
                                         button {
                                             class: "kit-ac__btn kit-ac__btn--primary",
@@ -1551,7 +1615,7 @@ pub fn AutomationCanvas(
                                         }
                                     }
                                 }
-                                if !is_loading {
+                                if !is_loading && !read_only {
                                     for edge in edge_now.iter() {
                                         {
                                             let mid_point = link_midpoint(&node_now, edge);
@@ -1586,7 +1650,7 @@ pub fn AutomationCanvas(
                                         }
                                     }
                                 }
-                                if !is_loading {
+                                if !is_loading && !read_only {
                                     for (from, port, sx, sy) in unlinked_outputs(&node_now, &edge_now, view_now) {
                                         button {
                                             key: "{from}-{port.word()}",
@@ -1645,16 +1709,18 @@ pub fn AutomationCanvas(
                                                     span { class: "kit-ac__pinpop",
                                                         span { class: "kit-ac__pinauthor", "{author}" }
                                                         span { "{text}" }
-                                                        button {
-                                                            class: "kit-ac__btn",
-                                                            r#type: "button",
-                                                            "aria-label": "{resolve_label}",
-                                                            onclick: move |e: MouseEvent| {
-                                                                e.stop_propagation();
-                                                                let mut toggle = toggle_resolved;
-                                                                toggle(pin_id_resolve.clone());
-                                                            },
-                                                            "{resolve_text}"
+                                                        if !read_only {
+                                                            button {
+                                                                class: "kit-ac__btn",
+                                                                r#type: "button",
+                                                                "aria-label": "{resolve_label}",
+                                                                onclick: move |e: MouseEvent| {
+                                                                    e.stop_propagation();
+                                                                    let mut toggle = toggle_resolved;
+                                                                    toggle(pin_id_resolve.clone());
+                                                                },
+                                                                "{resolve_text}"
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -1741,32 +1807,34 @@ pub fn AutomationCanvas(
                                     }
                                 }
                                 div { class: "kit-ac__strip", role: "toolbar", "aria-label": "Board controls",
-                                    button {
-                                        class: "kit-ac__btn kit-ac__tool",
-                                        r#type: "button",
-                                        title: "Add node (A)",
-                                        "aria-label": "Add node",
-                                        onclick: move |_| palette_open.toggle(),
-                                        "⊞"
-                                    }
-                                    button {
-                                        class: "kit-ac__btn kit-ac__tool",
-                                        r#type: "button",
-                                        "aria-pressed": "{!comment_tool()}",
-                                        title: "Select (Escape)",
-                                        "aria-label": "Select",
-                                        onclick: move |_| comment_tool.set(false),
-                                        "↖"
-                                    }
-                                    button {
-                                        id: "{ui_dom(base, \"comment\")}",
-                                        class: "kit-ac__btn kit-ac__tool",
-                                        r#type: "button",
-                                        "aria-pressed": "{comment_tool()}",
-                                        title: "Comment (C)",
-                                        "aria-label": "Comment",
-                                        onclick: move |_| comment_tool.set(true),
-                                        "✎"
+                                    if !read_only {
+                                        button {
+                                            class: "kit-ac__btn kit-ac__tool",
+                                            r#type: "button",
+                                            title: "Add node (A)",
+                                            "aria-label": "Add node",
+                                            onclick: move |_| palette_open.toggle(),
+                                            "⊞"
+                                        }
+                                        button {
+                                            class: "kit-ac__btn kit-ac__tool",
+                                            r#type: "button",
+                                            "aria-pressed": "{!comment_tool()}",
+                                            title: "Select (Escape)",
+                                            "aria-label": "Select",
+                                            onclick: move |_| comment_tool.set(false),
+                                            "↖"
+                                        }
+                                        button {
+                                            id: "{ui_dom(base, \"comment\")}",
+                                            class: "kit-ac__btn kit-ac__tool",
+                                            r#type: "button",
+                                            "aria-pressed": "{comment_tool()}",
+                                            title: "Comment (C)",
+                                            "aria-label": "Comment",
+                                            onclick: move |_| comment_tool.set(true),
+                                            "✎"
+                                        }
                                     }
                                     button {
                                         class: "kit-ac__btn kit-ac__tool",
@@ -1793,24 +1861,30 @@ pub fn AutomationCanvas(
                                         onclick: move |_| zoom_by(ZOOM_FACTOR),
                                         "+"
                                     }
-                                    button {
-                                        id: "{ui_dom(base, \"run\")}",
-                                        class: "kit-ac__btn kit-ac__btn--primary kit-ac__tool",
-                                        r#type: "button",
-                                        "aria-pressed": "{run_open()}",
-                                        title: "Run area",
-                                        "aria-label": "Run area",
-                                        onclick: move |_| run_open.toggle(),
-                                        "▶"
+                                    if !read_only {
+                                        button {
+                                            id: "{ui_dom(base, \"run\")}",
+                                            class: "kit-ac__btn kit-ac__btn--primary kit-ac__tool",
+                                            r#type: "button",
+                                            "aria-pressed": "{run_open()}",
+                                            title: "Run area",
+                                            "aria-label": "Run area",
+                                            onclick: move |_| run_open.toggle(),
+                                            "▶"
+                                        }
                                     }
                                 }
                             }
                         }
                         p { id: "kit-ac-{base}-hint", class: "kit-sr",
-                            "Arrow keys move between steps. Alt with an arrow nudges the step. E opens its links. A adds a step."
+                            if read_only {
+                                "Arrow keys move between steps."
+                            } else {
+                                "Arrow keys move between steps. Alt with an arrow nudges the step. E opens its links. A adds a step."
+                            }
                         }
 
-                        if run_open() {
+                        if run_open() && !read_only {
                             div {
                                 class: "kit-ac__sep",
                                 role: "separator",
@@ -1832,7 +1906,7 @@ pub fn AutomationCanvas(
                                 onkeydown: sep_keys,
                             }
                         }
-                        if run_open() {
+                        if run_open() && !read_only {
                             section { class: "{run_class}", style: "{run_style}", "aria-label": "Run area",
                                 div { class: "kit-ac__tabs", role: "tablist", "aria-label": "Run details",
                                     for (index, (name, label)) in TABS.iter().copied().enumerate() {
@@ -1921,105 +1995,107 @@ pub fn AutomationCanvas(
                         }
                     }
 
-                    aside {
-                        id: "kit-ac-{base}-panel",
-                        class: "{config_class}",
-                        tabindex: "-1",
-                        "aria-label": "Step settings",
-                        if let Some(node) = selected_node.clone() {
-                            div { class: "kit-ac__cfghead",
-                                h2 { class: "kit-ac__cfgtitle", "{node.node_title}" }
-                                button {
-                                    id: "{ui_dom(base, \"config\")}",
-                                    class: "kit-ac__btn",
-                                    r#type: "button",
-                                    "aria-label": "Close step settings",
-                                    onclick: {
-                                        let close_id = node.id.clone();
-                                        move |_| {
-                                            config_open.set(false);
-                                            focus_after_frame(&node_dom(base, &close_id));
-                                        }
-                                    },
-                                    "Close"
+                    if !read_only {
+                        aside {
+                            id: "kit-ac-{base}-panel",
+                            class: "{config_class}",
+                            tabindex: "-1",
+                            "aria-label": "Step settings",
+                            if let Some(node) = selected_node.clone() {
+                                div { class: "kit-ac__cfghead",
+                                    h2 { class: "kit-ac__cfgtitle", "{node.node_title}" }
+                                    button {
+                                        id: "{ui_dom(base, \"config\")}",
+                                        class: "kit-ac__btn",
+                                        r#type: "button",
+                                        "aria-label": "Close step settings",
+                                        onclick: {
+                                            let close_id = node.id.clone();
+                                            move |_| {
+                                                config_open.set(false);
+                                                focus_after_frame(&node_dom(base, &close_id));
+                                            }
+                                        },
+                                        "Close"
+                                    }
                                 }
-                            }
-                            p { class: "kit-ac__muted", "{node.node_type.word()} · {node.node_status.word()}" }
-                            h3 { class: "kit-ac__cfgsub", "Outgoing links" }
-                            ul { class: "kit-ac__links-list",
-                                for edge in outgoing.iter() {
+                                p { class: "kit-ac__muted", "{node.node_type.word()} · {node.node_status.word()}" }
+                                h3 { class: "kit-ac__cfgsub", "Outgoing links" }
+                                ul { class: "kit-ac__links-list",
+                                    for edge in outgoing.iter() {
+                                        {
+                                            let target_title = node_now.iter().find(|n| n.id == edge.target_node).map(|n| n.node_title.clone()).unwrap_or_else(|| edge.target_node.clone());
+                                            let focused = if focus_link().as_deref() == Some(edge.id.as_str()) { "true" } else { "false" };
+                                            let word = edge.source_port.word();
+                                            let row_label = format!("{} {word} to {target_title}", node.node_title);
+                                            let shown = format!("{word} → {target_title}");
+                                            let remove_label = format!("Remove link from {} to {target_title}", node.node_title);
+                                            let key_id = edge.id.clone();
+                                            let key_source = node.id.clone();
+                                            let focus_id = edge.id.clone();
+                                            let remove_id = edge.id.clone();
+                                            rsx! {
+                                                li {
+                                                    key: "{edge.id}",
+                                                    id: "{link_dom(base, &edge.id)}",
+                                                    class: "kit-ac__linkrow",
+                                                    tabindex: "0",
+                                                    "aria-label": "{row_label}",
+                                                    "data-focused": "{focused}",
+                                                    onfocus: move |_| focus_link.set(Some(focus_id.clone())),
+                                                    onkeydown: move |e: KeyboardEvent| link_keys(e, key_id.clone(), key_source.clone()),
+                                                    span { "{shown}" }
+                                                    button {
+                                                        class: "kit-ac__btn",
+                                                        r#type: "button",
+                                                        "aria-label": "{remove_label}",
+                                                        onclick: move |_| {
+                                                            let next: Vec<CanvasEdge> = edges().into_iter().filter(|e| e.id != remove_id).collect();
+                                                            announce.set("Link removed".to_string());
+                                                            commit(nodes(), next);
+                                                        },
+                                                        "Remove"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                for port in ports_of(node.node_type).iter().copied() {
                                     {
-                                        let target_title = node_now.iter().find(|n| n.id == edge.target_node).map(|n| n.node_title.clone()).unwrap_or_else(|| edge.target_node.clone());
-                                        let focused = if focus_link().as_deref() == Some(edge.id.as_str()) { "true" } else { "false" };
-                                        let word = edge.source_port.word();
-                                        let row_label = format!("{} {word} to {target_title}", node.node_title);
-                                        let shown = format!("{word} → {target_title}");
-                                        let remove_label = format!("Remove link from {} to {target_title}", node.node_title);
-                                        let key_id = edge.id.clone();
-                                        let key_source = node.id.clone();
-                                        let focus_id = edge.id.clone();
-                                        let remove_id = edge.id.clone();
+                                        let caption = port_caption(port);
+                                        let source = node.id.clone();
+                                        let source_title = node.node_title.clone();
+                                        let select_label = format!("{caption} {source_title}");
+                                        let select_key = format!("{}-{}", node.id, port.word());
                                         rsx! {
-                                            li {
-                                                key: "{edge.id}",
-                                                id: "{link_dom(base, &edge.id)}",
-                                                class: "kit-ac__linkrow",
-                                                tabindex: "0",
-                                                "aria-label": "{row_label}",
-                                                "data-focused": "{focused}",
-                                                onfocus: move |_| focus_link.set(Some(focus_id.clone())),
-                                                onkeydown: move |e: KeyboardEvent| link_keys(e, key_id.clone(), key_source.clone()),
-                                                span { "{shown}" }
-                                                button {
-                                                    class: "kit-ac__btn",
-                                                    r#type: "button",
-                                                    "aria-label": "{remove_label}",
-                                                    onclick: move |_| {
-                                                        let next: Vec<CanvasEdge> = edges().into_iter().filter(|e| e.id != remove_id).collect();
-                                                        announce.set("Link removed".to_string());
-                                                        commit(nodes(), next);
+                                            label { key: "{select_key}", class: "kit-ac__connect",
+                                                span { "{caption}" }
+                                                select {
+                                                    class: "kit-ac__select",
+                                                    "aria-label": "{select_label}",
+                                                    onchange: move |e: FormEvent| {
+                                                        let target = e.value();
+                                                        if target.is_empty() {
+                                                            return;
+                                                        }
+                                                        if let Some(next) = connect(&edges(), &source, port, &target) {
+                                                            announce.set(format!("Connected {} to {target}", port.word()));
+                                                            commit(nodes(), next);
+                                                        }
                                                     },
-                                                    "Remove"
+                                                    option { value: "", "Choose a step" }
+                                                    for other in node_now.iter().filter(|n| n.id != node.id) {
+                                                        option { key: "{other.id}", value: "{other.id}", "{other.node_title}" }
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
+                            } else {
+                                p { class: "kit-ac__muted", "Select a step to configure it." }
                             }
-                            for port in ports_of(node.node_type).iter().copied() {
-                                {
-                                    let caption = port_caption(port);
-                                    let source = node.id.clone();
-                                    let source_title = node.node_title.clone();
-                                    let select_label = format!("{caption} {source_title}");
-                                    let select_key = format!("{}-{}", node.id, port.word());
-                                    rsx! {
-                                        label { key: "{select_key}", class: "kit-ac__connect",
-                                            span { "{caption}" }
-                                            select {
-                                                class: "kit-ac__select",
-                                                "aria-label": "{select_label}",
-                                                onchange: move |e: FormEvent| {
-                                                    let target = e.value();
-                                                    if target.is_empty() {
-                                                        return;
-                                                    }
-                                                    if let Some(next) = connect(&edges(), &source, port, &target) {
-                                                        announce.set(format!("Connected {} to {target}", port.word()));
-                                                        commit(nodes(), next);
-                                                    }
-                                                },
-                                                option { value: "", "Choose a step" }
-                                                for other in node_now.iter().filter(|n| n.id != node.id) {
-                                                    option { key: "{other.id}", value: "{other.id}", "{other.node_title}" }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            p { class: "kit-ac__muted", "Select a step to configure it." }
                         }
                     }
                 }

@@ -19,7 +19,8 @@
   line-height: 1;
   cursor: pointer;
 }
-.kit-kb__star[aria-pressed="true"] { color: var(--kit-warn); }
+.kit-kb__star[aria-pressed="true"], .kit-kb__star[data-starred] { color: var(--kit-warn); }
+span.kit-kb__star { cursor: default; }
 .kit-kb__star:focus-visible { outline: 2px solid var(--kit-accent); outline-offset: 1px; }
 .kit-kb {
   position: relative;

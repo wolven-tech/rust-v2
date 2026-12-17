@@ -11,6 +11,7 @@ Shows every background task the agents are working on, grouped by what each one 
 - `initial_view`: `"board" | "list"`. `initial_task_id`: string or null.
 - `is_loading`, `is_empty`: booleans.
 - Callbacks: `on_approve(task)`, `on_reject(task)`, `on_retry(task)`, `on_open(task)`, `on_create(task)`, `on_navigate(entry_label)`.
+- `read_only`: boolean, default false. When true there is no New task control (toolbar, empty state or `n` hotkey) and no form, and the open-task panel shows no Approve, Reject, Retry or Open. A card click calls `on_open(task)` in every state. View, tabs, the agent filter and J/K still work.
 
 ## Anatomy
 1. Sidebar (shared app frame).

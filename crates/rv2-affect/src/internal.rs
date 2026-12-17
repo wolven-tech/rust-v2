@@ -17,22 +17,57 @@ pub(crate) fn prefers_motion_script() -> &'static str {
     "!window.matchMedia('(prefers-reduced-motion: reduce)').matches"
 }
 
+// The browser helpers below call the DOM through web-sys rather than an eval'd
+// string, which a page may only run with `script-src 'unsafe-eval'`. Off wasm
+// (SSR, tests) there is no DOM and each helper does nothing.
+
 /// Writes `text` to the clipboard. Fire-and-forget: a refusal (no focus, no
 /// permission) is silent, as in the originals.
 pub(crate) fn copy_to_clipboard(text: &str) {
-    dioxus::document::eval(&format!(
-        "navigator.clipboard && navigator.clipboard.writeText({text:?}).catch(() => {{}});"
-    ));
+    #[cfg(target_arch = "wasm32")]
+    web::copy_to_clipboard(text);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = text;
 }
 
-/// Resolves after `ms` milliseconds. `rv2-affect` has no timer crate (no
-/// tokio, no gloo), so this borrows the browser's `setTimeout` through eval;
-/// with no renderer attached (SSR, tests) it resolves at once.
+/// Resolves after `ms` milliseconds through the browser's `setTimeout`
+/// (`rv2-affect` has no timer crate: no tokio, no gloo); with no browser
+/// (SSR, tests) it resolves at once.
 pub(crate) async fn sleep(ms: u32) {
-    let _ = dioxus::document::eval(&format!(
-        "await new Promise((resolve) => setTimeout(resolve, {ms})); return true;"
-    ))
-    .await;
+    #[cfg(target_arch = "wasm32")]
+    web::sleep(ms).await;
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = ms;
+}
+
+#[cfg(target_arch = "wasm32")]
+mod web {
+    pub(super) fn copy_to_clipboard(text: &str) {
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let promise = window.navigator().clipboard().write_text(text);
+        wasm_bindgen_futures::spawn_local(async move {
+            let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+        });
+    }
+
+    pub(super) async fn sleep(ms: u32) {
+        let promise = js_sys::Promise::new(&mut |resolve, _reject| {
+            let scheduled = web_sys::window().and_then(|window| {
+                window
+                    .set_timeout_with_callback_and_timeout_and_arguments_0(
+                        &resolve,
+                        i32::try_from(ms).unwrap_or(i32::MAX),
+                    )
+                    .ok()
+            });
+            if scheduled.is_none() {
+                let _ = resolve.call0(&wasm_bindgen::JsValue::NULL);
+            }
+        });
+        let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
+    }
 }
 
 /// Joins the component's base class with the caller's layout class.

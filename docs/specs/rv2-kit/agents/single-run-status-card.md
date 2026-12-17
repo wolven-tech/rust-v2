@@ -17,6 +17,7 @@ Keeps one agent run in view while people work elsewhere: the current step, the e
 - `focus_label?`: string. Overrides the current-step wording while `active`.
 - `on_grant()`, `on_refuse()`, `on_hold()`, `on_resume()`, `on_stop()`, `on_retry()`, `on_open_log()`.
 - `start_collapsed`: boolean, default false.
+- `read_only`: boolean, default false. When true no footer control renders in any phase and Escape does not refuse. Collapse and the step details still work.
 - `class_name?`.
 
 ## Anatomy

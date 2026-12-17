@@ -406,12 +406,7 @@ pub fn focus_script(id: &str) -> String {
     format!("document.getElementById({id:?})?.focus();")
 }
 
-/// Moves focus into a dialog panel when it mounts; the panel is `tabindex="-1"`.
-pub(crate) fn focus_on_mount(event: MountedEvent) {
-    spawn(async move {
-        let _ = event.set_focus(true).await;
-    });
-}
+pub(crate) use crate::internal::focus_on_mount;
 
 /// Next index for an arrow key on a list of `len` items; `None` when the list is empty or the key is not a list key.
 pub fn list_step(len: usize, current: usize, key: &Key) -> Option<usize> {

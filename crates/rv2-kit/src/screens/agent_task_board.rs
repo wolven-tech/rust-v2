@@ -26,17 +26,20 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_now_ms};
+use crate::internal::{
+    KIT_CSS, focus_after_frame, next_id, prefers_reduced_motion, sleep, use_now_ms,
+};
 
 /// Milliseconds a changed card shows its new state in its old column.
 const SETTLE_MS: u32 = 700;
 
 /// Waits out the in-place step; zero under reduced motion.
 async fn settle() {
-    let _ = document::eval(&format!(
-        "const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : {SETTLE_MS}; \
-         await new Promise((resolve) => setTimeout(resolve, ms)); return true;"
-    ))
+    sleep(if prefers_reduced_motion() {
+        0
+    } else {
+        SETTLE_MS
+    })
     .await;
 }
 
@@ -383,6 +386,11 @@ pub fn AgentTaskBoard(
     #[props(default)] on_retry: Option<EventHandler<TaskRecord>>,
     #[props(default)] on_open: Option<EventHandler<TaskRecord>>,
     #[props(default)] on_create: Option<EventHandler<NewTask>>,
+    /// Display only: no New task control, form or `n` hotkey, and the open-task panel has
+    /// no actions. A card click calls `on_open` with its task, in every state. View, tabs,
+    /// the agent filter and J/K still work.
+    #[props(default)]
+    read_only: bool,
 ) -> Element {
     let uid = use_hook(next_id);
     let now = use_now_ms(clock_ms, 1000);
@@ -460,10 +468,20 @@ pub fn AgentTaskBoard(
         .is_some_and(|t| t.task_state == TaskState::Running);
     let agent_options = agents.clone();
 
+    let form_shown = form_open() && !read_only;
+    let actions_for_panel = move |state: TaskState| {
+        if read_only {
+            Vec::new()
+        } else {
+            actions_for(state)
+        }
+    };
+    let open_handler = on_open.filter(|_| read_only);
+
     let mut submit = move || {
         let text = draft_text();
         let agent = draft_agent();
-        if !new_task_ready(&text, &agent) {
+        if read_only || !new_task_ready(&text, &agent) {
             return;
         }
         if let Some(handler) = on_create {
@@ -492,7 +510,7 @@ pub fn AgentTaskBoard(
             "data-loading": is_loading.then_some("true"),
             "aria-busy": is_loading.then_some("true"),
             onkeydown: move |event: KeyboardEvent| {
-                if form_open() {
+                if form_shown {
                     if event.key() == Key::Escape {
                         form_open.set(false);
                         focus_after_frame(&format!("kit-tb-{uid}-new"));
@@ -508,7 +526,7 @@ pub fn AgentTaskBoard(
                                 picked.set(true);
                             }
                         }
-                        "n" if !is_loading => form_open.set(true),
+                        "n" if !is_loading && !read_only => form_open.set(true),
                         _ => {}
                     }
                 }
@@ -549,34 +567,40 @@ pub fn AgentTaskBoard(
                             }
                         }
                     }
-                    button {
-                        id: "{new_button_id}",
-                        r#type: "button",
-                        class: "kit-tb__new",
-                        "aria-expanded": form_open().to_string(),
-                        "aria-controls": "{form_id}",
-                        onclick: move |_| form_open.toggle(),
-                        svg { class: "kit-tb__glyph", "aria-hidden": "true", view_box: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", stroke_width: "1.5",
-                            path { d: "M8 3v10M3 8h10" }
+                    if !read_only {
+                        button {
+                            id: "{new_button_id}",
+                            r#type: "button",
+                            class: "kit-tb__new",
+                            "aria-expanded": form_open().to_string(),
+                            "aria-controls": "{form_id}",
+                            onclick: move |_| form_open.toggle(),
+                            svg { class: "kit-tb__glyph", "aria-hidden": "true", view_box: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", stroke_width: "1.5",
+                                path { d: "M8 3v10M3 8h10" }
+                            }
+                            span { class: "kit-tb__label", "New task" }
                         }
-                        span { class: "kit-tb__label", "New task" }
                     }
                 }
             }
 
             if is_empty && !is_loading {
                 div { class: "kit-tb__empty",
-                    p { "No tasks yet. Start one and an agent works on it in the background." }
-                    button {
-                        r#type: "button",
-                        class: "kit-tb__new",
-                        onclick: move |_| form_open.set(true),
-                        "New task"
+                    if read_only {
+                        p { "No tasks yet." }
+                    } else {
+                        p { "No tasks yet. Start one and an agent works on it in the background." }
+                        button {
+                            r#type: "button",
+                            class: "kit-tb__new",
+                            onclick: move |_| form_open.set(true),
+                            "New task"
+                        }
                     }
                 }
             }
 
-            if form_open() {
+            if form_shown {
                 form {
                     id: "{form_id}",
                     class: "kit-tb__form",
@@ -749,6 +773,7 @@ pub fn AgentTaskBoard(
                                                             is_open: card_open,
                                                             changing: card_changing,
                                                             dom_id: card_dom,
+                                                            on_open: open_handler,
                                                             on_pick: move |id: String| {
                                                                 open_id.set(Some(id));
                                                                 picked.set(true);
@@ -786,6 +811,7 @@ pub fn AgentTaskBoard(
                                             is_open: row_open,
                                             changing: row_changing,
                                             dom_id: row_dom,
+                                            on_open: open_handler,
                                             on_pick: move |id: String| {
                                                 open_id.set(Some(id));
                                                 picked.set(true);
@@ -810,7 +836,7 @@ pub fn AgentTaskBoard(
                         let tools = task.tool_count.unwrap_or(0);
                         let time = duration_text(live_seconds(&task, now));
                         let description = task.entry_description.clone().unwrap_or_default();
-                        let actions = actions_for(task.task_state);
+                        let actions = actions_for_panel(task.task_state);
                         rsx! {
                             aside { class: "kit-tb__panel", "aria-label": "Open task", "data-picked": picked().then_some("true"),
                                 div { class: "kit-tb__panel-head",
@@ -913,7 +939,9 @@ fn TaskCard(
     changing: bool,
     dom_id: String,
     on_pick: EventHandler<String>,
+    on_open: Option<EventHandler<TaskRecord>>,
 ) -> Element {
+    let opened = task.clone();
     let time = duration_text(live_seconds(&task, now_ms));
     let state = task.task_state;
     let state_key = state.as_str();
@@ -937,7 +965,12 @@ fn TaskCard(
             "data-changing": changing.then_some("true"),
             "aria-label": "{name}",
             "aria-current": is_open.then_some("true"),
-            onclick: move |_| on_pick.call(id.clone()),
+            onclick: move |_| {
+                if let Some(handler) = on_open {
+                    handler.call(opened.clone());
+                }
+                on_pick.call(id.clone());
+            },
             span {
                 class: "kit-tb__mark",
                 "data-hue": "{hue}",
