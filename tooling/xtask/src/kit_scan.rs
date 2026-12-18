@@ -11,11 +11,21 @@
 //!   any form, `Eval::new`, the `Title` component and `set_title` (dioxus-web
 //!   implements both with an eval), `js_sys::eval`, `js_sys::Function`'s
 //!   constructors, and the `_with_str` forms of `set_timeout`/`set_interval`.
+//!   Three forms count as one eval each because a strict page cannot run them
+//!   either and the scanner cannot read the script behind them: a
+//!   `#[wasm_bindgen(inline_js = …)]` or `#[wasm_bindgen(module = …)]`
+//!   attribute; a `Script` document component with inline contents, which
+//!   dioxus-web appends to the head as a `script` element; and a web-sys
+//!   `create_element`/`create_element_ns` whose tag is `"script"` or not a
+//!   string literal.
 //! - `raw_html`: identifiers that write HTML from a string.
 //! - `url_sinks`: `src`, `href`, `srcset`, `action` and `formaction` on a
 //!   lowercase `rsx!` element, their web-sys setters, and `set_attribute` with
 //!   one of those names or a computed one. A plain string literal and a const
-//!   holding an `asset!` are skipped.
+//!   holding an `asset!` are skipped. `href` and `src` on the document
+//!   components that write a head element (`Link`, `Script`, `Stylesheet`)
+//!   count by the same rule, although their names are capitalised, and there a
+//!   `data:` or `javascript:` literal counts too.
 
 use std::collections::BTreeSet;
 use std::str::FromStr;
@@ -35,6 +45,9 @@ const RAW_HTML: [&str; 8] = [
 ];
 
 const URL_ATTRIBUTES: [&str; 5] = ["src", "href", "srcset", "action", "formaction"];
+
+/// The dioxus document components that write an element into the head.
+const DOCUMENT_COMPONENTS: [&str; 3] = ["Link", "Script", "Stylesheet"];
 
 const URL_SETTERS: [&str; 5] = [
     "set_src",
@@ -248,6 +261,58 @@ fn style_names(literal: &str, into: &mut BTreeSet<String>) {
     }
 }
 
+/// True when an attribute body is `wasm_bindgen(…)` naming `inline_js` or
+/// `module`, at any depth, so `cfg_attr(…, wasm_bindgen(inline_js = …))` counts.
+fn loads_js(attribute: TokenStream) -> bool {
+    let tokens: Vec<TokenTree> = attribute.into_iter().collect();
+    tokens.iter().enumerate().any(|(i, token)| match token {
+        TokenTree::Ident(id) if id == "wasm_bindgen" => match tokens.get(i + 1) {
+            Some(TokenTree::Group(args)) if args.delimiter() == Delimiter::Parenthesis => {
+                let args: Vec<TokenTree> = args.stream().into_iter().collect();
+                args.iter().enumerate().any(|(j, arg)| {
+                    matches!(arg, TokenTree::Ident(key) if key == "inline_js" || key == "module")
+                        && punct(args.get(j + 1), '=')
+                })
+            }
+            _ => false,
+        },
+        TokenTree::Group(inner) => loads_js(inner.stream()),
+        _ => false,
+    })
+}
+
+/// True when argument `index` of a call is `"script"` or not a string literal.
+fn script_tag(args: TokenStream, index: usize) -> bool {
+    let mut current = Vec::new();
+    let mut parts = Vec::new();
+    for token in args {
+        if matches!(&token, TokenTree::Punct(p) if p.as_char() == ',') {
+            parts.push(std::mem::take(&mut current));
+        } else {
+            current.push(token);
+        }
+    }
+    parts.push(current);
+    match parts.get(index).map(Vec::as_slice) {
+        Some([TokenTree::Literal(lit)]) => match string_value(&lit.to_string()) {
+            Some(tag) => tag.eq_ignore_ascii_case("script"),
+            None => true,
+        },
+        _ => true,
+    }
+}
+
+/// A literal URL whose scheme runs script or inlines a document.
+fn scheme_literal(value: &[&TokenTree]) -> bool {
+    match value {
+        [TokenTree::Literal(lit)] => string_value(&lit.to_string()).is_some_and(|url| {
+            let url = url.trim_start().to_ascii_lowercase();
+            url.starts_with("data:") || url.starts_with("javascript:")
+        }),
+        _ => false,
+    }
+}
+
 struct Walk<'a> {
     eval_aliases: BTreeSet<String>,
     document_names: BTreeSet<String>,
@@ -357,6 +422,19 @@ impl Walk<'_> {
                         && g.delimiter() == Delimiter::Brace
                         && i >= 1
                         && Self::element_name(&tokens, i - 1);
+                    if g.delimiter() == Delimiter::Brace
+                        && i >= 1
+                        && let Some(component) = Self::document_component(&tokens, i - 1)
+                    {
+                        self.document_body(&component, g.stream());
+                    }
+                    if g.delimiter() == Delimiter::Bracket
+                        && i >= 1
+                        && punct(tokens.get(i - 1), '#')
+                        && loads_js(g.stream())
+                    {
+                        self.scan.evals += 1;
+                    }
                     self.level(g.stream(), inline, child_rsx, is_element);
                 }
                 TokenTree::Punct(_) => {}
@@ -382,6 +460,56 @@ impl Walk<'_> {
             Some(TokenTree::Punct(p)) => p.as_char() == ',',
             Some(TokenTree::Group(_) | TokenTree::Literal(_)) => true,
             Some(TokenTree::Ident(_)) => false,
+        }
+    }
+
+    /// The document component `tokens[at]` names, when its body follows: a path
+    /// ending `document::Link` (or `Script`, `Stylesheet`), or the bare name.
+    fn document_component(tokens: &[TokenTree], at: usize) -> Option<String> {
+        let name = ident(tokens.get(at))?;
+        if !DOCUMENT_COMPONENTS.contains(&name.as_str()) {
+            return None;
+        }
+        if path_sep_before(tokens, at) {
+            let owner = at.checked_sub(3).and_then(|p| ident(tokens.get(p)));
+            return owner
+                .is_some_and(|o| o == "document" || o == "dioxus_document")
+                .then_some(name);
+        }
+        Some(name)
+    }
+
+    /// `href` and `src` on a document component, and a `Script`'s inline contents.
+    fn document_body(&mut self, component: &str, body: TokenStream) {
+        let tokens: Vec<TokenTree> = body.into_iter().collect();
+        let mut i = 0;
+        while i < tokens.len() {
+            let name = match &tokens[i] {
+                TokenTree::Ident(id) => Some(id.to_string()),
+                TokenTree::Literal(lit) => string_value(&lit.to_string()),
+                _ => None,
+            };
+            let attribute = name.is_some() && lone_colon(&tokens, i + 1);
+            if !attribute {
+                // Anything that is not `name: value` is a child: the script's text.
+                if component == "Script" && !punct(tokens.get(i), ',') {
+                    self.scan.evals += 1;
+                    return;
+                }
+                i += 1;
+                continue;
+            }
+            let value: Vec<&TokenTree> = tokens[i + 2..]
+                .iter()
+                .take_while(|t| !matches!(t, TokenTree::Punct(p) if p.as_char() == ','))
+                .collect();
+            let name = name.unwrap_or_default();
+            if (name == "href" || name == "src")
+                && (!self.safe_value(&value) || scheme_literal(&value))
+            {
+                self.scan.url_sinks += 1;
+            }
+            i += 2 + value.len();
         }
     }
 
@@ -481,6 +609,12 @@ impl Walk<'_> {
             {
                 true
             }
+            "create_element" | "create_element_ns" => match tokens.get(i + 1) {
+                Some(TokenTree::Group(args)) if calls => {
+                    script_tag(args.stream(), usize::from(name == "create_element_ns"))
+                }
+                _ => false,
+            },
             n => !after_sep && !after_dot && calls && self.eval_aliases.contains(n),
         };
         if eval {

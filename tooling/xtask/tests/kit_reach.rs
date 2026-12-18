@@ -198,6 +198,77 @@ fn every_web_sys_sink_counts() {
 }
 
 #[test]
+fn a_wasm_bindgen_inline_js_or_module_attribute_counts_as_an_eval() {
+    let inline = r#"
+        #[wasm_bindgen(inline_js = "export function f() { return 1; }")]
+        extern "C" { fn f() -> u32; }
+    "#;
+    assert_eq!(evals(inline), 1);
+    let module = r#"#[wasm_bindgen(module = "/js/helper.js")] extern "C" { fn g(); }"#;
+    assert_eq!(evals(module), 1);
+    let gated =
+        r#"#[cfg_attr(target_arch = "wasm32", wasm_bindgen(inline_js = "x"))] extern "C" {}"#;
+    assert_eq!(evals(gated), 1);
+    let plain = r#"
+        #[wasm_bindgen]
+        extern "C" {
+            #[wasm_bindgen(method, js_name = animate)]
+            fn animate(this: &Element);
+        }
+    "#;
+    assert_eq!(evals(plain), 0, "a binding to a browser API runs no script");
+}
+
+#[test]
+fn a_script_with_inline_contents_counts_as_an_eval() {
+    let bare = r#"fn v() -> Element { rsx! { Script { "console.log(1)" } } }"#;
+    assert_eq!(evals(bare), 1);
+    let pathed = r#"fn v(code: String) -> Element { rsx! { document::Script { r#type: "module", {code} } } }"#;
+    assert_eq!(evals(pathed), 1);
+    let sourced = r#"fn v() -> Element { rsx! { document::Script { src: JS } } }"#;
+    assert_eq!(
+        evals(sourced),
+        0,
+        "a script loaded by URL is a sink, not inline"
+    );
+}
+
+#[test]
+fn a_document_component_url_counts_unless_it_is_an_asset_or_plain_literal() {
+    let code = r#"
+        const KIT_CSS: Asset = asset!("/assets/kit.css");
+        fn v(x: String) -> Element {
+            rsx! {
+                Link { href: "{x}" }
+                document::Script { src: x }
+                Link { href: "data:text/css,body{}" }
+                document::Link { rel: "stylesheet", href: KIT_CSS }
+                Stylesheet { href: "/assets/plain.css" }
+                other::Link { href: x }
+                Link { to: x }
+            }
+        }
+    "#;
+    let assets: BTreeSet<String> = ["KIT_CSS".to_string()].into();
+    assert_eq!(scan(code, &assets).unwrap().url_sinks, 3);
+}
+
+#[test]
+fn create_element_for_a_script_or_a_computed_tag_counts_as_an_eval() {
+    let code = r#"
+        fn f(doc: Document, tag: &str) {
+            let _ = doc.create_element("script");
+            let _ = doc.create_element(tag);
+            let _ = doc.create_element_ns(Some(SVG), "SCRIPT");
+            let _ = doc.create_element_ns(Some(SVG), tag);
+            let _ = doc.create_element("div");
+            let _ = doc.create_element_ns(Some(SVG), "path");
+        }
+    "#;
+    assert_eq!(evals(code), 4);
+}
+
+#[test]
 fn kit_style_names_are_found_in_literals_and_format_strings() {
     let code = r#"
         /// Sets --kit-doc: in a comment.

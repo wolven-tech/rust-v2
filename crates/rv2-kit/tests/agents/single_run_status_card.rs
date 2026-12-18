@@ -57,3 +57,33 @@ fn status_card_renders_phase_and_footer() {
     assert!(html.contains("data-phase=\"held\""));
     assert!(!html.contains("Grant"));
 }
+
+fn labelled_card(phase_label: Option<&'static str>) -> Element {
+    let identity = WorkerIdentity {
+        display_label: "Builder".to_string(),
+        role_label: None,
+        mark: None,
+    };
+    rsx! {
+        SingleRunStatusCard {
+            run_phase: RunPhase::Standby,
+            worker_identity: identity,
+            read_only: true,
+            phase_label: phase_label.map(str::to_string),
+        }
+    }
+}
+
+#[test]
+fn phase_label_replaces_the_phase_word_in_the_header_line_and_name() {
+    let html = render(|| labelled_card(Some("Starting")));
+    let region = html.split('>').next().unwrap_or_default();
+    assert!(region.contains("Starting"), "the accessible name: {region}");
+    assert!(!region.contains("Standby"), "{region}");
+    assert!(!html.contains("Standby"), "{html}");
+    assert!(!html.contains("Not started"), "the current line: {html}");
+
+    let plain = render(|| labelled_card(None));
+    assert!(plain.contains("Standby"), "{plain}");
+    assert!(plain.contains("Not started"), "{plain}");
+}
