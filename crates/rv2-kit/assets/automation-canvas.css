@@ -585,6 +585,44 @@
   pointer-events: auto;
 }
 
+/* Matches MINIMAP_W and MINIMAP_H in model.rs; the blocks are placed in those pixels. */
+.kit-ac__minimap {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+  width: 168px;
+  height: 112px;
+  box-sizing: content-box;
+  overflow: hidden;
+  border: 1px solid var(--kit-rule);
+  border-radius: var(--kit-radius-sm);
+  background: var(--kit-raised);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.kit-ac__miniblock,
+.kit-ac__miniview {
+  position: absolute;
+  pointer-events: none;
+}
+
+.kit-ac__miniblock {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--kit-ink) 28%, transparent);
+}
+
+.kit-ac__miniblock[data-selected] {
+  background: var(--kit-accent);
+}
+
+.kit-ac__miniview {
+  box-sizing: border-box;
+  border: 1.5px solid var(--kit-accent);
+  background: color-mix(in srgb, var(--kit-accent) 10%, transparent);
+}
+
 .kit-ac__empty {
   position: absolute;
   inset: 0;

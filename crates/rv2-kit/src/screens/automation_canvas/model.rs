@@ -456,7 +456,20 @@ pub fn pinch_view(
     dist: f64,
     board_origin: (f64, f64),
 ) -> View {
-    let zoom = (origin.zoom * dist / dist0.max(1.0)).clamp(MIN_ZOOM, MAX_ZOOM);
+    pinch_view_floored(origin, mid0, dist0, mid, dist, board_origin, MIN_ZOOM)
+}
+
+/// `pinch_view` with `floor` in place of `MIN_ZOOM`.
+pub fn pinch_view_floored(
+    origin: View,
+    mid0: (f64, f64),
+    dist0: f64,
+    mid: (f64, f64),
+    dist: f64,
+    board_origin: (f64, f64),
+    floor: f64,
+) -> View {
+    let zoom = (origin.zoom * dist / dist0.max(1.0)).clamp(zoom_floor(floor), MAX_ZOOM);
     let (bx, by) = board_point(mid0, board_origin, origin);
     View {
         pan_x: mid.0 - board_origin.0 - bx * zoom,
@@ -469,36 +482,149 @@ pub fn pinch_view(
 /// and `FIT_HEIGHT` of the height, centred across and set `FIT_TOP` down. Never enlarges past actual size, and
 /// never zooms below the legibility floor.
 pub fn fit_view(nodes: &[CanvasNode], width: f64, height: f64) -> View {
+    fit_view_floored(nodes, width, height, MIN_ZOOM)
+}
+
+/// `fit_view` with `floor` in place of `MIN_ZOOM`. When the floor holds the zoom above what
+/// the fit needs, the flow is wider or taller than the board can show, so the view starts at
+/// the flow's top-left corner instead of its centre: the head of a wide flow is in view.
+pub fn fit_view_floored(nodes: &[CanvasNode], width: f64, height: f64, floor: f64) -> View {
     if nodes.is_empty() || width <= 0.0 || height <= 0.0 {
         return View::default();
     }
-    let min_x = nodes.iter().map(|n| n.pos_x).fold(f64::INFINITY, f64::min);
-    let min_y = nodes.iter().map(|n| n.pos_y).fold(f64::INFINITY, f64::min);
-    let max_x = nodes
-        .iter()
-        .map(|n| n.pos_x + NODE_W)
-        .fold(f64::NEG_INFINITY, f64::max);
-    let max_y = nodes
-        .iter()
-        .map(|n| n.pos_y + node_height(n.node_type))
-        .fold(f64::NEG_INFINITY, f64::max);
+    let Bounds {
+        min_x,
+        min_y,
+        max_x,
+        max_y,
+    } = bounds(nodes);
     let span_x = (max_x - min_x).max(1.0);
     let span_y = (max_y - min_y).max(1.0);
-    let zoom = (FIT_WIDTH * width / span_x)
+    let wanted = (FIT_WIDTH * width / span_x)
         .min(FIT_HEIGHT * height / span_y)
-        .min(1.0)
-        .clamp(MIN_ZOOM, MAX_ZOOM);
-    let cx = (min_x + max_x) / 2.0;
+        .min(1.0);
+    let zoom = wanted.clamp(zoom_floor(floor), MAX_ZOOM);
+    let pan_x = if wanted < zoom {
+        (1.0 - FIT_WIDTH) / 2.0 * width - min_x * zoom
+    } else {
+        width / 2.0 - (min_x + max_x) / 2.0 * zoom
+    };
     View {
-        pan_x: width / 2.0 - cx * zoom,
+        pan_x,
         pan_y: FIT_TOP * height - min_y * zoom,
         zoom,
     }
 }
 
+/// A host's zoom floor, kept inside `(0, MAX_ZOOM]`.
+pub fn zoom_floor(floor: f64) -> f64 {
+    if floor.is_finite() && floor > 0.0 {
+        floor.min(MAX_ZOOM)
+    } else {
+        MIN_ZOOM
+    }
+}
+
+/// `view` with its zoom held inside `[floor, MAX_ZOOM]`.
+pub fn clamp_view(view: View, floor: f64) -> View {
+    View {
+        zoom: view.zoom.clamp(zoom_floor(floor), MAX_ZOOM),
+        ..view
+    }
+}
+
+/// The box around every step, in board units.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Bounds {
+    pub min_x: f64,
+    pub min_y: f64,
+    pub max_x: f64,
+    pub max_y: f64,
+}
+
+pub fn bounds(nodes: &[CanvasNode]) -> Bounds {
+    Bounds {
+        min_x: nodes.iter().map(|n| n.pos_x).fold(f64::INFINITY, f64::min),
+        min_y: nodes.iter().map(|n| n.pos_y).fold(f64::INFINITY, f64::min),
+        max_x: nodes
+            .iter()
+            .map(|n| n.pos_x + NODE_W)
+            .fold(f64::NEG_INFINITY, f64::max),
+        max_y: nodes
+            .iter()
+            .map(|n| n.pos_y + node_height(n.node_type))
+            .fold(f64::NEG_INFINITY, f64::max),
+    }
+}
+
+/// Minimap size in CSS pixels; the stylesheet sizes `.kit-ac__minimap` to match.
+pub const MINIMAP_W: f64 = 168.0;
+pub const MINIMAP_H: f64 = 112.0;
+
+/// How the flow's bounds map into the minimap: board point `p` draws at
+/// `(off_x + (p.x - min_x) * scale, off_y + (p.y - min_y) * scale)`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MiniFrame {
+    pub scale: f64,
+    pub off_x: f64,
+    pub off_y: f64,
+    pub min_x: f64,
+    pub min_y: f64,
+}
+
+impl MiniFrame {
+    /// The frame that fits every step into the minimap, centred, or `None` for an empty flow.
+    pub fn of(nodes: &[CanvasNode]) -> Option<Self> {
+        if nodes.is_empty() {
+            return None;
+        }
+        let b = bounds(nodes);
+        let span_x = (b.max_x - b.min_x).max(1.0);
+        let span_y = (b.max_y - b.min_y).max(1.0);
+        let scale = (MINIMAP_W / span_x).min(MINIMAP_H / span_y);
+        Some(Self {
+            scale,
+            off_x: (MINIMAP_W - span_x * scale) / 2.0,
+            off_y: (MINIMAP_H - span_y * scale) / 2.0,
+            min_x: b.min_x,
+            min_y: b.min_y,
+        })
+    }
+
+    pub fn to_mini(self, x: f64, y: f64) -> (f64, f64) {
+        (
+            self.off_x + (x - self.min_x) * self.scale,
+            self.off_y + (y - self.min_y) * self.scale,
+        )
+    }
+
+    pub fn to_board(self, x: f64, y: f64) -> (f64, f64) {
+        (
+            self.min_x + (x - self.off_x) / self.scale,
+            self.min_y + (y - self.off_y) / self.scale,
+        )
+    }
+
+    /// The view that centres the board point under minimap point (`x`, `y`) in a board of
+    /// `width` by `height`, at `zoom`.
+    pub fn centre_on(self, x: f64, y: f64, width: f64, height: f64, zoom: f64) -> View {
+        let (bx, by) = self.to_board(x, y);
+        View {
+            pan_x: width / 2.0 - bx * zoom,
+            pan_y: height / 2.0 - by * zoom,
+            zoom,
+        }
+    }
+}
+
 /// The view after zooming to `zoom`, keeping the board point under (`cx`, `cy`) where it is.
 pub fn zoom_about(view: View, zoom: f64, cx: f64, cy: f64) -> View {
-    let z = zoom.clamp(MIN_ZOOM, MAX_ZOOM);
+    zoom_about_floored(view, zoom, cx, cy, MIN_ZOOM)
+}
+
+/// `zoom_about` with `floor` in place of `MIN_ZOOM`.
+pub fn zoom_about_floored(view: View, zoom: f64, cx: f64, cy: f64, floor: f64) -> View {
+    let z = zoom.clamp(zoom_floor(floor), MAX_ZOOM);
     let k = z / view.zoom;
     View {
         pan_x: cx - (cx - view.pan_x) * k,

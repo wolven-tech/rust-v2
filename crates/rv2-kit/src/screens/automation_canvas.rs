@@ -219,7 +219,31 @@ pub fn AutomationCanvas(
     /// Called whenever the selection changes, by pointer, keys, Escape or a backdrop click.
     #[props(default)]
     on_select: Option<EventHandler<Option<String>>>,
+    /// Replaces `MIN_ZOOM` as the floor for fit, the zoom buttons, Ctrl/⌘-wheel and pinch.
+    #[props(default)]
+    min_zoom: Option<f64>,
+    /// A wheel or trackpad scroll without Ctrl or ⌘ pans the board, both axes.
+    #[props(default)]
+    scroll_pans: bool,
+    /// An overview in a corner: each step as a block and the viewport as a rectangle. A click
+    /// or drag on it moves the view.
+    #[props(default)]
+    minimap: bool,
+    /// Mounts at this view, clamped to the zoom range, instead of fitting.
+    #[props(default)]
+    initial_view: Option<View>,
+    /// Called with the view after each pan, zoom or fit settles, so a host that remounts the
+    /// canvas can pass it back as `initial_view`.
+    #[props(default)]
+    on_view: Option<EventHandler<View>>,
+    /// On mount, the `initial_selected` step takes focus.
+    #[props(default)]
+    focus_selected: bool,
+    /// Called with a step's id on Enter or a double click. In `read_only` it is all Enter does.
+    #[props(default)]
+    on_activate: Option<EventHandler<String>>,
 ) -> Element {
+    let floor = zoom_floor(min_zoom.unwrap_or(MIN_ZOOM));
     let base = use_hook(next_id);
     let mut nodes = use_signal(|| canvas_nodes.clone());
     let mut edges = use_signal(|| canvas_edges.clone());
@@ -243,12 +267,45 @@ pub fn AutomationCanvas(
         }
     });
     let mut focus_link = use_signal(|| None::<String>);
-    let mut view = use_signal(View::default);
+    let mut view = use_signal(|| {
+        initial_view
+            .map(|v| clamp_view(v, floor))
+            .unwrap_or_default()
+    });
+    // A host view is kept through the resize fits until the person asks for a fit.
+    let mut hold_view = use_signal(|| initial_view.is_some());
+    let mut board_size = use_signal(|| (0.0_f64, 0.0_f64));
+    let mut mini_drag = use_signal(|| false);
+    let mut drag = use_signal(|| None::<Drag>);
+    // Reports a view once it settles: never mid-drag or mid-pinch, and never the mount view.
+    let view_seen = use_hook(|| Rc::new(RefCell::new(None::<View>)));
+    use_effect(move || {
+        let current = view();
+        let moving = matches!(drag(), Some(Drag::Pan { .. } | Drag::Pinch { .. })) || mini_drag();
+        let mut seen = view_seen.borrow_mut();
+        let Some(last) = *seen else {
+            *seen = Some(current);
+            return;
+        };
+        if moving || last == current {
+            return;
+        }
+        *seen = Some(current);
+        drop(seen);
+        if let Some(handler) = on_view {
+            handler.call(current);
+        }
+    });
+    let focus_target = initial_selected.clone().filter(|_| focus_selected);
+    use_hook(move || {
+        if let Some(id) = focus_target {
+            focus_after_frame(&node_dom(base, &id));
+        }
+    });
     let mut board_mount = use_signal(|| None::<Rc<MountedData>>);
     let mut board_origin = use_signal(|| (0.0_f64, 0.0_f64));
     let mut pointers = use_signal(Vec::<(i32, (f64, f64))>::new);
     let mut space_down = use_signal(|| false);
-    let mut drag = use_signal(|| None::<Drag>);
     let mut suppress_click = use_signal(|| false);
     let mut comment_tool = use_signal(|| false);
     let mut draft = use_signal(|| None::<(f64, f64)>);
@@ -372,7 +429,9 @@ pub fn AutomationCanvas(
     let mut select_node = move |id: String| {
         selected.set(Some(id.clone()));
         focus_link.set(None);
-        config_open.set(true);
+        if !read_only {
+            config_open.set(true);
+        }
         focus_after_frame(&node_dom(base, &id));
     };
 
@@ -453,13 +512,20 @@ pub fn AutomationCanvas(
     let zoom_by = move |factor: f64| {
         with_board(board_mount, move |b| {
             let v = view();
-            view.set(zoom_about(v, v.zoom * factor, b.w / 2.0, b.h / 2.0));
+            view.set(zoom_about_floored(
+                v,
+                v.zoom * factor,
+                b.w / 2.0,
+                b.h / 2.0,
+                floor,
+            ));
         });
     };
 
-    let fit = move || {
+    let mut fit = move || {
+        hold_view.set(false);
         with_board(board_mount, move |b| {
-            view.set(fit_view(&nodes(), b.w, b.h));
+            view.set(fit_view_floored(&nodes(), b.w, b.h, floor));
         });
     };
 
@@ -488,10 +554,10 @@ pub fn AutomationCanvas(
             .unwrap_or((0.0, 0.0));
         selected.set(Some(id.clone()));
         focus_link.set(None);
-        config_open.set(true);
         if read_only {
             return;
         }
+        config_open.set(true);
         drag.set(Some(Drag::Move {
             id,
             start: (c.x, c.y),
@@ -591,6 +657,16 @@ pub fn AutomationCanvas(
     let board_wheel = move |e: WheelEvent| {
         let mods = e.modifiers();
         if !(mods.ctrl() || mods.meta()) {
+            if scroll_pans {
+                e.prevent_default();
+                let delta = e.delta().strip_units();
+                let v = view();
+                view.set(View {
+                    pan_x: v.pan_x - delta.x,
+                    pan_y: v.pan_y - delta.y,
+                    zoom: v.zoom,
+                });
+            }
             return;
         }
         e.prevent_default();
@@ -604,11 +680,12 @@ pub fn AutomationCanvas(
         let client = (c.x, c.y);
         with_board(board_mount, move |b| {
             let v = view();
-            view.set(zoom_about(
+            view.set(zoom_about_floored(
                 v,
                 v.zoom * factor,
                 client.0 - b.x,
                 client.1 - b.y,
+                floor,
             ));
         });
     };
@@ -635,13 +712,14 @@ pub fn AutomationCanvas(
                 let list = pointers();
                 if list.len() >= 2 {
                     let (a, b) = (list[0].1, list[1].1);
-                    view.set(pinch_view(
+                    view.set(pinch_view_floored(
                         view0,
                         mid0,
                         dist0,
                         mid(a, b),
                         dist(a, b),
                         board_origin(),
+                        floor,
                     ));
                 }
             }
@@ -952,8 +1030,13 @@ pub fn AutomationCanvas(
             }
             Key::Enter => {
                 e.prevent_default();
-                config_open.set(true);
-                focus_after_frame(&ui_dom(base, "config"));
+                if let (Some(handler), Some(id)) = (on_activate, current.clone()) {
+                    handler.call(id);
+                }
+                if !read_only {
+                    config_open.set(true);
+                    focus_after_frame(&ui_dom(base, "config"));
+                }
             }
             Key::Character(c) => match c.as_str() {
                 "e" | "E" => {
@@ -961,7 +1044,9 @@ pub fn AutomationCanvas(
                     let Some(id) = current else {
                         return;
                     };
-                    config_open.set(true);
+                    if !read_only {
+                        config_open.set(true);
+                    }
                     match edges().iter().find(|x| x.source_node == id).cloned() {
                         Some(link) => {
                             focus_link.set(Some(link.id.clone()));
@@ -1282,6 +1367,7 @@ pub fn AutomationCanvas(
         section {
             class: "kit-ac",
             "aria-labelledby": "kit-ac-{base}-title",
+            "data-config": config_open().then_some("open"),
             onpointermove: root_move,
             onpointerup: root_up,
             onpointercancel: root_cancel,
@@ -1436,7 +1522,10 @@ pub fn AutomationCanvas(
                                         each_resize(&observed, move || {
                                             with_board(board_mount, move |b| {
                                                 board_origin.set((b.x, b.y));
-                                                view.set(fit_view(&nodes(), b.w, b.h));
+                                                board_size.set((b.w, b.h));
+                                                if !hold_view() {
+                                                    view.set(fit_view_floored(&nodes(), b.w, b.h, floor));
+                                                }
                                             });
                                         })
                                         .await;
@@ -1487,7 +1576,7 @@ pub fn AutomationCanvas(
                                                                     e.stop_propagation();
                                                                     selected.set(Some(click_source.clone()));
                                                                     focus_link.set(Some(click_id.clone()));
-                                                                    config_open.set(true);
+                                                                    if !read_only { config_open.set(true); }
                                                                 },
                                                             }
                                                         }
@@ -1529,6 +1618,7 @@ pub fn AutomationCanvas(
                                                 let node_id = node.id.clone();
                                                 let node_id_up = node.id.clone();
                                                 let node_id_click = node.id.clone();
+                                                let node_id_activate = node.id.clone();
                                                 let node_at = node.clone();
                                                 rsx! {
                                                     button {
@@ -1552,6 +1642,12 @@ pub fn AutomationCanvas(
                                                                 return;
                                                             }
                                                             select_node(node_id_click.clone());
+                                                        },
+                                                        ondoubleclick: move |e: MouseEvent| {
+                                                            e.stop_propagation();
+                                                            if let Some(handler) = on_activate {
+                                                                handler.call(node_id_activate.clone());
+                                                            }
                                                         },
                                                         span { class: "kit-ac__kindtag", "aria-hidden": "true", "{kind_word}" }
                                                         span { class: "kit-ac__nodehead",
@@ -1795,6 +1891,60 @@ pub fn AutomationCanvas(
                                                                 span { class: "kit-ac__kind", "{word}" }
                                                                 span { class: "kit-ac__label", "{title}" }
                                                             }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if minimap && !is_loading {
+                                    if let Some(frame) = MiniFrame::of(&node_now) {
+                                        {
+                                            let (bw, bh) = board_size();
+                                            let (vx, vy) = frame.to_mini(-view_now.pan_x / view_now.zoom, -view_now.pan_y / view_now.zoom);
+                                            let vw = bw / view_now.zoom * frame.scale;
+                                            let vh = bh / view_now.zoom * frame.scale;
+                                            let mut move_to = move |e: PointerEvent| {
+                                                let p = e.element_coordinates();
+                                                let (w, h) = board_size();
+                                                view.set(frame.centre_on(p.x, p.y, w, h, view().zoom));
+                                            };
+                                            rsx! {
+                                                div {
+                                                    class: "kit-ac__minimap",
+                                                    "aria-hidden": "true",
+                                                    onpointerdown: move |e: PointerEvent| {
+                                                        e.stop_propagation();
+                                                        mini_drag.set(true);
+                                                        move_to(e);
+                                                    },
+                                                    onpointermove: move |e: PointerEvent| {
+                                                        if mini_drag() {
+                                                            move_to(e);
+                                                        }
+                                                    },
+                                                    onpointerup: move |_| mini_drag.set(false),
+                                                    onpointerleave: move |_| mini_drag.set(false),
+                                                    for node in node_now.iter() {
+                                                        {
+                                                            let (x, y) = frame.to_mini(node.pos_x, node.pos_y);
+                                                            let w = NODE_W * frame.scale;
+                                                            let h = node_height(node.node_type) * frame.scale;
+                                                            rsx! {
+                                                                span {
+                                                                    key: "{node.id}",
+                                                                    class: "kit-ac__miniblock",
+                                                                    "data-selected": (sel.as_deref() == Some(node.id.as_str())).then_some("true"),
+                                                                    style: "left: {x:.1}px; top: {y:.1}px; width: {w:.1}px; height: {h:.1}px;",
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    if bw > 0.0 {
+                                                        span {
+                                                            class: "kit-ac__miniview",
+                                                            style: "left: {vx:.1}px; top: {vy:.1}px; width: {vw:.1}px; height: {vh:.1}px;",
                                                         }
                                                     }
                                                 }

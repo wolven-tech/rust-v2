@@ -27,7 +27,8 @@ use std::collections::HashMap;
 use dioxus::prelude::*;
 
 use crate::internal::{
-    KIT_CSS, focus_after_frame, next_id, prefers_reduced_motion, sleep, use_now_ms,
+    KIT_CSS, focus_after_frame, focus_after_frame_scrolling, next_id, prefers_reduced_motion,
+    sleep, use_now_ms,
 };
 
 /// Milliseconds a changed card shows its new state in its old column.
@@ -222,6 +223,10 @@ pub struct TaskRecord {
     pub entry_description: Option<String>,
     pub agent_id: String,
     pub task_state: TaskState,
+    /// Host wording for the state chip and accessible card name.
+    pub state_label: Option<String>,
+    /// Last change, in epoch milliseconds on the host clock.
+    pub updated_at: Option<u64>,
     /// Epoch milliseconds on the host clock; read against `clock_ms`.
     pub started_at: Option<u64>,
     pub elapsed_seconds: Option<u64>,
@@ -386,9 +391,10 @@ pub fn AgentTaskBoard(
     #[props(default)] on_retry: Option<EventHandler<TaskRecord>>,
     #[props(default)] on_open: Option<EventHandler<TaskRecord>>,
     #[props(default)] on_create: Option<EventHandler<NewTask>>,
-    /// Display only: no New task control, form or `n` hotkey, and the open-task panel has
-    /// no actions. A card click calls `on_open` with its task, in every state. View, tabs,
-    /// the agent filter and J/K still work.
+    #[props(default)] bare: bool,
+    #[props(default)] time_since: bool,
+    #[props(default)] show_agent: bool,
+    /// No form or task panel. Click and Enter report the task, J/K only move focus.
     #[props(default)]
     read_only: bool,
 ) -> Element {
@@ -398,7 +404,8 @@ pub fn AgentTaskBoard(
     let mut view = use_signal(|| initial_view);
     let mut tab = use_signal(TaskTab::default);
     let mut agent_filter = use_signal(Vec::<String>::new);
-    let mut open_id = use_signal(|| initial_task_id.clone());
+    let mut open_id = use_signal(|| initial_task_id.clone().filter(|_| !read_only));
+    let mut focused = use_signal(|| None::<String>);
     let mut picked = use_signal(|| false);
     let mut form_open = use_signal(|| false);
     let mut draft_text = use_signal(String::new);
@@ -436,7 +443,12 @@ pub fn AgentTaskBoard(
         }
     }));
 
-    let filtered = filter_by_agent(&tasks, &agent_filter());
+    let filtered = if bare {
+        tasks.clone()
+    } else {
+        filter_by_agent(&tasks, &agent_filter())
+    };
+    let active_tab = if bare { TaskTab::All } else { tab() };
     let placement = placed();
     let shown: Vec<(TaskRecord, TaskState)> = filtered
         .iter()
@@ -455,8 +467,19 @@ pub fn AgentTaskBoard(
         })
         .collect();
     let counts = tab_counts(&board);
-    let order = visible_order(&board);
-    let open_task = open_id().and_then(|id| tasks.iter().find(|t| t.id == id).cloned());
+    let visible: Vec<_> = board
+        .iter()
+        .filter(|task| active_tab.admits(task.task_state))
+        .cloned()
+        .collect();
+    let key_order = if view() == BoardView::List {
+        visible.into_iter().map(|task| task.id).collect()
+    } else {
+        visible_order(&visible)
+    };
+    let open_task = open_id()
+        .filter(|_| !read_only)
+        .and_then(|id| tasks.iter().find(|t| t.id == id).cloned());
     let form_id = format!("kit-tb-{uid}-form");
     let new_button_id = format!("kit-tb-{uid}-new");
     let announce = announcement(counts[1], counts[2]);
@@ -495,7 +518,6 @@ pub fn AgentTaskBoard(
         focus_after_frame(&format!("kit-tb-{uid}-new"));
     };
 
-    let key_order = order.clone();
     let counts_all = counts[0];
     let counts_needs = counts[1];
     let counts_running = counts[2];
@@ -507,6 +529,7 @@ pub fn AgentTaskBoard(
         document::Link { rel: "stylesheet", href: CSS }
         div {
             class: "kit-tb",
+            "data-read-only": read_only.then_some("true"),
             "data-loading": is_loading.then_some("true"),
             "aria-busy": is_loading.then_some("true"),
             onkeydown: move |event: KeyboardEvent| {
@@ -521,7 +544,12 @@ pub fn AgentTaskBoard(
                     match c.as_str() {
                         "j" | "k" => {
                             let delta = if c == "j" { 1 } else { -1 };
-                            if let Some(next) = step_index(&key_order, open_id().as_deref(), delta) {
+                            if read_only {
+                                if let Some(next) = step_index(&key_order, focused().as_deref(), delta) {
+                                    focus_after_frame_scrolling(&card_dom_id(uid, &next));
+                                    focused.set(Some(next));
+                                }
+                            } else if let Some(next) = step_index(&key_order, open_id().as_deref(), delta) {
                                 open_id.set(Some(next));
                                 picked.set(true);
                             }
@@ -531,54 +559,56 @@ pub fn AgentTaskBoard(
                     }
                 }
             },
-            header { class: "kit-tb__top",
-                h2 { class: "kit-tb__title", "Agent tasks" }
-                div { class: "kit-tb__tools",
-                    div {
-                        class: "kit-tb__views",
-                        role: "radiogroup",
-                        "aria-label": "View",
-                        for option in [BoardView::Board, BoardView::List] {
-                            {
-                                let option_key = option.as_str();
-                                let option_label = if option == BoardView::Board { "Board" } else { "List" };
-                                rsx! {
-                                    button {
-                                        key: "{option_key}",
-                                        r#type: "button",
-                                        class: "kit-tb__view",
-                                        role: "radio",
-                                        "aria-checked": (view() == option).to_string(),
-                                        tabindex: if view() == option { "0" } else { "-1" },
-                                        onclick: move |_| view.set(option),
-                                        onkeydown: move |event: KeyboardEvent| {
-                                            if matches!(event.key(), Key::ArrowLeft | Key::ArrowRight) {
-                                                view.set(if view() == BoardView::Board {
-                                                    BoardView::List
-                                                } else {
-                                                    BoardView::Board
-                                                });
-                                            }
-                                        },
-                                        ViewGlyph { view: option }
-                                        span { class: "kit-tb__label", "{option_label}" }
+            if !bare {
+                header { class: "kit-tb__top",
+                    h2 { class: "kit-tb__title", "Agent tasks" }
+                    div { class: "kit-tb__tools",
+                        div {
+                            class: "kit-tb__views",
+                            role: "radiogroup",
+                            "aria-label": "View",
+                            for option in [BoardView::Board, BoardView::List] {
+                                {
+                                    let option_key = option.as_str();
+                                    let option_label = if option == BoardView::Board { "Board" } else { "List" };
+                                    rsx! {
+                                        button {
+                                            key: "{option_key}",
+                                            r#type: "button",
+                                            class: "kit-tb__view",
+                                            role: "radio",
+                                            "aria-checked": (view() == option).to_string(),
+                                            tabindex: if view() == option { "0" } else { "-1" },
+                                            onclick: move |_| view.set(option),
+                                            onkeydown: move |event: KeyboardEvent| {
+                                                if matches!(event.key(), Key::ArrowLeft | Key::ArrowRight) {
+                                                    view.set(if view() == BoardView::Board {
+                                                        BoardView::List
+                                                    } else {
+                                                        BoardView::Board
+                                                    });
+                                                }
+                                            },
+                                            ViewGlyph { view: option }
+                                            span { class: "kit-tb__label", "{option_label}" }
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    if !read_only {
-                        button {
-                            id: "{new_button_id}",
-                            r#type: "button",
-                            class: "kit-tb__new",
-                            "aria-expanded": form_open().to_string(),
-                            "aria-controls": "{form_id}",
-                            onclick: move |_| form_open.toggle(),
-                            svg { class: "kit-tb__glyph", "aria-hidden": "true", view_box: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", stroke_width: "1.5",
-                                path { d: "M8 3v10M3 8h10" }
+                        if !read_only {
+                            button {
+                                id: "{new_button_id}",
+                                r#type: "button",
+                                class: "kit-tb__new",
+                                "aria-expanded": form_open().to_string(),
+                                "aria-controls": "{form_id}",
+                                onclick: move |_| form_open.toggle(),
+                                svg { class: "kit-tb__glyph", "aria-hidden": "true", view_box: "0 0 16 16", width: "16", height: "16", fill: "none", stroke: "currentColor", stroke_width: "1.5",
+                                    path { d: "M8 3v10M3 8h10" }
+                                }
+                                span { class: "kit-tb__label", "New task" }
                             }
-                            span { class: "kit-tb__label", "New task" }
                         }
                     }
                 }
@@ -663,7 +693,7 @@ pub fn AgentTaskBoard(
                 }
             }
 
-            if !is_empty || is_loading {
+            if !bare && (!is_empty || is_loading) {
                 div { class: "kit-tb__bar",
                     div { class: "kit-tb__tabs", role: "tablist", "aria-label": "Show",
                         for option in TaskTab::all() {
@@ -734,7 +764,7 @@ pub fn AgentTaskBoard(
                 if view() == BoardView::Board {
                     div { class: "kit-tb__columns", "data-view": "board",
                         for column in COLUMNS {
-                            if tab().admits(column_probe(column)) {
+                            if active_tab.admits(column_probe(column)) {
                                 {
                                     let column_key = column.as_str();
                                     let heading_id = format!("kit-tb-{uid}-{column_key}");
@@ -774,6 +804,10 @@ pub fn AgentTaskBoard(
                                                             changing: card_changing,
                                                             dom_id: card_dom,
                                                             on_open: open_handler,
+                                                            read_only,
+                                                            show_agent,
+                                                            time_since,
+                                                            on_focus: move |id| focused.set(Some(id)),
                                                             on_pick: move |id: String| {
                                                                 open_id.set(Some(id));
                                                                 picked.set(true);
@@ -794,7 +828,7 @@ pub fn AgentTaskBoard(
                     }
                 } else {
                     ul { class: "kit-tb__list", "data-view": "list",
-                        for (task, shown_state) in shown.iter().filter(|(_, state)| tab().admits(*state)).cloned() {
+                        for (task, shown_state) in shown.iter().filter(|(_, state)| active_tab.admits(*state)).cloned() {
                             {
                                 let row_key = task.id.clone();
                                 let row_open = open_id().as_deref() == Some(task.id.as_str());
@@ -812,6 +846,10 @@ pub fn AgentTaskBoard(
                                             changing: row_changing,
                                             dom_id: row_dom,
                                             on_open: open_handler,
+                                            read_only,
+                                            show_agent,
+                                            time_since,
+                                            on_focus: move |id| focused.set(Some(id)),
                                             on_pick: move |id: String| {
                                                 open_id.set(Some(id));
                                                 picked.set(true);
@@ -828,7 +866,7 @@ pub fn AgentTaskBoard(
                 if let Some(task) = open_task.clone() {
                     {
                         let state_key = task.task_state.as_str();
-                        let state_label = task.task_state.label();
+                        let state_label = task.state_label.clone().unwrap_or_else(|| task.task_state.label().to_string());
                         let back_target = card_dom_id(uid, &task.id);
                         let title = task.entry_title.clone();
                         let owner = agent_name(&agents, &task.agent_id);
@@ -910,7 +948,9 @@ pub fn AgentTaskBoard(
                 }
             }
 
-            p { class: "kit-sr", role: "status", "aria-live": "polite", "{announce}" }
+            if !bare {
+                p { class: "kit-sr", role: "status", "aria-live": "polite", "{announce}" }
+            }
         }
     }
 }
@@ -938,14 +978,28 @@ fn TaskCard(
     is_open: bool,
     changing: bool,
     dom_id: String,
+    read_only: bool,
+    show_agent: bool,
+    time_since: bool,
+    on_focus: EventHandler<String>,
     on_pick: EventHandler<String>,
     on_open: Option<EventHandler<TaskRecord>>,
 ) -> Element {
     let opened = task.clone();
-    let time = duration_text(live_seconds(&task, now_ms));
+    let time = if time_since && let Some(updated) = task.updated_at {
+        let minutes = now_ms.saturating_sub(updated) / 60_000;
+        match minutes {
+            0 => "Just now".into(),
+            1..60 => format!("{minutes} min ago"),
+            60..1440 => format!("{} h ago", minutes / 60),
+            _ => format!("{} d ago", minutes / 1440),
+        }
+    } else {
+        duration_text(live_seconds(&task, now_ms))
+    };
     let state = task.task_state;
     let state_key = state.as_str();
-    let state_label = state.label();
+    let state_label = task.state_label.as_deref().unwrap_or_else(|| state.label());
     let hue = match agent_hue.as_deref() {
         Some(token @ ("ok" | "warn" | "fault" | "accent")) => token.to_string(),
         _ => "neutral".to_string(),
@@ -954,7 +1008,16 @@ fn TaskCard(
     let mark = initial_mark(&agent_name);
     let title = task.entry_title.clone();
     let description = task.entry_description.clone().unwrap_or_default();
-    let id = task.id.clone();
+    let focus_id = task.id.clone();
+    let activate = move || {
+        if let Some(handler) = on_open {
+            handler.call(opened.clone());
+        }
+        if !read_only {
+            on_pick.call(opened.id.clone());
+        }
+    };
+    let keyboard_activate = activate.clone();
     let is_live = state == TaskState::Running;
     rsx! {
         button {
@@ -965,11 +1028,13 @@ fn TaskCard(
             "data-changing": changing.then_some("true"),
             "aria-label": "{name}",
             "aria-current": is_open.then_some("true"),
-            onclick: move |_| {
-                if let Some(handler) = on_open {
-                    handler.call(opened.clone());
+            onfocus: move |_| on_focus.call(focus_id.clone()),
+            onclick: move |_| activate(),
+            onkeydown: move |event: KeyboardEvent| {
+                if read_only && event.key() == Key::Enter {
+                    event.prevent_default();
+                    keyboard_activate();
                 }
-                on_pick.call(id.clone());
             },
             span {
                 class: "kit-tb__mark",
@@ -984,6 +1049,7 @@ fn TaskCard(
                     span { class: "kit-tb__card-desc", "{description}" }
                 }
                 span { class: "kit-tb__card-foot",
+                    if show_agent { span { class: "kit-tb__meta", "{agent_name}" } }
                     span { class: "kit-tb__state", "data-state": "{state_key}", "{state_label}" }
                     span { class: "kit-tb__meta", "{time}" }
                 }

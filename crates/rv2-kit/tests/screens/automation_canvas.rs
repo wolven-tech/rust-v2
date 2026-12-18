@@ -1,11 +1,12 @@
 use crate::common::{count, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::automation_canvas::{
-    AutomationCanvas, CanvasComment, CanvasEdge, CanvasNode, MAX_ZOOM, MIN_ZOOM, NODE_H, NODE_W,
-    NodeKind, NodeStatus, Port, StepResult, View, arrow_target, board_point, connect, edge_path,
-    failing_step, first_free_port, fit_view, input_point, insert_between, link_midpoint,
-    next_step_id, pinch_view, port_caption, port_point, ports_of, reading_order, run_order,
-    spoken_duration, status_line, zoom_about,
+    AutomationCanvas, CanvasComment, CanvasEdge, CanvasNode, MAX_ZOOM, MIN_ZOOM, MINIMAP_H,
+    MINIMAP_W, MiniFrame, NODE_H, NODE_W, NodeKind, NodeStatus, Port, StepResult, View,
+    arrow_target, board_point, connect, edge_path, failing_step, first_free_port, fit_view,
+    fit_view_floored, input_point, insert_between, link_midpoint, next_step_id, pinch_view,
+    pinch_view_floored, port_caption, port_point, ports_of, reading_order, run_order,
+    spoken_duration, status_line, zoom_about, zoom_about_floored, zoom_floor,
 };
 use std::collections::BTreeMap;
 
@@ -715,6 +716,120 @@ fn pinch_keeps_the_point_under_the_midpoint_and_scales_by_spread() {
         "two-finger drag pans"
     );
     assert_eq!(moved.zoom, origin.zoom);
+}
+
+fn wide_row(count: usize) -> Vec<CanvasNode> {
+    (0..count)
+        .map(|i| {
+            step(
+                &format!("s{i}"),
+                NodeKind::Action,
+                "Step",
+                None,
+                100.0 + i as f64 * 300.0,
+                80.0,
+                NodeStatus::Ready,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_floored_fit_never_zooms_below_the_floor() {
+    let floor = 12.0 / 13.0;
+    let view = fit_view_floored(&wide_row(12), 900.0, 600.0, floor);
+    assert!((view.zoom - floor).abs() < 1e-9, "zoom {}", view.zoom);
+    assert!(fit_view(&wide_row(12), 900.0, 600.0).zoom < floor);
+}
+
+#[test]
+fn a_flow_wider_than_the_board_at_the_floor_starts_at_its_top_left_step() {
+    let nodes = wide_row(12);
+    let view = fit_view_floored(&nodes, 900.0, 600.0, 12.0 / 13.0);
+    let first_left = view.pan_x + nodes[0].pos_x * view.zoom;
+    assert!(
+        (0.0..900.0 * 0.2).contains(&first_left),
+        "the first step sits at {first_left}px, not near the left edge"
+    );
+    let first_top = view.pan_y + nodes[0].pos_y * view.zoom;
+    assert!((0.0..60.0).contains(&first_top), "top at {first_top}px");
+
+    let fits = wide_row(2);
+    let centred = fit_view_floored(&fits, 900.0, 600.0, 12.0 / 13.0);
+    assert_eq!(
+        centred,
+        fit_view(&fits, 900.0, 600.0),
+        "a fitting flow stays centred"
+    );
+}
+
+#[test]
+fn zoom_and_pinch_hold_the_host_floor() {
+    let view = View {
+        pan_x: 0.0,
+        pan_y: 0.0,
+        zoom: 1.0,
+    };
+    assert_eq!(zoom_about_floored(view, 0.1, 0.0, 0.0, 0.8).zoom, 0.8);
+    let pinched = pinch_view_floored(view, (0.0, 0.0), 100.0, (0.0, 0.0), 10.0, (0.0, 0.0), 0.8);
+    assert_eq!(pinched.zoom, 0.8);
+    assert_eq!(zoom_floor(f64::NAN), MIN_ZOOM, "a broken floor falls back");
+    assert_eq!(zoom_floor(9.0), MAX_ZOOM);
+}
+
+#[test]
+fn the_minimap_maps_board_points_both_ways() {
+    let nodes = wide_row(3);
+    let frame = MiniFrame::of(&nodes).expect("a flow has a frame");
+    let (x, y) = frame.to_mini(nodes[1].pos_x, nodes[1].pos_y);
+    assert!((0.0..=MINIMAP_W).contains(&x) && (0.0..=MINIMAP_H).contains(&y));
+    let back = frame.to_board(x, y);
+    assert!((back.0 - nodes[1].pos_x).abs() < 1e-9);
+    assert!((back.1 - nodes[1].pos_y).abs() < 1e-9);
+    let view = frame.centre_on(x, y, 800.0, 400.0, 1.0);
+    assert!((view.pan_x + nodes[1].pos_x - 400.0).abs() < 1e-9);
+    assert!(MiniFrame::of(&[]).is_none());
+}
+
+fn minimap_app() -> Element {
+    rsx! {
+        AutomationCanvas {
+            canvas_nodes: wide_row(5),
+            read_only: true,
+            bare: true,
+            minimap: true,
+        }
+    }
+}
+
+fn no_minimap_app() -> Element {
+    rsx! { AutomationCanvas { canvas_nodes: wide_row(5), read_only: true } }
+}
+
+#[test]
+fn the_minimap_draws_one_block_per_step() {
+    let html = render(minimap_app);
+    assert_eq!(count(&html, "class=\"kit-ac__minimap\""), 1, "{html}");
+    assert_eq!(count(&html, "class=\"kit-ac__miniblock\""), 5);
+    assert_eq!(count(&render(no_minimap_app), "kit-ac__minimap"), 0);
+}
+
+#[test]
+fn an_initial_view_mounts_at_that_view_clamped_to_the_zoom_range() {
+    fn app() -> Element {
+        rsx! {
+            AutomationCanvas {
+                canvas_nodes: wide_row(3),
+                initial_view: View { pan_x: -120.0, pan_y: 30.0, zoom: 0.1 },
+                min_zoom: 0.75,
+            }
+        }
+    }
+    let html = render(app);
+    assert!(
+        html.contains("transform: translate(-120.0px, 30.0px) scale(0.750);"),
+        "{html}"
+    );
 }
 
 #[test]
