@@ -75,6 +75,7 @@ pub enum RosterView {
     #[default]
     Grid,
     List,
+    Compact,
 }
 
 impl RosterView {
@@ -82,6 +83,7 @@ impl RosterView {
         match self {
             Self::Grid => "grid",
             Self::List => "list",
+            Self::Compact => "compact",
         }
     }
 }
@@ -217,6 +219,12 @@ pub fn AgentRoster(
     /// Resume and Message. Cards report through `on_open`; the layout toggle still works.
     #[props(default)]
     read_only: bool,
+    /// A host supplies its own heading, layout controls and announcements.
+    #[props(default)]
+    bare: bool,
+    /// Draw a host-provided mark for an entry id, in place of the initial.
+    #[props(default)]
+    mark_icon: Option<Callback<String, Element>>,
 ) -> Element {
     let uid = use_hook(next_id);
     let mut view = use_signal(move || initial_view);
@@ -273,44 +281,46 @@ pub fn AgentRoster(
             class: "kit-ro",
             "data-loading": is_loading.then_some("true"),
             "aria-busy": is_loading.then_some("true"),
-            header { class: "kit-ro__head",
-                div { class: "kit-ro__heading",
-                    h2 { class: "kit-ro__title", "Agents" }
-                    p { class: "kit-ro__summary", "{summary}" }
-                }
-                div { class: "kit-ro__tools",
-                    div { class: "kit-ro__views", role: "radiogroup", "aria-label": "Layout",
-                        for option in [RosterView::Grid, RosterView::List] {
-                            {
-                                let option_key = option.key();
-                                let option_label = if option == RosterView::Grid { "Grid" } else { "List" };
-                                let option_checked = (current_view == option).to_string();
-                                let option_tab = if current_view == option { "0" } else { "-1" };
-                                rsx! {
-                                    button {
-                                        key: "{option_key}",
-                                        r#type: "button",
-                                        role: "radio",
-                                        class: "kit-ro__view",
-                                        "aria-checked": "{option_checked}",
-                                        tabindex: "{option_tab}",
-                                        "aria-label": "{option_label} layout",
-                                        onclick: move |_| view.set(option),
-                                        "{option_label}"
+            if !bare {
+                header { class: "kit-ro__head",
+                    div { class: "kit-ro__heading",
+                        h2 { class: "kit-ro__title", "Agents" }
+                        p { class: "kit-ro__summary", "{summary}" }
+                    }
+                    div { class: "kit-ro__tools",
+                        div { class: "kit-ro__views", role: "radiogroup", "aria-label": "Layout",
+                            for option in [RosterView::Grid, RosterView::List, RosterView::Compact] {
+                                {
+                                    let option_key = option.key();
+                                    let option_label = match option { RosterView::Grid => "Grid", RosterView::List => "List", RosterView::Compact => "Compact" };
+                                    let option_checked = (current_view == option).to_string();
+                                    let option_tab = if current_view == option { "0" } else { "-1" };
+                                    rsx! {
+                                        button {
+                                            key: "{option_key}",
+                                            r#type: "button",
+                                            role: "radio",
+                                            class: "kit-ro__view",
+                                            "aria-checked": "{option_checked}",
+                                            tabindex: "{option_tab}",
+                                            "aria-label": "{option_label} layout",
+                                            onclick: move |_| view.set(option),
+                                            "{option_label}"
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    if !read_only {
-                        button {
-                            id: "kit-ro-{uid}-new",
-                            r#type: "button",
-                            class: "kit-ro__primary",
-                            "aria-expanded": form_open().to_string(),
-                            "aria-controls": "{form_id}",
-                            onclick: move |_| form_open.toggle(),
-                            "New agent"
+                        if !read_only {
+                            button {
+                                id: "kit-ro-{uid}-new",
+                                r#type: "button",
+                                class: "kit-ro__primary",
+                                "aria-expanded": form_open().to_string(),
+                                "aria-controls": "{form_id}",
+                                onclick: move |_| form_open.toggle(),
+                                "New agent"
+                            }
                         }
                     }
                 }
@@ -442,7 +452,15 @@ pub fn AgentRoster(
                                     None => entry.run_state,
                                 };
                                 let is_open = open_id().as_deref() == Some(entry.id.as_str());
-                                let name = card_name(&entry, state);
+                                let compact = current_view == RosterView::Compact;
+                                let mut name = if compact && state == RunState::Idle {
+                                    format!("{}, {}", entry.display_name, entry.role_label)
+                                } else {
+                                    card_name(&entry, state)
+                                };
+                                if compact && let Some(activity) = &entry.current_activity {
+                                    name.push_str(&format!(", {activity}"));
+                                }
                                 let mark = name_mark(&entry.display_name);
                                 let hue = hue_of(entry.identity_hue_token.as_deref());
                                 let state_key = state.key();
@@ -486,15 +504,28 @@ pub fn AgentRoster(
                                                     focus_after_frame(&format!("{grid_focus}-{target}"));
                                                 }
                                             },
-                                            span { class: "kit-ro__mark", "data-hue": "{hue}", "aria-hidden": "true", "{mark}" }
+                                            span { class: "kit-ro__mark", "data-hue": "{hue}", "aria-hidden": "true",
+                                                if let Some(icon) = mark_icon {
+                                                    {icon.call(entry.id.clone())}
+                                                } else {
+                                                    "{mark}"
+                                                }
+                                            }
                                             span { class: "kit-ro__body-text",
                                                 span { class: "kit-ro__name", "{display}" }
                                                 span { class: "kit-ro__role", "{role}" }
                                             }
-                                            span { class: "kit-ro__badge", "data-state": "{state_key}", "{state_label}" }
-                                            span { class: "kit-ro__figures",
-                                                span { "{model}" }
-                                                span { "{runs} runs · {cost}" }
+                                            if compact && let Some(activity) = entry.current_activity.clone() {
+                                                span { class: "kit-ro__role", "{activity}" }
+                                            }
+                                            if !compact || state != RunState::Idle {
+                                                span { class: "kit-ro__badge", "data-state": "{state_key}", "{state_label}" }
+                                            }
+                                            if !compact {
+                                                span { class: "kit-ro__figures",
+                                                    span { "{model}" }
+                                                    span { "{runs} runs · {cost}" }
+                                                }
                                             }
                                         }
                                     }
@@ -662,7 +693,9 @@ pub fn AgentRoster(
                 }
             }
 
-            p { class: "kit-sr", role: "status", "aria-live": "polite", "{summary}" }
+            if !bare {
+                p { class: "kit-sr", role: "status", "aria-live": "polite", "{summary}" }
+            }
             p { class: "kit-sr", role: "status", "aria-live": "polite", "{announce}" }
         }
     }

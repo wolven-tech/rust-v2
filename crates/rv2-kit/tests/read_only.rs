@@ -398,6 +398,147 @@ mod kanban {
         assert!(opens() > 0, "no card reported open");
         assert!(!harness.html().contains("kit-kb__panel"));
     }
+
+    /// A host that moves card `c` to Done when its own button is pressed.
+    fn host() -> Element {
+        let mut moved = use_signal(|| false);
+        let status = if moved() { "done" } else { "doing" };
+        rsx! {
+            button { id: "host-move", onclick: move |_| moved.set(true), "Move" }
+            KanbanTaskBoard {
+                breadcrumb_segments: vec!["Flows".into()],
+                status_columns: vec![
+                    StatusColumn { id: "todo".into(), label: "To do".into() },
+                    StatusColumn { id: "doing".into(), label: "Doing".into() },
+                    StatusColumn { id: "done".into(), label: "Done".into() },
+                ],
+                work_items: vec![work("a", "todo"), work("c", status)],
+                read_only: true,
+                bare: true,
+            }
+        }
+    }
+
+    /// The column each card sits in, in column order.
+    fn placement(html: &str) -> Vec<(String, Vec<String>)> {
+        html.split("data-kb-col=\"")
+            .skip(1)
+            .map(|rest| {
+                let column = rest.split('"').next().unwrap_or_default().to_string();
+                let body = rest.split("data-kb-col=").next().unwrap_or_default();
+                let cards = body
+                    .split("id=\"kit-kb-card-")
+                    .skip(1)
+                    .filter_map(|card| card.split('"').next())
+                    .map(str::to_string)
+                    .collect();
+                (column, cards)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn read_only_follows_changed_work_items_without_a_remount() {
+        let mut harness = Harness::new(host);
+        let before = harness.html();
+        let board_id = before
+            .split("<section id=\"")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .map(str::to_string);
+        assert!(
+            placement(&before).contains(&("doing".into(), vec!["c".into()])),
+            "{before}"
+        );
+        let button = harness.targets("click")[0];
+        harness.send("click", button, event("click", mouse()));
+        let after = harness.html();
+        assert!(
+            placement(&after).contains(&("done".into(), vec!["c".into()])),
+            "{after}"
+        );
+        assert!(
+            placement(&after).contains(&("doing".into(), vec![])),
+            "{after}"
+        );
+        let still = after
+            .split("<section id=\"")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
+            .map(str::to_string);
+        assert_eq!(board_id, still, "the board was remounted");
+    }
+
+    fn bare_board(collapse_empty: bool, show_counts: bool) -> Element {
+        let mut item = work("a", "todo");
+        item.priority = 0;
+        rsx! {
+            KanbanTaskBoard {
+                breadcrumb_segments: vec!["Flows".into()],
+                status_columns: vec![
+                    StatusColumn { id: "todo".into(), label: "To do".into() },
+                    StatusColumn { id: "done".into(), label: "Done".into() },
+                ],
+                work_items: vec![item],
+                tag_options: vec![TagOption { id: "bug".into(), label: "Bug".into() }],
+                starred_ids: vec!["a".into()],
+                read_only: true,
+                bare: true,
+                collapse_empty,
+                show_counts,
+            }
+        }
+    }
+
+    #[test]
+    fn bare_renders_no_header_toolbar_or_no_priority_text() {
+        let html = render(|| bare_board(false, true));
+        assert!(html.contains("Task a"), "{html}");
+        for gone in [
+            "kit-kb__search",
+            "Filter by label",
+            ">Starred<",
+            ">Compact<",
+            "kit-kb__crumbs",
+            "kit-kb__toolbar",
+            "No priority",
+        ] {
+            assert!(!html.contains(gone), "{gone} renders with bare");
+        }
+        assert!(html.contains("★"), "a starred card lost its star");
+        let framed = render(editable);
+        assert!(framed.contains("kit-kb__search") && framed.contains(">Starred<"));
+    }
+
+    #[test]
+    fn collapse_empty_draws_an_empty_column_as_a_rail_and_a_filled_one_as_a_column() {
+        let html = render(|| bare_board(true, true));
+        let rails: Vec<&str> = html
+            .split("data-kb-col=\"")
+            .skip(1)
+            .filter(|rest| {
+                rest.split('>')
+                    .next()
+                    .unwrap_or_default()
+                    .contains("data-rail")
+            })
+            .filter_map(|rest| rest.split('"').next())
+            .collect();
+        assert_eq!(rails, ["done"], "{html}");
+        assert!(!render(|| bare_board(false, true)).contains("data-rail"));
+    }
+
+    #[test]
+    fn show_counts_false_drops_every_column_count() {
+        let counted = render(|| bare_board(true, true));
+        assert_eq!(
+            counted.matches("class=\"kit-kb__count\"").count(),
+            2,
+            "{counted}"
+        );
+        let html = render(|| bare_board(true, false));
+        assert!(!html.contains("kit-kb__count"), "{html}");
+    }
 }
 
 mod run_card {
@@ -509,7 +650,7 @@ mod canvas {
     use std::cell::RefCell;
 
     use rv2_kit::screens::automation_canvas::{
-        AutomationCanvas, CanvasComment, CanvasEdge, CanvasNode, NodeKind, NodeStatus, Port,
+        AutomationCanvas, CanvasComment, CanvasEdge, CanvasNode, NodeKind, NodeStatus, Port, View,
     };
 
     use super::*;
@@ -679,6 +820,154 @@ mod canvas {
         assert_eq!(selects(), vec![None]);
     }
 
+    thread_local! {
+        static VIEWS: RefCell<Vec<View>> = const { RefCell::new(Vec::new()) };
+        static ACTIVATED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    const START: View = View {
+        pan_x: 10.0,
+        pan_y: 20.0,
+        zoom: 1.0,
+    };
+
+    fn viewed(scroll_pans: bool) -> Element {
+        rsx! {
+            AutomationCanvas {
+                canvas_nodes: vec![node("t", NodeKind::Trigger, 40.0, 40.0), node("a", NodeKind::Action, 40.0, 220.0)],
+                read_only: true,
+                bare: true,
+                scroll_pans,
+                initial_view: START,
+                initial_selected: Some("a".to_string()),
+                on_view: move |v: View| VIEWS.with(|list| list.borrow_mut().push(v)),
+                on_activate: move |id: String| ACTIVATED.with(|list| list.borrow_mut().push(id)),
+            }
+        }
+    }
+
+    fn wheel(dx: f64, dy: f64, modifiers: Modifiers) -> Rc<dyn Any> {
+        let mut data = serde_json::to_value(SerializedPointInteraction::default()).unwrap();
+        data["delta_mode"] = json!(0);
+        data["delta_x"] = json!(dx);
+        data["delta_y"] = json!(dy);
+        data["delta_z"] = json!(0.0);
+        if modifiers.contains(Modifiers::CONTROL) {
+            data["ctrl_key"] = json!(true);
+        }
+        event("wheel", data)
+    }
+
+    fn wheel_board(harness: &mut Harness, dx: f64, dy: f64) {
+        for id in harness.targets("wheel") {
+            harness.send("wheel", id, wheel(dx, dy, Modifiers::empty()));
+        }
+    }
+
+    #[test]
+    fn an_initial_view_mounts_there_and_reports_nothing() {
+        VIEWS.with(|list| list.borrow_mut().clear());
+        let harness = Harness::new(|| viewed(true));
+        assert!(
+            harness
+                .html()
+                .contains("transform: translate(10.0px, 20.0px) scale(1.000);"),
+            "{}",
+            harness.html()
+        );
+        assert_eq!(VIEWS.with(|list| list.borrow().clone()), Vec::<View>::new());
+    }
+
+    #[test]
+    fn a_plain_wheel_pans_with_scroll_pans_and_on_view_reports_it() {
+        VIEWS.with(|list| list.borrow_mut().clear());
+        let mut harness = Harness::new(|| viewed(true));
+        wheel_board(&mut harness, 30.0, 50.0);
+        let expected = View {
+            pan_x: -20.0,
+            pan_y: -30.0,
+            zoom: 1.0,
+        };
+        assert!(
+            harness
+                .html()
+                .contains("transform: translate(-20.0px, -30.0px) scale(1.000);"),
+            "{}",
+            harness.html()
+        );
+        assert_eq!(VIEWS.with(|list| list.borrow().clone()), vec![expected]);
+    }
+
+    #[test]
+    fn a_plain_wheel_does_nothing_without_scroll_pans() {
+        VIEWS.with(|list| list.borrow_mut().clear());
+        let mut harness = Harness::new(|| viewed(false));
+        wheel_board(&mut harness, 30.0, 50.0);
+        assert!(
+            harness
+                .html()
+                .contains("transform: translate(10.0px, 20.0px) scale(1.000);")
+        );
+        assert_eq!(VIEWS.with(|list| list.borrow().clone()), Vec::<View>::new());
+    }
+
+    #[test]
+    fn in_read_only_enter_activates_the_step_and_opens_no_settings() {
+        ACTIVATED.with(|list| list.borrow_mut().clear());
+        let mut harness = Harness::new(|| viewed(false));
+        let board = harness
+            .targets("keydown")
+            .into_iter()
+            .filter(|id| harness.targets("wheel").contains(id))
+            .collect::<Vec<_>>();
+        assert_eq!(board.len(), 1, "one board takes the keys");
+        harness.send(
+            "keydown",
+            board[0],
+            keyboard(Key::Enter, Modifiers::empty()),
+        );
+        assert_eq!(
+            ACTIVATED.with(|list| list.borrow().clone()),
+            vec!["a".to_string()]
+        );
+        assert!(
+            !harness.html().contains("data-config"),
+            "Enter opened settings"
+        );
+        harness.send(
+            "keydown",
+            board[0],
+            keyboard(Key::Character("e".into()), Modifiers::empty()),
+        );
+        assert!(!harness.html().contains("data-config"), "e opened settings");
+        for id in harness.targets("dblclick") {
+            harness.send("dblclick", id, event("dblclick", mouse()));
+        }
+        assert!(
+            ACTIVATED.with(|list| list.borrow().len()) >= 2,
+            "a double click activates"
+        );
+    }
+
+    #[test]
+    fn the_fuzz_never_opens_settings_in_read_only() {
+        let mut harness = Harness::new(|| flow(true, true, false, Some("a")));
+        harness.fuzz();
+        assert!(
+            !harness.html().contains("data-config"),
+            "{}",
+            harness.html()
+        );
+        let mut editable = Harness::new(|| flow(false, true, false, Some("a")));
+        editable.fuzz();
+        let mut opened_once = false;
+        for id in editable.targets("keydown") {
+            editable.send("keydown", id, keyboard(Key::Enter, Modifiers::empty()));
+            opened_once |= editable.html().contains("data-config=\"open\"");
+        }
+        assert!(opened_once, "the editable twin never opened settings");
+    }
+
     #[test]
     fn every_selection_path_reports_through_on_select() {
         SELECTS.with(|list| list.borrow_mut().clear());
@@ -800,6 +1089,8 @@ mod task_board {
             entry_description: None,
             agent_id: "builder".into(),
             task_state: state,
+            state_label: None,
+            updated_at: None,
             started_at: None,
             elapsed_seconds: Some(42),
             source_count: None,
@@ -872,8 +1163,8 @@ mod task_board {
         let html = render(|| board(true, false));
         assert!(html.contains("Task w"), "{html}");
         assert!(
-            html.contains("kit-tb__panel"),
-            "the open task lost its panel"
+            !html.contains("kit-tb__panel"),
+            "a read-only task opened its panel"
         );
         assert!(
             !html.contains("data-action"),
@@ -914,5 +1205,48 @@ mod task_board {
             harness.send("click", id, event("click", mouse()));
         }
         assert!(opens() >= 4, "{} cards reported open", opens());
+    }
+
+    #[test]
+    fn read_only_click_enter_j_and_k_never_render_the_task_panel() {
+        OPENS.with(|calls| calls.set(0));
+        let mut harness = Harness::new(|| board(true, false));
+        for id in harness.targets("click") {
+            harness.send("click", id, event("click", mouse()));
+            assert!(
+                !harness.html().contains("kit-tb__panel"),
+                "a click opened the panel"
+            );
+        }
+        let clicks = opens();
+        assert!(clicks > 0, "no click reported open");
+        for key in ["j", "k", "j"] {
+            for id in harness.targets("keydown") {
+                harness.send(
+                    "keydown",
+                    id,
+                    keyboard(Key::Character(key.into()), Modifiers::empty()),
+                );
+                assert!(
+                    !harness.html().contains("kit-tb__panel"),
+                    "{key} opened the panel"
+                );
+            }
+        }
+        assert_eq!(opens(), clicks, "j or k reported open");
+        let cards: Vec<usize> = harness
+            .targets("keydown")
+            .into_iter()
+            .filter(|id| harness.targets("click").contains(id))
+            .collect();
+        assert!(!cards.is_empty(), "no card takes keys");
+        for id in cards {
+            harness.send("keydown", id, keyboard(Key::Enter, Modifiers::empty()));
+        }
+        assert!(opens() > clicks, "Enter on a card reported nothing");
+        assert!(
+            !harness.html().contains("kit-tb__panel"),
+            "Enter opened the panel"
+        );
     }
 }

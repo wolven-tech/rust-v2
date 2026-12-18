@@ -16,6 +16,8 @@ fn task(id: &str, state: TaskState, agent: &str) -> TaskRecord {
         entry_description: Some("Pull the figures".to_string()),
         agent_id: agent.to_string(),
         task_state: state,
+        state_label: None,
+        updated_at: None,
         started_at: None,
         elapsed_seconds: Some(125),
         source_count: Some(3),
@@ -215,4 +217,66 @@ fn counts_say_task_or_tasks_and_days_and_clock_are_utc() {
     assert_eq!(day_label(NOW), "21 Nov 2026");
     let at = NOW + 14 * 3_600_000 + 3 * 60_000;
     assert_eq!(tool_clock_text(at), "21 Nov 2026 14:03");
+}
+
+fn labelled_tasks() -> Vec<TaskRecord> {
+    let mut gate = task("g1", TaskState::Waiting, "ada");
+    gate.state_label = Some("Needs approval".to_string());
+    gate.updated_at = Some(NOW - 4 * 60_000);
+    let mut done = task("g2", TaskState::Done, "lin");
+    done.updated_at = Some(NOW - 3 * 3_600_000);
+    vec![gate, done]
+}
+
+fn host_board_app() -> Element {
+    rsx! {
+        AgentTaskBoard {
+            tasks: labelled_tasks(),
+            agents: board_agents(),
+            initial_view: BoardView::List,
+            clock_ms: Some(NOW),
+            read_only: true,
+            bare: true,
+            show_agent: true,
+            time_since: true,
+        }
+    }
+}
+
+#[test]
+fn state_label_replaces_the_state_word_in_the_row_and_its_name() {
+    let html = render(host_board_app);
+    assert!(
+        html.contains("data-state=\"waiting\">Needs approval<"),
+        "the row keeps the state word: {html}"
+    );
+    assert!(
+        html.contains("aria-label=\"Task g1, Needs approval, Ada\""),
+        "the accessible name keeps the state word: {html}"
+    );
+}
+
+#[test]
+fn show_agent_and_time_since_print_the_agent_and_the_age() {
+    let html = render(host_board_app);
+    assert!(html.contains("class=\"kit-tb__meta\">Ada<"), "{html}");
+    assert!(html.contains(">4 min ago<"), "{html}");
+    assert!(html.contains(">3 h ago<"), "{html}");
+}
+
+#[test]
+fn bare_renders_no_heading_toggle_tabs_filter_or_count() {
+    let html = render(host_board_app);
+    for gone in [
+        "kit-tb__top",
+        "Agent tasks",
+        "kit-tb__views",
+        "role=\"tablist\"",
+        "role=\"tab\"",
+        "kit-tb__bar",
+        "role=\"status\"",
+        "need you",
+    ] {
+        assert!(!html.contains(gone), "{gone} renders with bare: {html}");
+    }
 }

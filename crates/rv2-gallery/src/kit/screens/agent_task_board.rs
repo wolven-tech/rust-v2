@@ -1,7 +1,7 @@
 use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::screens::agent_task_board::{
-    AgentRecord, AgentTaskBoard, NewTask, StepRecord, TaskRecord, TaskState,
+    AgentRecord, AgentTaskBoard, BoardView, NewTask, StepRecord, TaskRecord, TaskState,
 };
 
 #[component]
@@ -90,6 +90,20 @@ pub fn AgentTaskBoardDemo() -> Element {
                     on_open: move |task: TaskRecord| last.set(format!("open {} (read only)", task.id)),
                 }
             }
+            p { "Bare list for a host with its own counts: host wording for each state, the agent in the row, and the time since the last change. Click or Enter reports the task; J and K only move focus." }
+            div { style: "height: 360px; overflow: auto;",
+                AgentTaskBoard {
+                    tasks: host_tasks(now),
+                    agents: demo_agents(),
+                    initial_view: BoardView::List,
+                    clock_ms: Some(now),
+                    read_only: true,
+                    bare: true,
+                    show_agent: true,
+                    time_since: true,
+                    on_open: move |task: TaskRecord| last.set(format!("open {} (bare)", task.id)),
+                }
+            }
         }
         Item { slug: "agent-task-board-empty", name: "AgentTaskBoard (empty)",
             div { style: "height: 640px; overflow: auto;",
@@ -126,6 +140,8 @@ fn demo_task(
         ),
         agent_id: agent.to_string(),
         task_state: state,
+        state_label: None,
+        updated_at: None,
         started_at: started,
         elapsed_seconds: Some(252),
         source_count: Some(4),
@@ -160,5 +176,41 @@ fn demo_agents() -> Vec<AgentRecord> {
             entry_name: "Sam".into(),
             identity_hue_token: None,
         },
+    ]
+}
+
+fn host_tasks(now: u64) -> Vec<TaskRecord> {
+    let labelled =
+        |id: &str, title: &str, state: TaskState, agent: &str, label: &str, minutes: u64| {
+            let mut task = demo_task(id, title, state, agent, None);
+            task.state_label = Some(label.to_string());
+            task.updated_at = Some(now.saturating_sub(minutes * 60_000));
+            task
+        };
+    vec![
+        labelled(
+            "h1",
+            "Approve the onboarding design",
+            TaskState::Waiting,
+            "ada",
+            "Needs approval",
+            4,
+        ),
+        labelled(
+            "h2",
+            "Build the import step",
+            TaskState::Running,
+            "lin",
+            "Building",
+            12,
+        ),
+        labelled(
+            "h3",
+            "Review the release notes",
+            TaskState::Done,
+            "sam",
+            "Reviewed",
+            190,
+        ),
     ]
 }
