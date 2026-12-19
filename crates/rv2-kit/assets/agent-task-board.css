@@ -12,6 +12,10 @@
   overflow-x: hidden;
 }
 
+.kit-tb[data-read-only] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .kit-tb__label {
   white-space: nowrap;
 }

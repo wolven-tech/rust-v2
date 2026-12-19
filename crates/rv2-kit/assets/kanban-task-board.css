@@ -67,15 +67,14 @@ span.kit-kb__star { cursor: default; }
   outline-offset: 2px;
 }
 .kit-kb__columns {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(230px, 1fr);
+  display: flex;
   gap: var(--kit-gap);
   overflow-x: auto;
   padding-bottom: 6px;
   min-width: 0;
 }
 .kit-kb__column {
+  flex: 1 0 0;
   display: grid;
   align-content: start;
   gap: 8px;
@@ -87,6 +86,9 @@ span.kit-kb__star { cursor: default; }
   transition: background-color var(--kit-fast) var(--kit-ease);
   animation: kit-kb-rise var(--kit-slow) var(--kit-ease) both;
 }
+.kit-kb__column[data-rail] { flex: 0 0 auto; min-width: 0; }
+.kit-kb__column[data-rail] .kit-kb__col-head { flex-direction: column; }
+.kit-kb__column[data-rail] .kit-kb__col-title { writing-mode: vertical-rl; }
 .kit-kb__column[data-over] { background: color-mix(in srgb, var(--kit-accent) 8%, var(--kit-raised)); }
 .kit-kb__col-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .kit-kb__col-title { margin: 0; font-size: 13px; font-weight: 600; }
@@ -149,8 +151,7 @@ span.kit-kb__star { cursor: default; }
 
 @media (max-width: 640px) {
   .kit-kb__search { width: 100%; }
-  .kit-kb__columns { grid-auto-columns: minmax(78vw, 78vw); }
-  .kit-kb__column { min-width: 0; }
+  .kit-kb__column { flex: 0 0 78vw; min-width: 0; }
   .kit-kb__card { padding: 12px; }
   .kit-kb__panel { width: 100vw; }
   .kit-kb__chip, .kit-kb__add { min-height: 40px; }

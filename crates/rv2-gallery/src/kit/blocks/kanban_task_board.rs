@@ -180,6 +180,19 @@ pub fn KanbanItem() -> Element {
         })
         .collect();
     let read_only_columns = columns.clone();
+    let bare_columns = columns.clone();
+    let bare_seed: Vec<WorkItem> = items
+        .iter()
+        .take(2)
+        .cloned()
+        .map(|item| WorkItem {
+            id: format!("bare-{}", item.id),
+            status_id: "todo".into(),
+            priority: 0,
+            ..item
+        })
+        .collect();
+    let mut bare_items = use_signal(move || bare_seed);
     let mut opened = use_signal(String::new);
     rsx! {
         Item { slug: "kanban-task-board", name: "KanbanTaskBoard",
@@ -212,6 +225,30 @@ pub fn KanbanItem() -> Element {
                 on_open: move |item: WorkItem| opened.set(item.title),
             }
             p { "Opened: {opened}" }
+            p { "Bare, with empty columns as rails and no counts, for a host that searches and counts elsewhere. Move advances a card through the host's data; the board follows it without remounting." }
+            button {
+                r#type: "button",
+                onclick: move |_| {
+                    let order = ["todo", "review", "progress", "done"];
+                    bare_items.with_mut(|list| {
+                        if let Some(card) = list.first_mut() {
+                            let at = order.iter().position(|s| *s == card.status_id).unwrap_or(0);
+                            card.status_id = order[(at + 1) % order.len()].to_string();
+                        }
+                    });
+                },
+                "Move"
+            }
+            KanbanTaskBoard {
+                breadcrumb_segments: Vec::new(),
+                status_columns: bare_columns,
+                work_items: bare_items(),
+                read_only: true,
+                bare: true,
+                collapse_empty: true,
+                show_counts: false,
+                on_open: move |item: WorkItem| opened.set(item.title),
+            }
         }
     }
 }

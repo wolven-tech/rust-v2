@@ -257,6 +257,9 @@ pub fn SingleRunStatusCard(
     /// step details still work.
     #[props(default)]
     read_only: bool,
+    /// Host wording for the phase and its fallback current line.
+    #[props(default)]
+    phase_label: Option<String>,
 ) -> Element {
     let id = use_hook(|| format!("kit-srsc-{}", next_id()));
     let wall = use_now_ms(clock_ms, 1000);
@@ -287,13 +290,13 @@ pub fn SingleRunStatusCard(
         .iter()
         .find(|step| step.step_state == StepState::InProgress)
         .map(|step| step.step_label.clone());
+    let phase_word = phase_label.as_deref().unwrap_or_else(|| run_phase.word());
     let current_line = match (run_phase, focus_label, in_progress) {
         (RunPhase::Active, Some(label), _) => label,
         (_, _, Some(label)) => label,
-        (RunPhase::Standby, _, _) => "Not started".to_string(),
-        _ => run_phase.word().to_string(),
+        (RunPhase::Standby, _, _) if phase_label.is_none() => "Not started".to_string(),
+        _ => phase_word.to_string(),
     };
-    let phase_word = run_phase.word();
     let phase_key = run_phase.as_str();
     let region_name = format!(
         "{} · {} · {}",

@@ -66,6 +66,14 @@ pub fn SingleRunStatusCardDemo() -> Element {
                 pending_request: Some(PendingRequest { request_title: "Run cargo test".into(), request_command: Some("cargo test".into()) }),
                 read_only: true,
             }
+            p { "Host wording for the phase: a run still starting reads Starting, in the header, the current line and the card's name, instead of Standby and Not started." }
+            SingleRunStatusCard {
+                run_phase: RunPhase::Standby,
+                phase_label: Some("Starting".to_string()),
+                worker_identity: WorkerIdentity { display_label: "Build agent".into(), role_label: Some("Builder".into()), mark: None },
+                clock_ms: Some(gallery_now()),
+                read_only: true,
+            }
         }
     }
 }

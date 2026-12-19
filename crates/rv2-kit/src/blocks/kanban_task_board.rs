@@ -588,8 +588,18 @@ pub fn KanbanTaskBoard(
     /// Called with the card a person clicks or activates with Enter.
     #[props(default)]
     on_open: Option<EventHandler<WorkItem>>,
+    /// Drops the header and the toolbar, and the "No priority" text on cards with priority 0.
+    /// A host that searches and filters elsewhere passes only the items to show.
+    #[props(default)]
+    bare: bool,
+    /// A column with no visible card draws as a narrow rail until a card is visible in it.
+    #[props(default)]
+    collapse_empty: bool,
+    /// False drops the card count from every column heading and rail.
+    #[props(default = true)]
+    show_counts: bool,
 ) -> Element {
-    let items = use_signal(|| work_items.clone());
+    let mut items = use_signal(|| work_items.clone());
     let mut search = use_signal(String::new);
     let mut label_filter = use_signal(Vec::<String>::new);
     let mut view = use_signal(|| initial_view);
@@ -601,7 +611,34 @@ pub fn KanbanTaskBoard(
     let mut new_title = use_signal(String::new);
     let announce = use_signal(String::new);
     let mut shown_limit = use_signal(|| COLUMN_LIMIT);
-    let starred = use_signal(|| starred_ids.clone());
+    let mut starred = use_signal(|| starred_ids.clone());
+    let mut focused = use_signal(|| None::<String>);
+    // A move crosses two keyed lists and replaces the button. A same-column
+    // update keeps its DOM node, so leave focus and horizontal scroll alone.
+    use_effect(use_reactive!(|(read_only, work_items, starred_ids)| {
+        if !read_only {
+            return;
+        }
+        if *items.peek() != work_items {
+            if let Some(id) = focused.peek().as_ref()
+                && let Some(old) = items.peek().iter().find(|item| item.id == *id)
+                && work_items
+                    .iter()
+                    .any(|item| item.id == *id && item.status_id != old.status_id)
+            {
+                focus_after_frame(&format!("kit-kb-card-{id}"));
+            }
+            items.set(work_items);
+        }
+        if *starred.peek() != starred_ids {
+            starred.set(starred_ids);
+        }
+    }));
+    use_effect(use_reactive!(|(read_only, initial_view)| {
+        if read_only && *view.peek() != initial_view {
+            view.set(initial_view);
+        }
+    }));
     let mut starred_only = use_signal(|| false);
     let touch = use_signal(TouchHold::default);
     let board_dom = use_hook(|| format!("kit-kb-{}", next_id()));
@@ -665,71 +702,73 @@ pub fn KanbanTaskBoard(
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
         section { id: "{board_dom}", class: "{root_class}", "aria-label": "{board_name}", "data-compact": compact.then_some("true"),
-            header { class: "kit-kb__top",
-                nav { class: "kit-kb__crumbs", "aria-label": "Breadcrumb",
-                    ol {
-                        for (i, seg) in breadcrumb_segments.iter().enumerate() {
-                            li { key: "{i}", "{seg}" }
+            if !bare {
+                header { class: "kit-kb__top",
+                    nav { class: "kit-kb__crumbs", "aria-label": "Breadcrumb",
+                        ol {
+                            for (i, seg) in breadcrumb_segments.iter().enumerate() {
+                                li { key: "{i}", "{seg}" }
+                            }
                         }
                     }
+                    h2 { class: "kit-kb__name", "{board_name}" }
                 }
-                h2 { class: "kit-kb__name", "{board_name}" }
-            }
-            div { class: "kit-kb__toolbar",
-                span { class: "kit-kb__count", "{count_text}" }
-                input {
-                    class: "kit-kb__search",
-                    r#type: "search",
-                    "aria-label": "Search tasks",
-                    placeholder: "Search",
-                    value: "{search}",
-                    oninput: move |e: FormEvent| search.set(e.value()),
-                    onkeydown: move |e: KeyboardEvent| {
-                        if e.key() == Key::Escape && !search().is_empty() {
-                            e.prevent_default();
-                            search.set(String::new());
-                        }
-                    },
-                }
-                div { class: "kit-kb__labels", role: "group", "aria-label": "Filter by label",
-                    for tag in tag_options.iter() {
-                        {
-                            let on = label_filter().contains(&tag.id);
-                            let tid = tag.id.clone();
-                            rsx! {
-                                button {
-                                    key: "{tag.id}",
-                                    r#type: "button",
-                                    class: "kit-kb__chip",
-                                    "aria-pressed": if on { "true" } else { "false" },
-                                    onclick: move |_| {
-                                        let mut next = label_filter();
-                                        match next.iter().position(|l| *l == tid) {
-                                            Some(at) => { next.remove(at); }
-                                            None => next.push(tid.clone()),
-                                        }
-                                        label_filter.set(next);
-                                    },
-                                    "{tag.label}"
+                div { class: "kit-kb__toolbar",
+                    span { class: "kit-kb__count", "{count_text}" }
+                    input {
+                        class: "kit-kb__search",
+                        r#type: "search",
+                        "aria-label": "Search tasks",
+                        placeholder: "Search",
+                        value: "{search}",
+                        oninput: move |e: FormEvent| search.set(e.value()),
+                        onkeydown: move |e: KeyboardEvent| {
+                            if e.key() == Key::Escape && !search().is_empty() {
+                                e.prevent_default();
+                                search.set(String::new());
+                            }
+                        },
+                    }
+                    div { class: "kit-kb__labels", role: "group", "aria-label": "Filter by label",
+                        for tag in tag_options.iter() {
+                            {
+                                let on = label_filter().contains(&tag.id);
+                                let tid = tag.id.clone();
+                                rsx! {
+                                    button {
+                                        key: "{tag.id}",
+                                        r#type: "button",
+                                        class: "kit-kb__chip",
+                                        "aria-pressed": if on { "true" } else { "false" },
+                                        onclick: move |_| {
+                                            let mut next = label_filter();
+                                            match next.iter().position(|l| *l == tid) {
+                                                Some(at) => { next.remove(at); }
+                                                None => next.push(tid.clone()),
+                                            }
+                                            label_filter.set(next);
+                                        },
+                                        "{tag.label}"
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                div { class: "kit-kb__view", role: "group", "aria-label": "View",
-                    button {
-                        r#type: "button",
-                        class: "kit-kb__chip",
-                        "aria-pressed": if starred_only() { "true" } else { "false" },
-                        onclick: move |_| starred_only.set(!starred_only()),
-                        "Starred"
-                    }
-                    button {
-                        r#type: "button",
-                        class: "kit-kb__chip",
-                        "aria-pressed": if compact { "true" } else { "false" },
-                        onclick: move |_| view.set(if compact { ViewMode::Comfortable } else { ViewMode::Compact }),
-                        "Compact"
+                    div { class: "kit-kb__view", role: "group", "aria-label": "View",
+                        button {
+                            r#type: "button",
+                            class: "kit-kb__chip",
+                            "aria-pressed": if starred_only() { "true" } else { "false" },
+                            onclick: move |_| starred_only.set(!starred_only()),
+                            "Starred"
+                        }
+                        button {
+                            r#type: "button",
+                            class: "kit-kb__chip",
+                            "aria-pressed": if compact { "true" } else { "false" },
+                            onclick: move |_| view.set(if compact { ViewMode::Comfortable } else { ViewMode::Compact }),
+                            "Compact"
+                        }
                     }
                 }
             }
@@ -753,6 +792,7 @@ pub fn KanbanTaskBoard(
                         rsx! {
                             section { key: "{cid}", class: "kit-kb__column", "aria-labelledby": "{heading_id}",
                                 "data-kb-col": "{cid}",
+                                "data-rail": (collapse_empty && count == 0 && !adding_here).then_some("true"),
                                 "data-over": is_over.then_some("true"),
                                 ondragover: move |e: DragEvent| {
                                     if read_only || dragging.peek().is_none() { return; }
@@ -775,7 +815,7 @@ pub fn KanbanTaskBoard(
                                     }
                                 },
                                 header { class: "kit-kb__col-head",
-                                    h3 { id: "{heading_id}", class: "kit-kb__col-title", "{column.label} " span { class: "kit-kb__count", "{count}" } }
+                                    h3 { id: "{heading_id}", class: "kit-kb__col-title", "{column.label} " if show_counts { span { class: "kit-kb__count", "{count}" } } }
                                     if !read_only {
                                         button {
                                             id: "{add_id}",
@@ -852,7 +892,8 @@ pub fn KanbanTaskBoard(
                                             let start_id = card.id.clone();
                                             let touch_id = card.id.clone();
                                             let key_id = card.id.clone();
-                                            let key_board = items();
+                                            let focus_id = card.id.clone();
+                                            let key_board = if read_only { Vec::new() } else { items() };
                                             let key_columns = columns.clone();
                                             let key_cid = card.id.clone();
                                             let star_id = card.id.clone();
@@ -888,6 +929,8 @@ pub fn KanbanTaskBoard(
                                                         id: "{card_dom}",
                                                         r#type: "button",
                                                         class: "kit-kb__card",
+                                                        onfocus: move |_| focused.set(Some(focus_id.clone())),
+                                                        onblur: move |_| focused.set(None),
                                                         draggable: if read_only { "false" } else { "true" },
                                                         "aria-pressed": if selected { "true" } else { "false" },
                                                         "data-selected": selected.then_some("true"),
@@ -994,7 +1037,9 @@ pub fn KanbanTaskBoard(
                                                             }
                                                         }
                                                         span { class: "kit-kb__foot",
-                                                            span { class: "kit-kb__priority", "{priority}" }
+                                                            if !bare || card.priority != 0 {
+                                                                span { class: "kit-kb__priority", "{priority}" }
+                                                            }
                                                             if card.subtasks_total > 0 {
                                                                 span { class: "kit-kb__sub", "{card.subtasks_done}/{card.subtasks_total}" }
                                                             }
