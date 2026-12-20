@@ -27,6 +27,13 @@ authenticated product state is not a discovery surface.
 
 ## Deploy
 
+The default host is Cloudflare Workers static assets with SPA fallback and a
+Worker on `/assets/*` that answers a missing asset with 404 (SPA mode alone
+serves it `index.html`):
+`cargo xtask prepare-cloudflare app` with `deploy/cloudflare/wrangler.app.jsonc.example`,
+as in [the Cloudflare deploy runbook](runbooks/cloudflare-deploy.md). The Fly
+Nginx host below is the fallback.
+
 Copy `deploy/fly.app.toml.example` to product repository as `fly.app.toml`, set
 existing Fly app name and region, then deploy only through that configuration:
 

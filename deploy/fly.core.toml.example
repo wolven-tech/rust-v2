@@ -1,0 +1,55 @@
+# Copy to fly.core.toml for AllSource Core. Core stays on Fly because it needs
+# a persistent volume; Cloudflare Containers document none.
+#
+# Private only: allocate a Flycast address (`fly ips allocate-v6 --private`)
+# and no public IP. The API reaches it at http://<app>.flycast:3900, which goes
+# through the Fly proxy and so wakes a suspended Machine.
+app = "replace-with-product-core"
+primary_region = "lhr"
+kill_signal = "SIGTERM"
+kill_timeout = "20s"
+
+[build]
+  # Pin the digest of the tag you deploy; a tag alone can move.
+  image = "ghcr.io/all-source-os/allsource-core-community:0.31.2"
+
+[env]
+  ALLSOURCE_HOST = "::"
+  ALLSOURCE_PORT = "3900"
+  ALLSOURCE_DATA_DIR = "/app/data"
+  ALLSOURCE_WAL_ENABLED = "true"
+  ALLSOURCE_CHECKPOINT_INTERVAL_SECONDS = "60"
+  ALLSOURCE_BOOTSTRAP_TENANT_ID = "replace-with-tenant-id"
+  RUST_LOG = "allsource_core=info"
+
+[mounts]
+  source = "core_data"
+  destination = "/app/data"
+
+# The shape sponsor-ledger-uk, edit-scope-ledger-uk and talk-run-card-uk run
+# in production (with "stop"). A TCP service on the Flycast address, no public
+# port.
+[[services]]
+  internal_port = 3900
+  protocol = "tcp"
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[services.ports]]
+    port = 3900
+
+[checks.health]
+  grace_period = "15s"
+  interval = "30s"
+  method = "GET"
+  path = "/health"
+  port = 3900
+  protocol = "http"
+  timeout = "5s"
+  type = "http"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "512mb"

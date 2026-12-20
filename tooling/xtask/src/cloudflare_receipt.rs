@@ -5,7 +5,7 @@ use crate::{
     cloudflare::{
         bundle_digest, clean_revision, git, hex_bytes, is_hex, verify_bundle, write_immutable,
     },
-    discovery::CLOUDFLARE_OUTPUT,
+    cloudflare_assets::Surface,
     process, workspace_root,
 };
 use serde_json::Value;
@@ -19,7 +19,7 @@ use std::{
 
 pub fn receipt(args: &[String]) -> Fallible {
     if args.len() != 4 || !matches!(args[0].as_str(), "release" | "rollback") {
-        return Err("usage: cargo xtask receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler.toml>".into());
+        return Err("usage: cargo xtask receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler-config>".into());
     }
     if !valid_id(&args[2]) {
         return Err("invalid provider version ID".into());
@@ -33,16 +33,18 @@ pub fn receipt(args: &[String]) -> Fallible {
     let config_digest = source["config_sha256"]
         .as_str()
         .ok_or("missing source config digest")?;
-    let route_digest = source["route_manifest_sha256"]
-        .as_str()
-        .ok_or("missing source route manifest digest")?;
+    let surface = Surface::parse(source["surface"].as_str())?;
+    let route_digest = source["route_manifest_sha256"].as_str();
+    if (surface == Surface::Web) != route_digest.is_some() {
+        return Err("route manifest digest must be present for web and absent for app".into());
+    }
     if !is_hex(sha, 40) && !is_hex(sha, 64) {
         return Err("invalid source git SHA".into());
     }
     if !is_hex(digest, 64) {
         return Err("invalid source bundle digest".into());
     }
-    if !is_hex(route_digest, 64) {
+    if route_digest.is_some_and(|digest| !is_hex(digest, 64)) {
         return Err("invalid source route manifest digest".into());
     }
     if !is_hex(config_digest, 64)
@@ -58,11 +60,19 @@ pub fn receipt(args: &[String]) -> Fallible {
     if source["status"].as_str() != Some(required_status) {
         return Err("source record has the wrong status".into());
     }
-    if args[0] == "release" {
-        if clean_revision(&root)? != sha || bundle_digest(&root.join(CLOUDFLARE_OUTPUT))? != digest
+    if args[0] == "release"
+        && (clean_revision(&root)? != sha || bundle_digest(&root.join(surface.output()))? != digest)
+    {
+        return Err("checkout or current bundle differs from preparation".into());
+    }
+    if args[0] == "release" && surface == Surface::App {
+        let bundle = root.join(surface.output());
+        if !fs::read_to_string(bundle.join("robots.txt"))?.contains("Disallow: /")
+            || !fs::read_to_string(bundle.join("_headers"))?.contains("private, no-store")
         {
-            return Err("checkout or current bundle differs from preparation".into());
+            return Err("app bundle lost its noindex or private cache policy".into());
         }
+    } else if args[0] == "release" {
         let manifest_path = source["route_manifest"]
             .as_str()
             .ok_or("missing prepared route manifest")?;
@@ -84,7 +94,7 @@ pub fn receipt(args: &[String]) -> Fallible {
             return Err("route manifest differs from preparation".into());
         }
         let routes: Vec<String> = serde_json::from_slice(&manifest)?;
-        let bundle = root.join(CLOUDFLARE_OUTPUT);
+        let bundle = root.join(surface.output());
         verify_bundle(&bundle, &routes)?;
         if !fs::read_to_string(bundle.join("404.html"))?.contains("noindex") {
             return Err("missing noindex 404 page".into());
@@ -118,7 +128,7 @@ pub fn receipt(args: &[String]) -> Fallible {
     let recorded_at = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_secs();
-    let record = serde_json::json!({"status":"provider_version_observed", "kind":args[0], "git_sha":sha, "bundle_sha256":digest, "route_manifest_sha256":route_digest, "config_sha256":config_digest, "provider_version_id":args[2], "from_provider_version_id":previous_version, "provider_deployment_id":deployment_id, "deployment_created_at_utc":observed_at, "recorded_at_unix_seconds":recorded_at, "public_surface_verified":false});
+    let record = serde_json::json!({"status":"provider_version_observed", "kind":args[0], "git_sha":sha, "bundle_sha256":digest, "surface":surface.name(), "route_manifest_sha256":route_digest, "config_sha256":config_digest, "provider_version_id":args[2], "from_provider_version_id":previous_version, "provider_deployment_id":deployment_id, "deployment_created_at_utc":observed_at, "recorded_at_unix_seconds":recorded_at, "public_surface_verified":false});
     let directory = root.join(".cloudflare-artifacts/receipts");
     fs::create_dir_all(&directory)?;
     let path = directory.join(format!("{}-{}.json", args[0], deployment_id));

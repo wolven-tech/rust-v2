@@ -35,9 +35,9 @@
 //!   staged site in Chrome.
 //! - `cargo xtask core` — run AllSource Core with the dev settings.
 //! - `cargo xtask stage-web` — validate and stage an SSG release bundle.
-//! - `cargo xtask stage-cloudflare`, `prepare-cloudflare`,
-//!   `receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler.toml>`
-//!   — the Cloudflare static release profile.
+//! - `cargo xtask stage-cloudflare [web|app]`, `prepare-cloudflare [web|app]`,
+//!   `receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler-config>`
+//!   — the Cloudflare Workers static assets profile; `web` is the default.
 //! - `cargo xtask stage-app` — validate and stage the CSR application bundle.
 //! - `cargo xtask indexnow` — notify IndexNow after a successful deploy.
 //! - `cargo xtask protection [--apply]` — compare `main`'s branch protection
@@ -51,7 +51,7 @@ use xtask::{
     workspace_root,
 };
 
-const USAGE: &str = "usage: cargo xtask <ci [lint|build|test|verify]|styles|kit-eval [--write]|kit-reach [--islands <dir>] <path>...|wasm|live|collection|core|stage-web|stage-cloudflare|prepare-cloudflare|receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler.toml>|stage-app|indexnow|protection [--apply]>";
+const USAGE: &str = "usage: cargo xtask <ci [lint|build|test|verify]|styles|kit-eval [--write]|kit-reach [--islands <dir>] <path>...|wasm|live|collection|core|stage-web|stage-cloudflare [web|app]|prepare-cloudflare [web|app]|receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler-config>|stage-app|indexnow|protection [--apply]>";
 
 fn main() -> std::process::ExitCode {
     process::install_signal_handlers();
@@ -90,6 +90,16 @@ fn no_args(rest: &[String]) -> Fallible {
     }
 }
 
+/// The Cloudflare tasks' optional surface; `cloudflare_assets::Surface`
+/// parses and refuses it.
+fn surface(rest: &[String]) -> Fallible<Option<&str>> {
+    match rest {
+        [] => Ok(None),
+        [only] => Ok(Some(only)),
+        _ => Err(format!("unexpected argument(s): {}\n{USAGE}", rest.join(" ")).into()),
+    }
+}
+
 fn dispatch(task: &str, rest: &[String]) -> Fallible {
     match task {
         "ci" => match rest {
@@ -118,8 +128,8 @@ fn dispatch(task: &str, rest: &[String]) -> Fallible {
         "collection" => no_args(rest).and_then(|()| collection::collection()),
         "core" => no_args(rest).and_then(|()| live::core()),
         "stage-web" => no_args(rest).and_then(|()| discovery::stage()),
-        "stage-cloudflare" => no_args(rest).and_then(|()| cloudflare::stage()),
-        "prepare-cloudflare" => no_args(rest).and_then(|()| cloudflare::prepare()),
+        "stage-cloudflare" => surface(rest).and_then(cloudflare::stage),
+        "prepare-cloudflare" => surface(rest).and_then(cloudflare::prepare),
         "receipt-cloudflare" => cloudflare_receipt::receipt(rest),
         "stage-app" => no_args(rest).and_then(|()| discovery::stage_app()),
         "indexnow" => no_args(rest).and_then(|()| discovery::notify_indexnow()),

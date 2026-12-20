@@ -8,7 +8,7 @@ use xtask::discovery::{
     route_for_html, ssr_template, strip_runtime,
 };
 
-const STATIC_HTML: &str = r#"<html><head><script type="application/ld+json">{}</script></head><body><main>Copy</main><script>window.__hydrate = true;</script><script type="module">import init from '/assets/main.js'; init();</script></body></html>"#;
+const STATIC_HTML: &str = r#"<html><head><link rel="preload" as="script" href="/./assets/web-dxhf02a44a94c26288f.js" crossorigin><link rel="modulepreload" href="/assets/main.js"><link rel="preload" as="style" href="/assets/tailwind.css"><link rel="stylesheet" href="/assets/tailwind.css"/><script type="application/ld+json">{}</script></head><body><main>Copy</main><script>window.__hydrate = true;</script><script type="module">import init from '/assets/main.js'; init();</script></body></html>"#;
 
 #[test]
 fn static_release_removes_runtime_but_keeps_structured_data() {
@@ -16,6 +16,15 @@ fn static_release_removes_runtime_but_keeps_structured_data() {
     assert!(output.contains("application/ld+json"));
     assert!(!output.contains("window.__hydrate"));
     assert!(!output.contains("type=\"module\""));
+}
+
+#[test]
+fn static_release_removes_preloads_of_the_dropped_runtime_but_keeps_styles() {
+    let output = strip_runtime(STATIC_HTML).expect("static HTML should stage");
+    assert!(!output.contains("web-dxhf02a44a94c26288f.js"));
+    assert!(!output.contains("modulepreload"));
+    assert!(output.contains(r#"<link rel="preload" as="style" href="/assets/tailwind.css">"#));
+    assert!(output.contains(r#"<link rel="stylesheet" href="/assets/tailwind.css"/>"#));
 }
 
 #[test]

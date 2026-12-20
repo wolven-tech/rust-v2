@@ -1,7 +1,11 @@
 //! Opt-in static asset profile for Cloudflare Workers.
 
-use crate::discovery::{CLOUDFLARE_OUTPUT, DX_OUTPUT};
-use crate::{Fallible, process, workspace_root};
+use crate::discovery::DX_OUTPUT;
+use crate::{
+    Fallible,
+    cloudflare_assets::{Surface, check_redirects, headers, load_static_config},
+    process, workspace_root,
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -20,14 +24,128 @@ pub fn hex_bytes(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub fn prepare() -> Fallible {
+/// Build, stage and record one surface from a clean checkout.
+pub fn prepare(surface: Option<&str>) -> Fallible {
+    let surface = Surface::parse(surface)?;
     let root = workspace_root()?;
     let revision = clean_revision(&root)?;
     let config_file = std::env::var("CLOUDFLARE_WRANGLER_CONFIG")
         .map_err(|_| "CLOUDFLARE_WRANGLER_CONFIG must name the local Wrangler configuration")?;
     let config_path = root.join(&config_file);
     let config_bytes = fs::read(&config_path)?;
-    let asset_directory = validate_static_config(std::str::from_utf8(&config_bytes)?)?;
+    let config = load_static_config(&config_file, std::str::from_utf8(&config_bytes)?)?;
+    if config.surface != surface {
+        return Err(format!(
+            "Wrangler config serves the {} bundle, not {}",
+            config.surface.name(),
+            surface.name()
+        )
+        .into());
+    }
+    let route_file = match surface {
+        Surface::Web => Some(tracked_route_manifest(&root)?),
+        Surface::App => None,
+    };
+    // The SSG renderer keeps pages already on disk (`clear_cache(false)`), so a
+    // page left by an earlier build would be staged still linking the old
+    // asset hashes beside the new assets.
+    if surface == Surface::Web {
+        let output = root.join(DX_OUTPUT);
+        if output.try_exists()? {
+            fs::remove_dir_all(&output)?;
+        }
+    }
+    let build: &[&str] = match surface {
+        Surface::Web => &[
+            "build",
+            "--package",
+            "web",
+            "--platform",
+            "web",
+            "--release",
+            "--ssg",
+            "--fullstack",
+            "true",
+            "--force-sequential",
+            "true",
+            "--debug-symbols",
+            "false",
+        ],
+        Surface::App => &[
+            "build",
+            "--package",
+            "app",
+            "--platform",
+            "web",
+            "--release",
+            "--debug-symbols",
+            "false",
+        ],
+    };
+    process::run_with_deadline(
+        Command::new("dx")
+            .current_dir(&root)
+            .env("CARGO_INCREMENTAL", "0")
+            .args(build),
+        process::step_deadline(),
+    )
+    .map_err(|error| format!("{} build failed: {error}", surface.name()))?;
+    if clean_revision(&root)? != revision {
+        return Err("checkout changed during build".into());
+    }
+    stage(Some(surface.name()))?;
+    if clean_revision(&root)? != revision {
+        return Err("checkout changed during staging".into());
+    }
+    if fs::read(&config_path)? != config_bytes {
+        return Err("Wrangler config changed during build".into());
+    }
+    let config_parent = config_path
+        .parent()
+        .ok_or("Wrangler config has no parent")?;
+    let bundle = root.join(surface.output());
+    if fs::canonicalize(config_parent.join(&config.directory))? != fs::canonicalize(&bundle)? {
+        return Err("Wrangler config must serve the prepared Cloudflare bundle".into());
+    }
+    let worker_digest = config
+        .worker
+        .as_ref()
+        .map(|main| tracked_worker(&root, &config_parent.join(main)))
+        .transpose()?;
+    let route_digest = route_file
+        .as_ref()
+        .map(|file| fs::read(root.join(file)).map(|bytes| hex_bytes(&Sha256::digest(bytes))))
+        .transpose()?;
+    let bundle_hash = bundle_digest(&bundle)?;
+    let config_digest = hex_bytes(&Sha256::digest(&config_bytes));
+    let records = root.join(".cloudflare-artifacts/preparations");
+    fs::create_dir_all(&records)?;
+    let path = records.join(format!(
+        "{}-{revision}-{bundle_hash}-{config_digest}.json",
+        surface.name()
+    ));
+    let record = serde_json::json!({"status":"prepared", "surface":surface.name(), "git_sha":revision, "route_manifest":route_file, "route_manifest_sha256":route_digest, "bundle_sha256":bundle_hash, "config_sha256":config_digest, "worker_sha256":worker_digest});
+    let bytes = serde_json::to_vec_pretty(&record)?;
+    write_immutable(&path, &bytes)?;
+    println!("Prepared local build record: {}", path.display());
+    Ok(())
+}
+
+/// The app Worker ships from the checkout, so a clean revision pins its code.
+fn tracked_worker(root: &Path, main: &Path) -> Fallible<String> {
+    let main = fs::canonicalize(main).map_err(|_| "Wrangler `main` must name an existing file")?;
+    let relative = main
+        .strip_prefix(fs::canonicalize(root)?)
+        .map_err(|_| "Wrangler `main` must be inside the checkout")?
+        .to_str()
+        .ok_or("Wrangler `main` path is not UTF-8")?
+        .to_string();
+    git(root, &["ls-files", "--error-unmatch", "--", &relative])
+        .map_err(|_| format!("Wrangler `main` ({relative}) must be a tracked file"))?;
+    Ok(hex_bytes(&Sha256::digest(fs::read(&main)?)))
+}
+
+fn tracked_route_manifest(root: &Path) -> Fallible<String> {
     let route_file = std::env::var("CLOUDFLARE_ROUTE_MANIFEST")
         .map_err(|_| "CLOUDFLARE_ROUTE_MANIFEST must name a tracked product route manifest")?;
     let route_path = Path::new(&route_file);
@@ -44,68 +162,19 @@ pub fn prepare() -> Fallible {
     {
         return Err("route manifest must be a regular file".into());
     }
-    git(&root, &["ls-files", "--error-unmatch", "--", &route_file])?;
-    if std::env::var("PUBLIC_DISCOVERY_RUNTIME").as_deref() != Ok("static") {
-        return Err("Cloudflare static profile requires PUBLIC_DISCOVERY_RUNTIME=static".into());
+    git(root, &["ls-files", "--error-unmatch", "--", &route_file])?;
+    require_discovery_runtime()?;
+    Ok(route_file)
+}
+
+/// Checked before the SSG build so a missing policy fails in seconds. Both
+/// policies serve as plain assets: `hydrate` adds same-origin JS and WASM, which
+/// the Worker serves like any other file.
+fn require_discovery_runtime() -> Fallible {
+    match std::env::var("PUBLIC_DISCOVERY_RUNTIME").as_deref() {
+        Ok("static" | "hydrate") => Ok(()),
+        _ => Err("PUBLIC_DISCOVERY_RUNTIME must be `static` or `hydrate`".into()),
     }
-    // The SSG renderer keeps pages already on disk (`clear_cache(false)`), so a
-    // page left by an earlier build would be staged still linking the old
-    // asset hashes beside the new assets.
-    let output = root.join(DX_OUTPUT);
-    if output.try_exists()? {
-        fs::remove_dir_all(&output)?;
-    }
-    process::run_with_deadline(
-        Command::new("dx")
-            .current_dir(&root)
-            .env("CARGO_INCREMENTAL", "0")
-            .args([
-                "build",
-                "--package",
-                "web",
-                "--platform",
-                "web",
-                "--release",
-                "--ssg",
-                "--fullstack",
-                "true",
-                "--force-sequential",
-                "true",
-                "--debug-symbols",
-                "false",
-            ]),
-        process::step_deadline(),
-    )
-    .map_err(|error| format!("SSG build failed: {error}"))?;
-    if clean_revision(&root)? != revision {
-        return Err("checkout changed during build".into());
-    }
-    stage()?;
-    if clean_revision(&root)? != revision {
-        return Err("checkout changed during staging".into());
-    }
-    if fs::read(&config_path)? != config_bytes {
-        return Err("Wrangler config changed during build".into());
-    }
-    let config_parent = config_path
-        .parent()
-        .ok_or("Wrangler config has no parent")?;
-    if fs::canonicalize(config_parent.join(asset_directory))?
-        != fs::canonicalize(root.join(CLOUDFLARE_OUTPUT))?
-    {
-        return Err("Wrangler config must serve the prepared Cloudflare bundle".into());
-    }
-    let route_digest = hex_bytes(&Sha256::digest(fs::read(root.join(route_path))?));
-    let bundle_hash = bundle_digest(&root.join(CLOUDFLARE_OUTPUT))?;
-    let config_digest = hex_bytes(&Sha256::digest(&config_bytes));
-    let records = root.join(".cloudflare-artifacts/preparations");
-    fs::create_dir_all(&records)?;
-    let path = records.join(format!("{revision}-{bundle_hash}-{config_digest}.json"));
-    let record = serde_json::json!({"status":"prepared", "git_sha":revision, "route_manifest":route_file, "route_manifest_sha256":route_digest, "bundle_sha256":bundle_hash, "config_sha256":config_digest});
-    let bytes = serde_json::to_vec_pretty(&record)?;
-    write_immutable(&path, &bytes)?;
-    println!("Prepared local build record: {}", path.display());
-    Ok(())
 }
 
 pub fn write_immutable(path: &Path, bytes: &[u8]) -> Fallible {
@@ -140,71 +209,6 @@ pub fn write_immutable(path: &Path, bytes: &[u8]) -> Fallible {
     result
 }
 
-pub fn validate_static_config(config: &str) -> Fallible<String> {
-    let config: toml::Value = toml::from_str(config)?;
-    let table = config.as_table().ok_or("invalid Wrangler config")?;
-    if table.keys().any(|key| {
-        !matches!(
-            key.as_str(),
-            "name" | "account_id" | "compatibility_date" | "workers_dev" | "assets"
-        )
-    }) {
-        return Err("static config contains unsupported settings".into());
-    }
-    let name = table
-        .get("name")
-        .and_then(toml::Value::as_str)
-        .ok_or("missing Worker name")?;
-    if name.is_empty()
-        || name.len() > 63
-        || !name
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
-        || name.starts_with('-')
-        || name.ends_with('-')
-        || name == "replace-with-worker-name"
-        || table.get("workers_dev").and_then(toml::Value::as_bool) != Some(false)
-    {
-        return Err("configure a Worker name and disable workers.dev".into());
-    }
-    let date = table
-        .get("compatibility_date")
-        .and_then(toml::Value::as_str)
-        .ok_or("missing compatibility date")?;
-    chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").map_err(|error| error.to_string())?;
-    let account_id = table
-        .get("account_id")
-        .and_then(toml::Value::as_str)
-        .ok_or("missing Cloudflare account ID")?;
-    if !is_hex(account_id, 32) {
-        return Err("invalid Cloudflare account ID".into());
-    }
-    let assets = table
-        .get("assets")
-        .and_then(toml::Value::as_table)
-        .ok_or("missing static assets")?;
-    if assets.keys().any(|key| {
-        !matches!(
-            key.as_str(),
-            "directory" | "html_handling" | "not_found_handling"
-        )
-    }) || assets.get("html_handling").and_then(toml::Value::as_str)
-        != Some("drop-trailing-slash")
-        || assets
-            .get("not_found_handling")
-            .and_then(toml::Value::as_str)
-            != Some("404-page")
-    {
-        return Err("invalid static asset routing".into());
-    }
-    Ok(assets
-        .get("directory")
-        .and_then(toml::Value::as_str)
-        .filter(|path| !path.is_empty())
-        .ok_or("missing assets directory")?
-        .to_string())
-}
-
 pub fn git(root: &Path, args: &[&str]) -> Fallible<String> {
     let output = crate::capture(Command::new("git").current_dir(root).args(args))
         .map_err(|error| format!("git {} failed: {error}", args.join(" ")))?;
@@ -223,27 +227,55 @@ pub fn clean_revision(root: &Path) -> Fallible<String> {
     Ok(revision)
 }
 
-pub fn stage() -> Fallible {
-    if std::env::var("PUBLIC_DISCOVERY_RUNTIME").as_deref() != Ok("static") {
-        return Err("Cloudflare static profile requires PUBLIC_DISCOVERY_RUNTIME=static".into());
-    }
-    let expected_file = std::env::var("CLOUDFLARE_ROUTE_MANIFEST")
-        .map_err(|_| "CLOUDFLARE_ROUTE_MANIFEST must name the product route manifest")?;
+/// Stage one surface into `.cloudflare-artifacts/<surface>` with `_headers`.
+pub fn stage(surface: Option<&str>) -> Fallible {
+    let surface = Surface::parse(surface)?;
     let root = workspace_root()?;
-    let expected_routes: Vec<String> =
-        serde_json::from_slice(&fs::read(root.join(expected_file))?)?;
-    let source = root.join(DX_OUTPUT);
-    collect_html(&source, &source, &mut BTreeSet::new())?;
-    // Staging renders the router's not-found page as `404.html`, which
-    // Wrangler's `not_found_handling = "404-page"` serves.
-    crate::discovery::stage_cloudflare()?;
-    let bundle = root.join(CLOUDFLARE_OUTPUT);
-    verify_bundle(&bundle, &expected_routes)?;
-    if !fs::read_to_string(bundle.join("404.html"))?.contains("noindex") {
-        return Err("the staged 404.html has no noindex meta".into());
+    let bundle = root.join(surface.output());
+    match surface {
+        Surface::Web => {
+            require_discovery_runtime()?;
+            let expected_file = std::env::var("CLOUDFLARE_ROUTE_MANIFEST")
+                .map_err(|_| "CLOUDFLARE_ROUTE_MANIFEST must name the product route manifest")?;
+            let expected_routes: Vec<String> =
+                serde_json::from_slice(&fs::read(root.join(expected_file))?)?;
+            let source = root.join(DX_OUTPUT);
+            collect_html(&source, &source, &mut BTreeSet::new())?;
+            // Staging renders the router's not-found page as `404.html`, which
+            // Wrangler's `not_found_handling = "404-page"` serves.
+            crate::discovery::stage_cloudflare()?;
+            verify_bundle(&bundle, &expected_routes)?;
+            if !fs::read_to_string(bundle.join("404.html"))?.contains("noindex") {
+                return Err("the staged 404.html has no noindex meta".into());
+            }
+        }
+        Surface::App => crate::discovery::stage_app_cloudflare()?,
     }
-    println!("Cloudflare static bundle verified at {}", bundle.display());
+    write_headers(&bundle, surface)?;
+    println!(
+        "Cloudflare {} bundle verified at {}",
+        surface.name(),
+        bundle.display()
+    );
     println!("bundle sha256: {}", bundle_digest(&bundle)?);
+    Ok(())
+}
+
+pub fn write_headers(bundle: &Path, surface: Surface) -> Fallible {
+    if let Ok(redirects) = fs::read_to_string(bundle.join("_redirects")) {
+        check_redirects(&redirects)?;
+    }
+    let mut files = BTreeSet::new();
+    collect_files(bundle, bundle, &mut files)?;
+    let paths = files
+        .iter()
+        .map(|file| {
+            file.to_str()
+                .map(|path| path.replace('\\', "/"))
+                .ok_or("non-UTF-8 bundle path")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    fs::write(bundle.join("_headers"), headers(surface, &paths)?)?;
     Ok(())
 }
 

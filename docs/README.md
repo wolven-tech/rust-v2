@@ -23,6 +23,10 @@ Code comments cite these identifiers. Overturning a decision means editing it.
 - [Public discovery release](DISCOVERY_RELEASE.md) — the SSG site, sitemap, IndexNow and static hosting (`cargo xtask stage-web`, Cloudflare profile).
 - [Next bet: advanced start, lean activation](NEXT_BET_START.md) — placing a new product bet on this foundation.
 
+## Runbooks
+
+- [Cloudflare deploy](runbooks/cloudflare-deploy.md) — the default hosting: Workers static assets for web and app, Fly scale-to-zero for API and Core; zone, SSL, versions, rollback, guard rails.
+
 ## Guides
 
 - [Google sign-in: Google Cloud setup](guides/google-sign-in-setup.md) — consent screen, scopes, OAuth client and redirect URIs per environment.
@@ -77,3 +81,4 @@ Review rounds are listed under the design they reviewed.
 - [A2UI collection](reports/2026-12-05-a2ui-collection.md) — what shipped and the evidence for it (2026-12-05).
 - [Stack cleanup audit](reports/2026-12-16-stack-cleanup-audit.md) — dead code, hygiene and stack upgrades, with the owner's decisions (2026-12-16).
 - [Cleanup round 2 audit](reports/2026-12-19-cleanup-round-2.md) — dead code, execution, templating and doc drift left after the stack cleanup, with the owner's decisions (2026-12-19).
+- [Cloudflare hosting](reports/2026-12-19-cloudflare-hosting.md) — pricing, portfolio findings and the decision to serve public surfaces from Cloudflare (2026-12-19).
