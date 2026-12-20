@@ -137,6 +137,7 @@ functional reference, not a claim of derivation from affectUI's code.
 | `components/date-range-picker` | [components/period-picker.md](components/period-picker.md) | Period Picker |
 | `components/guardrail-funnel` | [components/policy-gate-funnel.md](components/policy-gate-funnel.md) | Policy Gate Funnel |
 | `components/decision-table` | [components/policy-rule-table.md](components/policy-rule-table.md) | Policy Rule Table |
+| original | [components/product-scene-card.md](components/product-scene-card.md) | Product Scene Card |
 | `components/chat-composer` | [components/prompt-input-bar.md](components/prompt-input-bar.md) | Prompt Input Bar |
 | `components/model-usage` | [components/provider-usage-chart.md](components/provider-usage-chart.md) | Provider Usage Chart |
 | `components/command-menu` | [components/quick-action-palette.md](components/quick-action-palette.md) | Quick Action Palette |

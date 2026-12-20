@@ -60,6 +60,7 @@ mod per_run_token_ceiling;
 mod period_picker;
 mod policy_gate_funnel;
 mod policy_rule_table;
+mod product_scene_card;
 mod prompt_input_bar;
 mod provider_usage_chart;
 mod quick_action_palette;

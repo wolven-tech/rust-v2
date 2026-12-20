@@ -53,6 +53,7 @@ pub mod per_run_token_ceiling;
 pub mod period_picker;
 pub mod policy_gate_funnel;
 pub mod policy_rule_table;
+pub mod product_scene_card;
 pub mod prompt_input_bar;
 pub mod provider_usage_chart;
 pub mod quick_action_palette;

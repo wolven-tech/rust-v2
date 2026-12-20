@@ -17,7 +17,7 @@ use std::{
 
 type Fallible = Result<(), Box<dyn Error>>;
 
-const DX_OUTPUT: &str = "target/dx/web/release/web/public";
+pub(crate) const DX_OUTPUT: &str = "target/dx/web/release/web/public";
 const STAGED_OUTPUT: &str = ".fly-artifacts/web";
 const CLOUDFLARE_OUTPUT: &str = ".cloudflare-artifacts/web";
 const APP_DX_OUTPUT: &str = "target/dx/app/release/web/public";
