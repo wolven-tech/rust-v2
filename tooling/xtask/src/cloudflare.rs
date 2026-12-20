@@ -52,6 +52,13 @@ pub fn prepare() -> Fallible {
     } else {
         "timeout"
     };
+    // The SSG renderer keeps pages already on disk (`clear_cache(false)`), so a
+    // page left by an earlier build would be staged still linking the old
+    // asset hashes beside the new assets.
+    let output = root.join(crate::discovery::DX_OUTPUT);
+    if output.try_exists()? {
+        fs::remove_dir_all(&output)?;
+    }
     let status = Command::new(timeout)
         .current_dir(&root)
         .env("CARGO_INCREMENTAL", "0")

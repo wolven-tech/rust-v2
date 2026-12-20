@@ -7,6 +7,7 @@ use std::{
 };
 type Fallible = Result<(), Box<dyn std::error::Error>>;
 mod discovery {
+    pub const DX_OUTPUT: &str = "target/dx/web/release/web/public";
     pub fn stage_cloudflare() -> crate::Fallible {
         Err("not used in this test".into())
     }
