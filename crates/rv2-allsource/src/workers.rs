@@ -4,7 +4,7 @@
 //!
 //! | | Fold-on-read | Continuous worker |
 //! |---|---|---|
-//! | Query scoped to **one** `entity_id` | ✅ `QueryClient::query_and_fold` | overkill |
+//! | Query scoped to **one** `entity_id` | ✅ `AllSource::fold_entity` | overkill |
 //! | Read model spanning **many** entities | ❌ scans the whole store per request | ✅ |
 //!
 //! So `GET /posts/{id}` and `GET /me` fold on read, and `GET /posts` — the list
@@ -14,7 +14,7 @@
 //!
 //! Core keys the consumer cursor by the worker's **name**, so a new name has no
 //! cursor and replays from zero. The rename *is* the rebuild trigger. Bump
-//! [`POSTS_WORKER_NAME`] to `posts_v2`, run both workers in parallel until
+//! [`POSTS_WORKER_NAME`] to the next version, run both workers in parallel until
 //! `is_caught_up()`, flip the handler, then delete the old state. Do not try to
 //! do cursor surgery.
 
@@ -64,18 +64,21 @@ impl PostsReadModel {
     }
 
     /// One live post.
+    #[cfg(test)]
     #[must_use]
     pub fn get(&self, id: &Uuid) -> Option<&PostView> {
         self.live.get(id)
     }
 
     /// How many live posts there are.
+    #[cfg(test)]
     #[must_use]
     pub fn len(&self) -> usize {
         self.live.len()
     }
 
     /// Whether there are no live posts.
+    #[cfg(test)]
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.live.is_empty()
@@ -144,7 +147,7 @@ pub(crate) fn apply_post_event(state: &mut PostsReadModel, event: &Event) -> Res
     // Seed the folder with what we already know about this entity, so an
     // `edited` event applies on top of the existing view rather than being
     // dropped as an orphan.
-    let entity = crate::envelope_from_sdk(event)
+    let entity = event
         .entity_id
         .split_once(':')
         .and_then(|(_, id)| id.parse::<Uuid>().ok());

@@ -11,7 +11,7 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id};
+use crate::dom::{class_list, next_id};
 
 const CSS: Asset = asset!("/assets/tree-view.css");
 

@@ -401,13 +401,6 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (year, month, day)
 }
 
-/// Script that moves focus to an element by its DOM id.
-pub fn focus_script(id: &str) -> String {
-    format!("document.getElementById({id:?})?.focus();")
-}
-
-pub(crate) use crate::internal::focus_on_mount;
-
 /// Next index for an arrow key on a list of `len` items; `None` when the list is empty or the key is not a list key.
 pub fn list_step(len: usize, current: usize, key: &Key) -> Option<usize> {
     if len == 0 {
@@ -534,7 +527,7 @@ pub fn AgentContextMap(
                         on_forget,
                         on_close: move |_| {
                             selected.set(None);
-                            document::eval(&focus_script(&dom_id));
+                            focus_id(&dom_id);
                         },
                     }
                 }
@@ -550,7 +543,7 @@ pub fn AgentContextMap(
                         on_switch_change,
                         on_close: move |_| {
                             selected.set(None);
-                            document::eval(&focus_script(&dom_id));
+                            focus_id(&dom_id);
                         },
                     }
                 }
@@ -744,7 +737,7 @@ pub fn AgentContextMap(
                         if event.key() == Key::Escape {
                             event.prevent_default();
                             selected.set(None);
-                            document::eval(&focus_script(&agent_dom));
+                            focus_id(&agent_dom);
                         }
                     },
                     h3 { class: "kit-actx__panel-title", "Add to {agent_name}" }

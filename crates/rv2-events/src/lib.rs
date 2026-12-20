@@ -90,8 +90,8 @@ pub struct EventEnvelope {
 
 /// The kinds of stream this workspace writes.
 ///
-/// Stream ids are `<entity>:<uuid>` — `user:6f1c…`, `post:9ab2…`. The vendored
-/// auth adapter uses `auth-user:` / `auth-session:` for its own private
+/// Stream ids are `<entity>:<uuid>` — `user:6f1c…`, `post:9ab2…`. The
+/// `better-auth-allsource` adapter uses `auth-user:` / `auth-session:` for its own private
 /// namespace, so domain and auth streams never collide, and `entity_id_prefix`
 /// queries work as a cheap keyspace shard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -23,8 +23,8 @@ const ISA_DOC: &str = "docs/architecture/003-ui-semantic-isa.md";
 /// Searched before any other app source, so an example comes from the page
 /// that exists to mount every instruction.
 const FIXTURES: &[&str] = &[
-    "apps/web/src/kit_catalogue.rs",
-    "apps/web/src/kit_records.rs",
+    "apps/web/src/pages/kit/catalogue.rs",
+    "apps/web/src/pages/kit/records.rs",
 ];
 /// Modules outside the instruction set (UI9).
 const OUTSIDE_ISA: &[&str] = &["motion"];

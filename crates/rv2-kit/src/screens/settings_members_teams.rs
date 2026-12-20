@@ -14,9 +14,7 @@
 use dioxus::prelude::*;
 use rv2_affect::dialog::AlertDialog;
 
-use super::settings_profile::{
-    SettingsCard, SettingsShell, SettingsSkel, SettingsStatus, focus_later,
-};
+use super::settings_profile::{SettingsCard, SettingsShell, SettingsSkel, SettingsStatus};
 use crate::internal::{focus_after_frame, next_id};
 
 const MEMBERS_CSS: Asset = asset!("/assets/settings-members-teams.css");
@@ -378,7 +376,7 @@ pub fn SettingsMembersTeams(
                             onclick: move |_| {
                                 invite_open.set(!invite_open());
                                 if invite_open() {
-                                    focus_later(&format!("{uid}-invite"));
+                                    crate::internal::focus_next_frame(&format!("{uid}-invite"));
                                 }
                             },
                             "Invite members"

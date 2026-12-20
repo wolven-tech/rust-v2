@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -25,7 +25,7 @@ pub fn RunCheckpointRailDemo() -> Element {
             spend: Some(spend),
         }
     };
-    let ago = |minutes: u64| gallery_now() - minutes * 60_000;
+    let ago = |minutes: u64| NOW_MS - minutes * 60_000;
     let mut entries = use_signal(|| {
         vec![
             CheckpointEntry {
@@ -115,12 +115,12 @@ pub fn RunCheckpointRailDemo() -> Element {
                 entries: entries(),
                 current_id: current(),
                 goal_text: "Write the report",
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 on_restart_from: move |e: CheckpointEntry| {
                     last.set(format!("restart {}", e.id));
                     restarts += 1;
                     let next_id = format!("r{}", restarts());
-                    let started = gallery_now();
+                    let started = NOW_MS;
                     entries.with_mut(|list| {
                         *list = append_restart(list, &e.id, &next_id, &format!("Restarted from {}", e.label));
                         if let Some(added) = list.last_mut() {
@@ -137,12 +137,12 @@ pub fn RunCheckpointRailDemo() -> Element {
                 entries: branched(),
                 current_id: branched_current(),
                 goal_text: "Write the report",
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 on_restart_from: move |e: CheckpointEntry| {
                     last.set(format!("restart {}", e.id));
                     restarts += 1;
                     let next_id = format!("r{}", restarts());
-                    let started = gallery_now();
+                    let started = NOW_MS;
                     branched.with_mut(|list| {
                         *list = append_restart(list, &e.id, &next_id, &format!("Restarted from {}", e.label));
                         if let Some(added) = list.last_mut() {

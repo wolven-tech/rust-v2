@@ -10,7 +10,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/region-dach.css");
 /// Path data for every map, one `<path id="{region}-{kind}-{n}">` per shape.

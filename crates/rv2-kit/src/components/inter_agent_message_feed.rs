@@ -17,6 +17,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::day_clock as clock_text;
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/inter-agent-message-feed.css");
@@ -270,12 +271,6 @@ fn name_of(participants: &[Participant], id: &str) -> String {
             .map(|p| p.display_name.clone())
             .unwrap_or_else(|| id.to_string()),
     }
-}
-
-/// `HH:MM` in UTC from epoch seconds.
-fn clock_text(epoch_secs: i64) -> String {
-    let day_secs = epoch_secs.rem_euclid(86_400);
-    format!("{:02}:{:02}", day_secs / 3600, (day_secs % 3600) / 60)
 }
 
 fn scroll_into_view(id: &str) {

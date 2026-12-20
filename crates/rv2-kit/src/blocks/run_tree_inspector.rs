@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use dioxus::prelude::*;
 use rv2_affect::badge::{Badge, BadgeTone};
 
-use crate::internal::{KIT_CSS, class_list};
+use crate::internal::{KIT_CSS, class_list, focus_id_quiet};
 
 const CSS: Asset = asset!("/assets/run-tree-inspector.css");
 
@@ -204,9 +204,7 @@ impl Expansion {
 }
 
 fn focus_card(id: &str) {
-    document::eval(&format!(
-        "document.getElementById({id:?})?.focus({{ preventScroll: true }});"
-    ));
+    focus_id_quiet(id);
 }
 
 fn card_dom(agent: &str) -> String {

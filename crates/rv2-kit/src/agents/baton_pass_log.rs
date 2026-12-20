@@ -19,6 +19,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::agents::delegation_card_tree::accent_hue;
+use crate::internal::text::initial_of;
 use crate::internal::{KIT_CSS, class_list};
 
 const CSS: Asset = asset!("/assets/baton-pass-log.css");
@@ -314,13 +315,6 @@ fn link_path(agents: usize, lane: usize) -> String {
     let (sender, receiver, header) = lane_links(agents, lane);
     let bar = LINK_PX / 2.0;
     format!("M {sender} 0 V {bar} H {receiver} V 0 M {header} {bar} V {LINK_PX}")
-}
-
-fn initial_of(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().to_string())
-        .unwrap_or_default()
 }
 
 fn toggle(list: &mut Vec<String>, key: &str) {

@@ -13,7 +13,7 @@ pub fn SettingsProfileDemo() -> Element {
                     profile_record: profile(),
                     role_options: vec!["Founder".to_string(), "Engineer".to_string()],
                     timezone_options: vec!["Europe/Bucharest".to_string(), "UTC".to_string()],
-                    docs_href: "/docs/settings/profile".to_string(),
+                    docs_href: "/components/settings-profile".to_string(),
                     on_save: move |value: ProfileRecord| last.set(format!("on_save first_name={}", value.first_name)),
                 }
             }

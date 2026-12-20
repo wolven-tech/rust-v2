@@ -9,7 +9,8 @@
 
 use dioxus::prelude::*;
 
-use crate::components::agent_context_map::{Rect, focus_on_mount, treemap};
+use crate::components::agent_context_map::{Rect, treemap};
+use crate::internal::focus_on_mount;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/workspace-territory-map.css");

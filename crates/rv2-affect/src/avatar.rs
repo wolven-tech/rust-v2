@@ -10,7 +10,7 @@
 use dioxus::prelude::*;
 
 use crate::badge::group_thousands;
-use crate::internal::{class_list, next_id};
+use crate::dom::{class_list, next_id};
 
 const CSS: Asset = asset!("/assets/avatar.css");
 const WAVE: [u32; 9] = [0, 120, 240, 120, 240, 360, 240, 360, 480];

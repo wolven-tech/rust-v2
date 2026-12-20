@@ -2,7 +2,8 @@
 #
 # The point of this file is R7: the workspace currently resolves TWO copies of
 # `reqwest`, and that is an accepted, *recorded* cost — not a thing we are
-# unaware of. Recording it is what lets a NEW duplicate still fail CI.
+# unaware of. Duplicates only warn (`multiple-versions` below); the `skip`
+# documents the one we have reasoned about.
 
 [graph]
 targets = [
@@ -16,8 +17,8 @@ yanked = "deny"
 # `unmaintained` advisories on TRANSITIVE crates we do not choose and cannot
 # drop. Each is listed with who pulls it in, so a dependency bump that removes
 # the path is also the moment to delete the entry. None is a vulnerability;
-# leaving the whole class un-ignored would fail CI on someone else's release
-# cadence and train everyone to ignore the job.
+# leaving the whole class un-ignored would fail `cargo xtask ci lint` on
+# someone else's release cadence and train everyone to ignore the job.
 ignore = [
   # backoff 0.4 <- allframe (resilience). Retry/backoff only.
   "RUSTSEC-2025-0012",
@@ -61,6 +62,9 @@ confidence-threshold = 0.9
 # `warn`, not `deny`: a 500-crate tree with two HTTP stacks has a long tail of
 # legitimate duplicates, and a hard failure here would be turned off within a
 # week. The named skips below are the ones we have actually reasoned about.
+# Baseline: 32 crate names resolve to more than one version (2026-12-19,
+# `--all-features`, dev-dependencies excluded), none fixable here except by
+# upstream (better-auth-api, dioxus-fullstack, posthog-rs, allframe).
 multiple-versions = "warn"
 wildcards = "deny"
 # Without this, every internal `rv2-* .workspace = true` is reported as a
@@ -73,8 +77,8 @@ skip = [
   #   reqwest 0.13.x <- allsource 0.31, better-auth-allsource 0.15
   #   reqwest 0.12.x <- better-auth-api 0.10, dioxus-fullstack 0.7
   # Two TLS stacks and two HTTP clients in one binary: slower builds, bigger
-  # binary, two CVE surfaces. It resolves and builds. Revisit when better-auth
-  # moves to reqwest 0.13, at which point DELETE this skip.
+  # binary, two CVE surfaces. It resolves and builds. DELETE this skip once both
+  # better-auth-api and dioxus-fullstack move to reqwest 0.13.
   { name = "reqwest" },
 ]
 

@@ -1,11 +1,9 @@
 //! Its own test binary: a stop request is process-wide, so it must not share a
 //! process with the deadline tests.
 
-#[expect(dead_code)]
-#[path = "../src/process.rs"]
-mod process;
-
 mod support;
+
+use xtask::process;
 
 use std::time::{Duration, Instant};
 

@@ -400,9 +400,7 @@ fn menu_item_keys(
     event.prevent_default();
     at.set(target);
     let id = format!("{item_prefix}{target}");
-    document::eval(&format!(
-        "document.getElementById({id:?})?.focus({{ preventScroll: true }});"
-    ));
+    focus_id_quiet(&id);
 }
 
 fn card_id(base: &str, issue_id: &str) -> String {

@@ -9,7 +9,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::next_id;
+use crate::dom::next_id;
 
 const CSS: Asset = asset!("/assets/testimonial-wall.css");
 

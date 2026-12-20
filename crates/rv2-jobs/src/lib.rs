@@ -127,17 +127,6 @@ impl Scheduler {
         self.handles.push((name, handle));
     }
 
-    /// How many jobs are registered.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.handles.len()
-    }
-
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.handles.is_empty()
-    }
-
     /// Stop every job and wait for in-flight runs to finish.
     ///
     /// Awaited rather than aborted: a job cut off mid-run has done half of
@@ -258,7 +247,7 @@ mod tests {
                 Ok(())
             }
         });
-        assert_eq!(scheduler.len(), 1);
+        assert_eq!(scheduler.handles.len(), 1);
 
         tokio::time::sleep(Duration::from_millis(120)).await;
         scheduler.shutdown().await;

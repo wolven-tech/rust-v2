@@ -809,7 +809,9 @@ fn close_at(
     if tabs.peek().is_empty() {
         work_open.set(false);
         sheet_open.set(false);
-        focus_shown(open_ids);
+        // One of the fold control and the top-bar control is hidden by layout at
+        // each width, and a hidden element cannot take focus.
+        focus_first_visible_after_frame(open_ids);
     } else {
         active.set(next.min(before - 2));
     }
@@ -819,10 +821,4 @@ fn close_at(
 fn close_sheet_to(mut sheet_open: Signal<bool>, top_id: &str) {
     sheet_open.set(false);
     focus_after_frame(top_id);
-}
-
-/// Focuses the first of two ids that is rendered. Of the fold control and the top-bar control, one is
-/// hidden by layout at each width, and a hidden element cannot take focus.
-fn focus_shown(ids: [&str; 2]) {
-    focus_first_visible_after_frame(ids);
 }

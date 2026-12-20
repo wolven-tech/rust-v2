@@ -82,7 +82,7 @@ const REACH_ROOTS: [&str; 5] = ["crate", "super", "self", "rv2_kit", "rv2_affect
 
 /// Scans `code`. `asset_consts` names the consts, anywhere in the crate, that
 /// hold an `asset!`; an `rsx!` URL attribute naming one is not a sink.
-pub fn scan(code: &str, asset_consts: &BTreeSet<String>) -> Result<Scan, String> {
+pub fn scan(code: &str, asset_consts: &BTreeSet<String>) -> crate::Fallible<Scan> {
     let file = syn::parse_file(code).map_err(|error| error.to_string())?;
     let mut items = Items::default();
     items.visit_file(&file);

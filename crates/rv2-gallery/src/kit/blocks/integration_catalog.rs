@@ -214,7 +214,7 @@ pub fn CatalogItem() -> Element {
                 on_connect: move |id: String| {
                     pending.set(Some(id.clone()));
                     spawn(async move {
-                        let _ = document::eval("await new Promise((resolve) => setTimeout(resolve, 1600)); return true;").await;
+                        crate::tick(1600).await;
                         connected.with_mut(|c| c.push(id));
                         pending.set(None);
                     });

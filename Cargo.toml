@@ -43,12 +43,10 @@ unsafe_code = "deny"
 
 [workspace.dependencies]
 # ── AllSource ────────────────────────────────────────────────────────────────
+# `resilience` alone: `apps/api` uses allframe as a library for
+# `KeyedRateLimiter`, not as its router, health or OpenAPI framework.
 allframe = { version = "0.1.29", default-features = false, features = [
-  "health",
-  "openapi",
-  "rate-limit",
   "resilience",
-  "router",
 ] }
 allsource = { version = "0.31.1", default-features = false, features = [
   "projection-worker",
@@ -86,7 +84,7 @@ tokio = { version = "1.53", features = [
 ] }
 tower-http = { version = "0.7.0", features = ["cors", "trace"] }
 # The OAuth pending-origin cookie (apps/api `infrastructure::auth::oauth_glue`):
-# HMAC-SHA256 over a base64url payload. `hmac` 0.13 pairs with the sha2 0.11 above.
+# HMAC-SHA256 over a base64url payload. `hmac` 0.13 pairs with the sha2 0.11 below.
 base64 = "0.23"
 hmac = "0.13"
 url = "2"
@@ -162,7 +160,9 @@ metrics-exporter-prometheus = { version = "0.19.0", default-features = false, fe
 # `tracing` instruments the whole request path — so this is a subscriber layer
 # that ships it somewhere, not new instrumentation.
 opentelemetry = "0.33"
-opentelemetry_sdk = { version = "0.33", features = ["rt-tokio"] }
+# No `rt-tokio`: the batch span processor runs on its own thread (see below),
+# so no async runtime integration is linked.
+opentelemetry_sdk = "0.33"
 # `http-proto` rather than the default `grpc-tonic`: tonic brings its own
 # transport and TLS stack into a binary that already has two, and OTLP/HTTP is
 # accepted by every collector worth pointing at.
@@ -181,6 +181,11 @@ opentelemetry-otlp = { version = "0.33", default-features = false, features = [
   "trace",
 ] }
 tracing-opentelemetry = "0.34"
+
+# ── Tooling (source parsing in xtask and rv2-isa) ────────────────────────────
+proc-macro2 = "1.0.107"
+quote = "1"
+syn = { version = "3.0.10", features = ["full"] }
 
 # ── Internal ─────────────────────────────────────────────────────────────────
 rv2-a2ui = { path = "crates/rv2-a2ui" }
@@ -218,11 +223,6 @@ lto = true
 opt-level = "s"
 strip = true
 
-# `dx` builds the wasm bundle with its own `wasm-release` profile, NOT `release`
-# — so everything tuned above applies to the server binary and native builds
-# and never reached the browser. Defining it explicitly is what actually sizes
-# the bundle. `opt-level = "z"` over `"s"` because a wasm payload is downloaded
-# before it runs, so bytes cost more than the marginal speed does.
 # What `dx serve` builds for the browser. The dev profile's full debug info
 # and no optimisation produced a 246 MB wasm for the component gallery that
 # Chrome could not instantiate in a usable time.
@@ -231,6 +231,11 @@ inherits = "dev"
 opt-level = 1
 debug = false
 
+# `dx` builds the wasm bundle with its own `wasm-release` profile, NOT `release`
+# — so everything tuned above applies to the server binary and native builds
+# and never reached the browser. Defining it explicitly is what actually sizes
+# the bundle. `opt-level = "z"` over `"s"` because a wasm payload is downloaded
+# before it runs, so bytes cost more than the marginal speed does.
 [profile.wasm-release]
 inherits = "release"
 codegen-units = 1

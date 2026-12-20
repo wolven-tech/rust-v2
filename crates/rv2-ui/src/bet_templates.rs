@@ -38,16 +38,20 @@ pub fn ArticleTemplate(
     title: String,
     summary: String,
     sections: Vec<ArticleSection>,
+    /// The title's heading level; a page that shows several templates under
+    /// its own `h1` passes 2. Headings inside the template sit one below it.
+    #[props(default = 1)]
+    level: u8,
     #[props(default)] ad: Option<Element>,
     #[props(default)] affiliate: Option<Element>,
 ) -> Element {
     rsx! {
         Section { Container {
-            Heading { level: 1, "{title}" }
+            Heading { level, "{title}" }
             Text { "{summary}" }
             for section in sections {
                 section {
-                    Heading { level: 2, "{section.heading}" }
+                    Heading { level: level + 1, "{section.heading}" }
                     for paragraph in section.paragraphs { Text { "{paragraph}" } }
                 }
             }
@@ -59,15 +63,23 @@ pub fn ArticleTemplate(
 
 /// A directory or marketplace discovery page; the product owns its entries.
 #[component]
-pub fn DirectoryTemplate(title: String, summary: String, entries: Vec<DirectoryEntry>) -> Element {
+pub fn DirectoryTemplate(
+    title: String,
+    summary: String,
+    entries: Vec<DirectoryEntry>,
+    /// The title's heading level; a page that shows several templates under
+    /// its own `h1` passes 2. Headings inside the template sit one below it.
+    #[props(default = 1)]
+    level: u8,
+) -> Element {
     rsx! {
         Section { Container {
-            Heading { level: 1, "{title}" }
+            Heading { level, "{title}" }
             Text { "{summary}" }
             Grid { columns: 3,
                 for entry in entries {
                     Card {
-                        Heading { level: 2, "{entry.title}" }
+                        Heading { level: level + 1, "{entry.title}" }
                         Text { "{entry.description}" }
                         if safe_destination(&entry.href) {
                             TextLink { href: entry.href, "View details" }
@@ -86,11 +98,15 @@ pub fn ComparisonTemplate(
     summary: String,
     columns: Vec<String>,
     rows: Vec<CompareRow>,
+    /// The title's heading level; a page that shows several templates under
+    /// its own `h1` passes 2. Headings inside the template sit one below it.
+    #[props(default = 1)]
+    level: u8,
     #[props(default)] affiliate: Option<Element>,
 ) -> Element {
     rsx! {
         Section { Container {
-            Heading { level: 1, "{title}" }
+            Heading { level, "{title}" }
             Text { "{summary}" }
             CompareTable { caption: title, columns, rows }
             if let Some(affiliate) = affiliate { {affiliate} }
@@ -100,10 +116,19 @@ pub fn ComparisonTemplate(
 
 /// A tool or paid product landing page; the product supplies its action.
 #[component]
-pub fn ToolTemplate(title: String, summary: String, steps: Vec<Step>, action: Element) -> Element {
+pub fn ToolTemplate(
+    title: String,
+    summary: String,
+    steps: Vec<Step>,
+    action: Element,
+    /// The title's heading level; a page that shows several templates under
+    /// its own `h1` passes 2. Headings inside the template sit one below it.
+    #[props(default = 1)]
+    level: u8,
+) -> Element {
     rsx! {
         Section { Container {
-            Hero { headline: title, subheadline: summary, actions: action }
+            Hero { headline: title, subheadline: summary, actions: action, level }
             StepList { steps }
         } }
     }

@@ -35,7 +35,8 @@
 
 #![allow(non_snake_case)] // Dioxus components are PascalCase by convention.
 
-mod internal;
+#[doc(hidden)]
+pub mod dom;
 
 // Primitives
 pub mod avatar;

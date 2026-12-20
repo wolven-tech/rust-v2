@@ -18,7 +18,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, next_id, offset_width, prefers_motion_script, sleep};
+use crate::internal::{KIT_CSS, class_list, next_id, offset_width, sleep};
 
 const CSS: Asset = asset!("/assets/inspected-agent-card-scene.css");
 
@@ -140,11 +140,7 @@ pub(crate) fn use_guide_clock(root_id: String, clock: GuideClock) {
     });
     use_hook(move || {
         spawn(async move {
-            let allowed = document::eval(&format!("return {};", prefers_motion_script()))
-                .await
-                .ok()
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false);
+            let allowed = crate::internal::motion_allowed(false);
             if !allowed {
                 motion_on.set(false);
                 active.set(rest_step);

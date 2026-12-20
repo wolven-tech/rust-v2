@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -182,7 +182,7 @@ pub fn WorkerFleetPanelDemo() -> Element {
                 },
                 on_pick: move |s: SubAgent| last.set(format!("pick {}", s.name)),
                 on_respond: move |(s, a): (SubAgent, RespondAction)| last.set(format!("{a:?} {}", s.name)),
-                clock_now_ms: Some(gallery_now()),
+                clock_now_ms: Some(NOW_MS),
             }
             div { class: "gl-out", "data-out": "worker-fleet-panel", "{last()}" }
         }

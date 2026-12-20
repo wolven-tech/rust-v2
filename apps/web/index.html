@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <!-- Dioxus does not set the document language. DiscoveryHead supplies each route's title. -->
-<html lang="en">
+<html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="Product fact record" />
+    <!-- An empty title gives each route's title its place inside <head>; without one Dioxus writes it before the doctype. -->
+    <title></title>
     {style_include}
+    <!-- page head -->
   </head>
   <body>
     <div id="main"></div>

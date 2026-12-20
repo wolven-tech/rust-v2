@@ -64,7 +64,7 @@ Text and number props take a literal or a path. Input `value` must be a path:
 a field the user types into writes to the data model, and a literal has nowhere
 to write. `Button.action` is A2UI's `{"event": {"name", "context"}}`.
 
-`Tone::OnInk`, `Variant::Link` and the overlay, motion and tactile modules are
+`Tone::OnInk` and the overlay, motion and tactile modules are
 not in v1: none of them is meaningful on a surface an agent places inside an
 app page.
 

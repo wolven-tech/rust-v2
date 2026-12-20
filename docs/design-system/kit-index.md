@@ -94,7 +94,7 @@ Placed by an agent with these wire props:
 | `variant` | `primary / secondary / outline / danger / ghost` | — | Emphasis. |
 | `action` | `{event: {name, context}}` | — | The event sent when pressed. |
 
-Example, `apps/web/src/kit_catalogue.rs:100`:
+Example, `apps/web/src/pages/kit/catalogue.rs:78`:
 
 ```rust
 Button { size: Size::Small, onclick: move |_| elapsed += 15, "+15s" }
@@ -124,7 +124,7 @@ client-side routing.
 | `disabled` | `bool` | `false` | Renders the link with no `href`. `pointer-events: none` alone, which is what the hand-written version did, stops a mouse and nothing else: the link stays in the tab order and Enter still follows it. An anchor without an `href` is not focusable and cannot be followed at all, which is what "disabled" has to mean. |
 | `children` | `Element` | — |  |
 
-Example, `apps/app/src/views.rs:359`:
+Example, `apps/app/src/views.rs:393`:
 
 ```rust
 LinkButton {
@@ -185,10 +185,10 @@ The arrow is `aria-hidden` — it is decoration, and a screen reader reading
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/page.rs:135`:
+Example, `apps/web/src/library/page.rs:138`:
 
 ```rust
-ArrowLink { href: "/components", "Back to the library" }
+ArrowLink { href: index, "Back to the library" }
 ```
 
 
@@ -202,15 +202,12 @@ Displays an eligible offer with its commission disclosure.
 |---|---|---|---|
 | `offer` | `AffiliateOffer` | required |  |
 
-Example, `apps/web/src/kit_catalogue.rs:47`:
+Example, `apps/web/src/pages/kit/templates.rs:17`:
 
 ```rust
 AffiliateLink { offer: AffiliateOffer {
-    label: "Example offer".into(),
-    url: "https://example.com/offer".into(),
-    merchant_approved: true,
-    placement_approved: true,
-    product_verified: true,
+label: "Example offer".into(), url: "https://example.com/offer".into(),
+merchant_approved: true, placement_approved: true, product_verified: true,
 } }
 ```
 
@@ -250,7 +247,7 @@ Placed by an agent with these wire props:
 | `help` | `string \| {path}` | — | A line under the field. |
 | `inputType` | `text / email / number` | — | The input's type. |
 
-Example, `apps/web/src/kit_records.rs:80`:
+Example, `apps/web/src/pages/kit/records.rs:74`:
 
 ```rust
 TextField { label: "Name", value: note(), oninput: move |e: FormEvent| note.set(e.value()) }
@@ -278,7 +275,7 @@ Pinned by tests:
 | `error` | `Option<String>` | `Default` |  |
 | `oninput` | `EventHandler<FormEvent>` | required |  |
 
-Example, `apps/app/src/views.rs:193`:
+Example, `apps/app/src/views.rs:208`:
 
 ```rust
 TextArea {
@@ -442,7 +439,7 @@ Placed by an agent with these wire props:
 | `pad` | `default / none / roomy` | — | Inner spacing. |
 | `surface` | `flat / slab` | — | flat: hairline border. slab: ink border and offset shadow. |
 
-Example, `apps/web/src/kit_records.rs:161`:
+Example, `apps/web/src/pages/kit/records.rs:155`:
 
 ```rust
 Card { surface: Surface::Slab, pad: Pad::Roomy,
@@ -473,17 +470,25 @@ the cheapest navigation a marketing site has, and it needs no router.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:21`:
+Example, `apps/web/src/pages/about.rs:19`:
 
 ```rust
-Section { id: "figures",
-    Container {
-        Eyebrow { "Default theme" }
-        Heading { "Figures that arrive" }
-        Text { class: "mt-2", tone: Tone::Muted,
-            "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
+Section {
+    Container { width: Width::Prose,
+        Eyebrow { "Product foundation" }
+        Heading { level: 1, size: HeadingSize::Display, "About {PUBLIC_PRODUCT_NAME}" }
+        Text { class: "mt-4", tone: Tone::Muted,
+            "One Cargo workspace: Axum API, public Dioxus site, browser app, and \
+             AllSource underneath. Product identity stays outside shared crates."
         }
-        Figures {}
+        NavigationRail {
+            label: "About sections",
+            items: vec![
+                NavLink::new("01 Foundation", "#foundation"),
+                NavLink::new("02 Browser boundary", "#boundary"),
+                NavLink::new("03 Release gate", "#release"),
+            ],
+        }
     }
 }
 ```
@@ -504,16 +509,22 @@ padding — never for its width, which is what [`Width`] is for.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:22`:
+Example, `apps/app/src/views.rs:87`:
 
 ```rust
 Container {
-    Eyebrow { "Default theme" }
-    Heading { "Figures that arrive" }
-    Text { class: "mt-2", tone: Tone::Muted,
-        "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
+    if let Some(message) = sign_out_error() {
+        ErrorBanner { message: "Sign-out failed, so you are still signed in: {message}" }
     }
-    Figures {}
+    match &*bootstrap.read() {
+        Some(Err(error)) => rsx! {
+            ErrorBanner {
+                message: "Could not reach the API: {error}",
+                onretry: move |_| bootstrap.restart(),
+            }
+        },
+        _ => rsx! { Outlet::<Route> {} },
+    }
 }
 ```
 
@@ -540,7 +551,7 @@ Placed by an agent with these wire props:
 | `children` | `[component id]` | required | Ids of the components inside, in order. |
 | `columns` | `integer 1–4` | — | Columns at full width. Default 3. |
 
-Example, `apps/web/src/kit_catalogue.rs:62`:
+Example, `apps/web/src/pages/kit/catalogue.rs:40`:
 
 ```rust
 Grid { columns: 2, class: "mt-6 items-start gap-8",
@@ -580,7 +591,7 @@ Horizontal rule.
 |---|---|---|---|
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/pages/about.rs:40`:
+Example, `apps/web/src/pages/about.rs:37`:
 
 ```rust
 Divider {}
@@ -603,7 +614,7 @@ the same place.
 |---|---|---|---|
 | `items` | `Vec<QandA>` | required |  |
 
-Example, `apps/web/src/pages/home.rs:153`:
+Example, `apps/web/src/pages/home.rs:142`:
 
 ```rust
 Faq {
@@ -654,10 +665,10 @@ Placed by an agent with these wire props:
 | `level` | `integer 1–4` | — | h1 to h4. Default 2. |
 | `size` | `section / display / title / card` | — | Visual size. |
 
-Example, `apps/web/src/kit_catalogue.rs:24`:
+Example, `apps/web/src/pages/kit/catalogue.rs:83`:
 
 ```rust
-Heading { "Figures that arrive" }
+Heading { level: 3, "Local composer" }
 ```
 
 
@@ -680,12 +691,10 @@ Placed by an agent with these wire props:
 | `text` | `string \| {path}` | required | The paragraph. |
 | `tone` | `default / muted / small / lead` | — | Size and emphasis. |
 
-Example, `apps/web/src/kit_catalogue.rs:25`:
+Example, `apps/web/src/pages/kit/catalogue.rs:43`:
 
 ```rust
-Text { class: "mt-2", tone: Tone::Muted,
-    "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
-}
+Text { tone: Tone::Muted, "roles counted this week" }
 ```
 
 
@@ -703,10 +712,10 @@ to `<h3>` would put a meaningless entry in the document outline.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:23`:
+Example, `apps/web/src/library/index.rs:43`:
 
 ```rust
-Eyebrow { "Default theme" }
+Eyebrow { "rv2-kit and rv2-affect" }
 ```
 
 
@@ -778,7 +787,7 @@ Opt-in finite page entrance. Reduced-motion users receive no animation.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/shell.rs:25`:
+Example, `apps/web/src/shell.rs:31`:
 
 ```rust
 PageEntrance { {children} }
@@ -812,7 +821,7 @@ Small pill label.
 | `colour` | `Option<String>` | `Default` | A CSS colour this badge takes for its text and border, instead of a fill. Exists so a set of badges can encode a category rather than merely label it. A reader scanning a long list sees the colour before they read the word, which is the whole reason a category has a colour. |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_records.rs:134`:
+Example, `apps/web/src/pages/kit/records.rs:128`:
 
 ```rust
 Badge { fill: BadgeFill::Tint, "12" }
@@ -849,7 +858,7 @@ the most common way a list UI lies to the user.
 | `description` | `Option<String>` | `Default` |  |
 | `action` | `Option<Element>` | `Default` |  |
 
-Example, `apps/app/src/views.rs:217`:
+Example, `apps/app/src/views.rs:232`:
 
 ```rust
 EmptyState {
@@ -867,7 +876,7 @@ EmptyState {
 |---|---|---|---|
 | `lines` | `u32` | `3` |  |
 
-Example, `apps/app/src/views.rs:208`:
+Example, `apps/app/src/views.rs:223`:
 
 ```rust
 Skeleton { lines: 4 }
@@ -949,7 +958,7 @@ Compact route, policy, or article index.
 | `current` | `Option<String>` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/pages/about.rs:30`:
+Example, `apps/web/src/pages/about.rs:27`:
 
 ```rust
 NavigationRail {
@@ -979,7 +988,7 @@ Ordered process with optional current-step semantics.
 | `layout` | `RailLayout` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_records.rs:166`:
+Example, `apps/web/src/pages/kit/records.rs:160`:
 
 ```rust
 ProcessRail {
@@ -1010,7 +1019,7 @@ Site footer.
 | `columns` | `Vec<FooterColumn>` | `Default` |  |
 | `note` | `Option<Element>` | `Default` | Attribution or copyright line. |
 
-Example, `apps/web/src/shell.rs:26`:
+Example, `apps/web/src/shell.rs:32`:
 
 ```rust
 Footer {
@@ -1021,13 +1030,6 @@ Footer {
                 NavLink::new("How it works", "/#how-it-works"),
                 NavLink::new("Pricing", "/#pricing"),
                 NavLink::new("FAQ", "/#faq"),
-            ],
-        ),
-        FooterColumn::new(
-            "Legal",
-            vec![
-                NavLink::new("Privacy", "/privacy"),
-                NavLink::new("Terms", "/terms"),
             ],
         ),
         FooterColumn::new(
@@ -1058,8 +1060,9 @@ belongs here.
 | `eyebrow` | `Option<String>` | `Default` |  |
 | `actions` | `Option<Element>` | `Default` | Call-to-action row. |
 | `media` | `Option<Element>` | `Default` | Illustration or screenshot, rendered beside the copy on wide screens. |
+| `level` | `u8` | `1` | The headline's heading level; 1 unless the page has its own `h1`. |
 
-Example, `apps/web/src/pages/home.rs:36`:
+Example, `apps/web/src/pages/home.rs:32`:
 
 ```rust
 Hero {
@@ -1088,7 +1091,7 @@ Numbered card in a feature grid.
 | `step` | `Option<u8>` | `Default` |  |
 | `action` | `Option<Element>` | `Default` | Trailing link, e.g. an `ArrowLink`. |
 
-Example, `apps/web/src/pages/home.rs:72`:
+Example, `apps/web/src/pages/home.rs:63`:
 
 ```rust
 FeatureCard {
@@ -1116,7 +1119,7 @@ a step is inserted.
 |---|---|---|---|
 | `steps` | `Vec<Step>` | required |  |
 
-Example, `apps/web/src/pages/home.rs:56`:
+Example, `apps/web/src/pages/home.rs:49`:
 
 ```rust
 StepList {
@@ -1144,7 +1147,7 @@ digits align down the column.
 | `facts` | `Vec<Fact>` | required |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:120`:
+Example, `apps/web/src/pages/kit/catalogue.rs:98`:
 
 ```rust
 FactList {
@@ -1176,7 +1179,7 @@ One-off or subscription price block.
 | `action` | `Option<Element>` | `Default` |  |
 | `note` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/pages/home.rs:124`:
+Example, `apps/web/src/pages/home.rs:113`:
 
 ```rust
 PricingCard {
@@ -1214,13 +1217,15 @@ A guide with optional product-owned advertising and partner placements.
 | `title` | `String` | required |  |
 | `summary` | `String` | required |  |
 | `sections` | `Vec<ArticleSection>` | required |  |
+| `level` | `u8` | `1` | The title's heading level; a page that shows several templates under its own `h1` passes 2. Headings inside the template sit one below it. |
 | `ad` | `Option<Element>` | `Default` |  |
 | `affiliate` | `Option<Element>` | `Default` |  |
 
-Example, `apps/web/src/kit_templates.rs:10`:
+Example, `apps/web/src/pages/kit/templates.rs:12`:
 
 ```rust
 ArticleTemplate {
+    level: 2,
     title: "Example guide",
     summary: "Example content for an editorial bet.",
     sections: vec![ArticleSection { heading: "Before choosing".into(), paragraphs: vec!["Compare the details that matter to your situation.".into()] }],
@@ -1248,12 +1253,14 @@ A sourced comparison with a responsive row per criterion.
 | `summary` | `String` | required |  |
 | `columns` | `Vec<String>` | required |  |
 | `rows` | `Vec<CompareRow>` | required |  |
+| `level` | `u8` | `1` | The title's heading level; a page that shows several templates under its own `h1` passes 2. Headings inside the template sit one below it. |
 | `affiliate` | `Option<Element>` | `Default` |  |
 
-Example, `apps/web/src/kit_templates.rs:19`:
+Example, `apps/web/src/pages/kit/templates.rs:22`:
 
 ```rust
 ComparisonTemplate {
+    level: 2,
     title: "Example comparison",
     summary: "Example data only.",
     columns: vec!["Criterion".into(), "Option A".into(), "Option B".into()],
@@ -1277,14 +1284,16 @@ A directory or marketplace discovery page; the product owns its entries.
 | `title` | `String` | required |  |
 | `summary` | `String` | required |  |
 | `entries` | `Vec<DirectoryEntry>` | required |  |
+| `level` | `u8` | `1` | The title's heading level; a page that shows several templates under its own `h1` passes 2. Headings inside the template sit one below it. |
 
-Example, `apps/web/src/kit_templates.rs:25`:
+Example, `apps/web/src/pages/kit/templates.rs:29`:
 
 ```rust
 DirectoryTemplate {
+    level: 2,
     title: "Example directory",
     summary: "Example entries only.",
-    entries: vec![DirectoryEntry { title: "Example listing".into(), description: "A sample entry.".into(), href: "/kit".into() }],
+    entries: vec![DirectoryEntry { title: "Example listing".into(), description: "A sample entry.".into(), href: Route::Kit {}.to_string() }],
 }
 ```
 
@@ -1306,15 +1315,17 @@ A tool or paid product landing page; the product supplies its action.
 | `summary` | `String` | required |  |
 | `steps` | `Vec<Step>` | required |  |
 | `action` | `Element` | required |  |
+| `level` | `u8` | `1` | The title's heading level; a page that shows several templates under its own `h1` passes 2. Headings inside the template sit one below it. |
 
-Example, `apps/web/src/kit_templates.rs:30`:
+Example, `apps/web/src/pages/kit/templates.rs:35`:
 
 ```rust
 ToolTemplate {
+    level: 2,
     title: "Example tool",
     summary: "Example workflow for a product bet.",
     steps: vec![Step::new("Add details", "Provide the inputs."), Step::new("Review", "Check the result.")],
-    action: rsx! { LinkButton { href: "/kit", "Open example" } },
+    action: rsx! { LinkButton { href: Route::Kit {}.to_string(), "Open example" } },
 }
 ```
 
@@ -1342,7 +1353,7 @@ mouse user sees is not withheld from a keyboard user.
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_records.rs:164`:
+Example, `apps/web/src/pages/kit/records.rs:158`:
 
 ```rust
 PressButton { press: Press::Offset, class: "mt-4", "Send the card" }
@@ -1369,7 +1380,7 @@ Pinned by tests:
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/pages/kit.rs:85`:
+Example, `apps/web/src/pages/kit/mod.rs:87`:
 
 ```rust
 PressLink { href: "#cards", icon: STAR_ICON.to_string(), "Find an activity" }
@@ -1401,7 +1412,7 @@ State is the caller's: `saved` in, `ontoggle` with the next value out.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/pages/kit.rs:124`:
+Example, `apps/web/src/pages/kit/mod.rs:120`:
 
 ```rust
 SaveToggle {
@@ -1436,7 +1447,7 @@ toggles.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:53`:
+Example, `apps/web/src/library/index.rs:49`:
 
 ```rust
 ChipGroup { label: "Filter by group", class: "lib-chips",
@@ -1476,7 +1487,7 @@ colour alone.
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:54`:
+Example, `apps/web/src/library/index.rs:50`:
 
 ```rust
 Chip {
@@ -1513,7 +1524,7 @@ once per card rather than twice.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/pages/kit.rs:117`:
+Example, `apps/web/src/pages/kit/mod.rs:113`:
 
 ```rust
 MediaCard {
@@ -1563,7 +1574,7 @@ where [`crate::ProductHeader`]'s sticky app bar would read as software.
 | `current` | `Option<String>` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/pages/kit.rs:61`:
+Example, `apps/web/src/pages/kit/mod.rs:63`:
 
 ```rust
 Masthead {
@@ -1575,7 +1586,7 @@ Masthead {
         NavLink::route("press", "Buttons", "#press"),
         NavLink::route("chips", "Chips", "#chips"),
         NavLink::route("cards", "Cards", "#cards"),
-        NavLink::route("collection", "A2UI collection", "/a2ui"),
+        NavLink::route("collection", "A2UI collection", Route::Collection {}.to_string()),
     ],
     current: "press",
 }
@@ -1597,7 +1608,7 @@ it inside a `position: relative` parent.
 |---|---|---|---|
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/pages/kit.rs:78`:
+Example, `apps/web/src/pages/kit/mod.rs:80`:
 
 ```rust
 Sparkle {}
@@ -1627,7 +1638,7 @@ Placed by an agent with these wire props:
 | `stats` | `[{label, value, note?, lean?}]` | required | The figures, in order. |
 | `density` | `compact / hero` | — | compact: a summary row. hero: the band the page is about. |
 
-Example, `apps/web/src/pages/kit.rs:151`:
+Example, `apps/web/src/pages/kit/mod.rs:144`:
 
 ```rust
 StatStrip {
@@ -1676,7 +1687,7 @@ Placed by an agent with these wire props:
 | `context` | `string \| {path}` | — | The period or basis. |
 | `lean` | `neutral / good / close / bad` | — | Whether the figure is good news. |
 
-Example, `apps/web/src/pages/kit.rs:174`:
+Example, `apps/web/src/pages/kit/mod.rs:167`:
 
 ```rust
 ResultPanel { label: "True cost", value: "£18.40", context: format!("per session, {}", period()),
@@ -1725,7 +1736,7 @@ Placed by an agent with these wire props:
 | `warnAt` | `number 0–1` | — | Share of max from which the fill shows caution. |
 | `criticalAt` | `number 0–1` | — | Share of max from which the fill shows fault. |
 
-Example, `apps/web/src/pages/kit.rs:171`:
+Example, `apps/web/src/pages/kit/mod.rs:164`:
 
 ```rust
 Meter { label: "Monthly budget", value: 212.0, max: 250.0, readout: "£212 of £250", warn_at: 0.8, critical_at: 0.95, ticks: 10 }
@@ -1754,7 +1765,7 @@ reads as one whole filling once.
 | `parts` | `Vec<Part>` | required |  |
 | `arrive` | `crate::Arrive` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:68`:
+Example, `apps/web/src/pages/kit/catalogue.rs:46`:
 
 ```rust
 SplitBar {
@@ -1800,7 +1811,7 @@ Placed by an agent with these wire props:
 | `title` | `string \| {path}` | — | The verdict in words. |
 | `verdict` | `note / clear / caution / stop` | — | What the callout is telling the reader. stop is announced as an alert. |
 
-Example, `apps/web/src/pages/kit.rs:200`:
+Example, `apps/web/src/pages/kit/mod.rs:193`:
 
 ```rust
 Callout { verdict: Verdict::Clear, title: "Applies", "The offer clears the floor by £38." }
@@ -1828,7 +1839,7 @@ a note and what to do next.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/pages/kit.rs:185`:
+Example, `apps/web/src/pages/kit/mod.rs:178`:
 
 ```rust
 Receipt {
@@ -1888,7 +1899,7 @@ Placed by an agent with these wire props:
 | `suffix` | `string \| {path}` | — | A unit after the number. |
 | `help` | `string \| {path}` | — | A line under the field. |
 
-Example, `apps/web/src/pages/kit.rs:163`:
+Example, `apps/web/src/pages/kit/mod.rs:156`:
 
 ```rust
 UnitField { label: "Price per kWh, pence", value: price(), suffix: "p/kWh", oninput: move |e: FormEvent| price.set(e.value()) }
@@ -1918,7 +1929,7 @@ It filters one panel rather than switching between panels. Buttons with
 | `flow` | `SegmentFlow` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:111`:
+Example, `apps/web/src/pages/kit/catalogue.rs:89`:
 
 ```rust
 SegmentedControl {
@@ -1958,7 +1969,7 @@ parameter grid. [`SegmentedControl`] is the compact form for short labels.
 | `onchange` | `EventHandler<String>` | required |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_records.rs:154`:
+Example, `apps/web/src/pages/kit/records.rs:148`:
 
 ```rust
 ChoiceGroup {
@@ -2002,7 +2013,7 @@ focuses the first focusable element.
 | `alert` | `bool` | `false` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_records.rs:74`:
+Example, `apps/web/src/pages/kit/records.rs:68`:
 
 ```rust
 Dialog {
@@ -2048,7 +2059,7 @@ dismissed and the confirm button is busy; on failure it stays open with
 | `error` | `Option<String>` | `Default` |  |
 | `children` | `Element` | `Default` |  |
 
-Example, `apps/web/src/kit_records.rs:99`:
+Example, `apps/web/src/pages/kit/records.rs:93`:
 
 ```rust
 ConfirmDialog {
@@ -2095,7 +2106,7 @@ button whose label changes, so a status beside it speaks the armed label.
 | `size` | `Size` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_records.rs:56`:
+Example, `apps/web/src/pages/kit/records.rs:50`:
 
 ```rust
 ArmedDeleteButton {
@@ -2126,25 +2137,19 @@ Mount once above everything that raises a toast.
 |---|---|---|---|
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_records.rs:19`:
+Example, `apps/web/src/pages/kit/records.rs:19`:
 
 ```rust
 ToastProvider {
-    Section { id: "decisions",
-        Container {
-            Eyebrow { "Default theme" }
-            Heading { "Asking and telling" }
-            Text { class: "mt-2", tone: Tone::Muted,
-                "A native modal dialog, a drawer, a destructive confirm, a two-click delete and toasts that wait while you read them."
-            }
-            Overlays {}
-        }
+    PageSection {
+        id: "decisions",
+        eyebrow: "Default theme",
+        title: "Asking and telling",
+        lede: "A native modal dialog, a drawer, a destructive confirm, a two-click delete and toasts that wait while you read them.",
+        Overlays {}
     }
-    Section { id: "records",
-        Container {
-            Heading { "Records and choices" }
-            Records {}
-        }
+    PageSection { id: "records", title: "Records and choices",
+        Records {}
     }
     Toaster {}
 }
@@ -2160,7 +2165,7 @@ Where toasts render. Mount once, inside the [`ToastProvider`].
 A named `region` landmark rather than a live region: each toast carries its
 own `alert` or `status`, and a live container would announce it twice.
 
-Example, `apps/web/src/kit_records.rs:36`:
+Example, `apps/web/src/pages/kit/records.rs:30`:
 
 ```rust
 Toaster {}
@@ -2190,7 +2195,7 @@ Placed by an agent with these wire props:
 | `text` | `string \| {path}` | required | One or two words. |
 | `verdict` | `note / clear / caution / stop` | — | The colour that repeats the word. |
 
-Example, `apps/web/src/kit_records.rs:127`:
+Example, `apps/web/src/pages/kit/records.rs:121`:
 
 ```rust
 Stamp { verdict: Verdict::Caution, "Open" }
@@ -2218,7 +2223,7 @@ verification grid.
 | `gates` | `Vec<Gate>` | required |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_records.rs:91`:
+Example, `apps/web/src/pages/kit/records.rs:85`:
 
 ```rust
 GateList {
@@ -2251,7 +2256,7 @@ receipt.
 | `lines` | `Vec<Redline>` | required |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_records.rs:146`:
+Example, `apps/web/src/pages/kit/records.rs:140`:
 
 ```rust
 RedlineDiff {
@@ -2286,7 +2291,7 @@ comparison, All Source's pricing matrix and Move to Own's responsive table.
 | `highlight` | `Option<usize>` | `Default` | Index into the options (not counting the label column) to set apart: the recommended plan, the reader's current choice. |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/kit_records.rs:178`:
+Example, `apps/web/src/pages/kit/records.rs:172`:
 
 ```rust
 CompareTable {
@@ -2326,7 +2331,7 @@ A CSS counter holds a signed 32-bit integer, so the visible digits stop at
 |---|---|---|---|
 | `value` | `u32` | required |  |
 
-Example, `apps/web/src/kit_catalogue.rs:64`:
+Example, `apps/web/src/pages/kit/catalogue.rs:42`:
 
 ```rust
 Tally { value: 174 }
@@ -2355,7 +2360,7 @@ line. The stroke colour is the `--rv2-spark-stroke` hook.
 | `values` | `Vec<f64>` | required |  |
 | `label` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:78`:
+Example, `apps/web/src/pages/kit/catalogue.rs:56`:
 
 ```rust
 Sparkline { values: vec![61.0, 60.0, 62.0, 59.0, 58.0, 57.0], label: "Resting heart rate, falling over 6 weeks" }
@@ -2386,7 +2391,7 @@ themselves when there are no rows; the table owns no copy.
 | `total` | `Option<LedgerRow>` | `Default` |  |
 | `action_label` | `String` | `"Actions".to_string()` | The header of the trailing action column, when any row has an action. |
 
-Example, `apps/web/src/kit_catalogue.rs:153`:
+Example, `apps/web/src/pages/kit/catalogue.rs:131`:
 
 ```rust
 LedgerTable {
@@ -2424,7 +2429,7 @@ The kit has no date library, so the caller passes the date twice: ISO for
 | `dated` | `Dated` | `Default` |  |
 | `href` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:163`:
+Example, `apps/web/src/pages/kit/catalogue.rs:141`:
 
 ```rust
 Citation { source: "the school's inspection report", date_iso: "2026-09-24", date_text: "24 Sep 2026", dated: Dated::Checked, href: "https://reports.ofsted.gov.uk/" }
@@ -2452,11 +2457,10 @@ the client and still leaves the `href` for a new tab or no script.
 | `label` | `String` | required |  |
 | `items` | `Vec<QueueItem>` | required |  |
 | `empty` | `String` | required | Shown instead of the list when it is empty. |
-| `reason` | `ReasonStyle` | `Default` |  |
 | `numbered` | `bool` | `Default` | Prints 01, 02… beside each row for a queue read by position. |
 | `on_open` | `Option<EventHandler<(MouseEvent, String)>>` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:164`:
+Example, `apps/web/src/pages/kit/catalogue.rs:142`:
 
 ```rust
 AttentionQueue {
@@ -2521,7 +2525,7 @@ inside it, so this one call goes through `document::eval`, as `Dialog`'s
 | `label` | `String` | `"More actions".to_string()` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:136`:
+Example, `apps/web/src/pages/kit/catalogue.rs:114`:
 
 ```rust
 RowMenu { id: "kit-row-refund",
@@ -2551,7 +2555,7 @@ text; this is for the definition someone may want once.
 | `title` | `String` | required |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:107`:
+Example, `apps/web/src/pages/kit/catalogue.rs:85`:
 
 ```rust
 HelpTip { id: "kit-scope-help", label: "Explain what counts as a scope change", title: "What counts as a scope change?",
@@ -2613,7 +2617,7 @@ Children are the run controls.
 | `warn_pct` | `u8` | `80` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/kit_catalogue.rs:92`:
+Example, `apps/web/src/pages/kit/catalogue.rs:70`:
 
 ```rust
 SectionTimer {
@@ -2645,7 +2649,7 @@ only the colour.
 |---|---|---|---|
 | `boundary` | `Boundary` | `Default` |  |
 
-Example, `apps/web/src/kit_catalogue.rs:106`:
+Example, `apps/web/src/pages/kit/catalogue.rs:84`:
 
 ```rust
 BoundaryPill {}
@@ -2669,7 +2673,7 @@ ran: "Grounded in 4 checklist facts · local only".
 | `boundary` | `Boundary` | `Default` |  |
 | `noun` | `String` | `"facts".to_string()` | What was cited, plural. |
 
-Example, `apps/web/src/kit_catalogue.rs:118`:
+Example, `apps/web/src/pages/kit/catalogue.rs:96`:
 
 ```rust
 GroundingNote { cited: 4, noun: "checklist facts" }
@@ -2782,9 +2786,6 @@ lost against them by stylesheet order (UI5). A product page once relied on
 that for every verdict chip it drew.
 
 - `Default` — A plain label.
-- `Takeable` — The thing labelled passes the reader's filter. Spent on nothing else.
-- `Strong` — The emphatic one of a pair, said with fill rather than a hue.
-- `Quiet` — The quiet one of the same pair: present, not asserted.
 - `Tint` — A count beside a heading or tab: the parent's text colour at low strength, so it re-tints with whatever it sits in.
 
 
@@ -2854,7 +2855,6 @@ What a [`Citation`]'s date records.
 
 - `Captured` — When the figure was copied from the source.
 - `Checked` — When the source was last read and still said this.
-- `Published` — When the source itself was published.
 
 ```rust
 fn word(self) -> &'static str
@@ -2929,8 +2929,6 @@ The foil pattern under the light.
 
 - `Sunburst` — Rays from a point. The classic.
 - `Cosmos` — A swirl, for the cosmic ones.
-- `Linear` — Vintage vertical streaks.
-- `Rainbow` — Full spectrum.
 
 
 ### FooterColumn
@@ -3185,16 +3183,6 @@ Which way a [`ProcessRail`] runs.
 - `Column` — Steps stacked: a timeline beside the content it tracks, or a stepper in a narrow column. Edit Scope's timeline and Reefdose's stepper.
 
 
-### ReasonStyle
-
-enum in `queue`
-
-How a row's reason reads.
-
-- `Prose`
-- `Evidence` — Measured evidence — "3 sessions missed" — in mono tabular digits.
-
-
 ### Redline
 
 struct in `readout`
@@ -3259,7 +3247,6 @@ enum in `layout`
 
 Vertical rhythm between page sections.
 
-- `Tight`
 - `Default`
 - `Loose`
 
@@ -3396,7 +3383,6 @@ stretches the inputs.
 - `Narrow`
 - `Prose`
 - `Default`
-- `Wide`
 
 
 ### clock

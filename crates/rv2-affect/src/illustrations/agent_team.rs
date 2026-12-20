@@ -11,7 +11,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, prefers_motion_script, sleep};
+use crate::dom::{class_list, next_id, prefers_motion_script, sleep};
 
 const CSS: Asset = asset!("/assets/agent-team.css");
 const SPRITE: &str = include_str!("../../assets/agent-team.svg");

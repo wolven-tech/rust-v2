@@ -6,14 +6,15 @@
 
 use dioxus::prelude::*;
 use rv2_gallery::registry::{Entry, Group};
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
 use super::icons::{Glyph, Icon, group_glyph};
 use super::{RawButton, RawLink, RawSearch, grouped, matches, segments, sorted, terms};
+use crate::dom;
+use crate::router::{Route, component_href};
 
 const STORAGE_KEY: &str = "rv2-library";
-
-const READ_STATE: &str =
-    "try { return localStorage.getItem('rv2-library'); } catch (e) { return null; }";
 
 /// Installed once per page: the ⌘K, Ctrl+K and `/` shortcuts, and the focus trap
 /// and Escape for the mobile drawer. Plain DOM code, so no Rust callback is needed.
@@ -118,17 +119,15 @@ fn open_from_rail(group: Group, mut collapsed: Signal<bool>, mut closed: Signal<
     collapsed.set(false);
     closed.with_mut(|list| list.retain(|item| *item != group));
     let id = format!("lib-group-{}", group.label().to_ascii_lowercase());
-    let _ = document::eval(&format!(
-        "requestAnimationFrame(() => {{ \
-           const box = document.getElementById('lib-results'); \
-           const el = document.getElementById('{id}'); \
-           if (box && el) {{ box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top; }} \
-         }});"
-    ));
-}
-
-fn go_to(slug: &str) {
-    let _ = document::eval(&format!("window.location.assign('/components/{slug}')"));
+    // Next frame: the group opened above has not rendered yet.
+    let scroll = Closure::once_into_js(move || {
+        if let (Some(scroller), Some(target)) = (dom::element("lib-results"), dom::element(&id)) {
+            dom::scroll_to(&scroller, &target, 0.0);
+        }
+    });
+    if let Some(window) = web_sys::window() {
+        let _ = window.request_animation_frame(scroll.unchecked_ref());
+    }
 }
 
 /// Arrow keys move the highlight, Enter opens it, Escape clears the query.
@@ -154,7 +153,7 @@ fn handle_key(
         Key::Enter if !query.is_empty() => {
             if let Some(entry) = entries.get(current) {
                 event.prevent_default();
-                go_to(entry.slug);
+                dom::navigate(&component_href(entry.slug));
             }
         }
         Key::Escape if !query.is_empty() => {
@@ -175,27 +174,23 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
 
     // Client only: the viewer's saved state replaces the server's defaults once read.
     use_effect(move || {
-        spawn(async move {
-            let saved = document::eval(READ_STATE)
-                .await
-                .ok()
-                .and_then(|value| value.as_str().map(str::to_string))
-                .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
-            if let Some(saved) = saved {
-                collapsed.set(saved["collapsed"].as_bool().unwrap_or(false));
-                let labels: Vec<Group> = saved["closed"]
-                    .as_array()
-                    .map(|items| {
-                        items
-                            .iter()
-                            .filter_map(|item| item.as_str().and_then(group_from_label))
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                closed.set(labels);
-            }
-            loaded.set(true);
-        });
+        let saved = dom::storage()
+            .and_then(|storage| storage.get_item(STORAGE_KEY).ok().flatten())
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
+        if let Some(saved) = saved {
+            collapsed.set(saved["collapsed"].as_bool().unwrap_or(false));
+            let labels: Vec<Group> = saved["closed"]
+                .as_array()
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|item| item.as_str().and_then(group_from_label))
+                        .collect()
+                })
+                .unwrap_or_default();
+            closed.set(labels);
+        }
+        loaded.set(true);
     });
 
     // Writes only after the read above, so the defaults cannot overwrite a saved state.
@@ -203,29 +198,26 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
         if !loaded() {
             return;
         }
-        let labels = closed()
-            .iter()
-            .map(|group| format!("\"{}\"", group.label()))
-            .collect::<Vec<_>>()
-            .join(",");
-        let state = format!("{{\"collapsed\":{},\"closed\":[{labels}]}}", collapsed());
-        let _ = document::eval(&format!(
-            "try {{ localStorage.setItem('{STORAGE_KEY}', '{state}'); }} catch (e) {{}}"
-        ));
+        let labels: Vec<&str> = closed().iter().map(|group| group.label()).collect();
+        let state = serde_json::json!({ "collapsed": collapsed(), "closed": labels }).to_string();
+        if let Some(storage) = dom::storage() {
+            let _ = storage.set_item(STORAGE_KEY, &state);
+        }
     });
 
     use_effect(move || {
         let _ = document::eval(SHORTCUTS);
-        let _ = document::eval(
-            "const box = document.getElementById('lib-results'); \
-             const el = box && box.querySelector('[aria-current=\"page\"]'); \
-             if (el) { box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3; }",
-        );
+        if let Some(scroller) = dom::element("lib-results")
+            && let Ok(Some(current)) = scroller.query_selector("[aria-current=\"page\"]")
+        {
+            let third = f64::from(scroller.client_height()) / 3.0;
+            dom::scroll_to(&scroller, &current, third);
+        }
     });
 
     use_effect(move || {
         if drawer() {
-            let _ = document::eval("document.getElementById('lib-search')?.focus();");
+            dom::focus("lib-search");
         }
     });
 
@@ -262,16 +254,12 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
         .map(|entry| format!("lib-opt-{}", entry.slug));
     let no_matches = searching && groups.is_empty();
     let all_count = sorted().len();
+    let index = Route::ComponentsIndex {}.to_string();
 
     rsx! {
         aside { class: "lib-side", aria_label: "Component library",
             div { class: "lib-top",
-                RawLink {
-                    href: "/components",
-                    class: "lib-brand",
-                    id: None,
-                    current: false,
-                    highlighted: false,
+                RawLink { href: index.clone(), class: "lib-brand",
                     span { class: "lib-mark", aria_hidden: "true", "rv2" }
                     span { class: "lib-brand-text", "Component library" }
                 }
@@ -317,7 +305,7 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
             }
             ul { class: "lib-rail-icons", aria_label: "Groups",
                 li {
-                    RawLink { href: "/components", class: "lib-rail-link", id: None, current: false, highlighted: false,
+                    RawLink { href: index.clone(), class: "lib-rail-link",
                         Icon { glyph: Glyph::Grid, size: 18 }
                         span { class: "lib-sr", "Library index" }
                     }
@@ -339,23 +327,21 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                 ul { class: "lib-top-links",
                     li {
                         RawLink {
-                            href: "/components",
+                            href: index,
                             class: "lib-link",
-                            id: None,
                             current: active.is_none() && !searching,
-                            highlighted: false,
                             Icon { glyph: Glyph::Grid }
                             "Library index"
                         }
                     }
                     li {
-                        RawLink { href: "/kit", class: "lib-link", id: None, current: false, highlighted: false,
+                        RawLink { href: Route::Kit {}.to_string(), class: "lib-link",
                             Icon { glyph: Glyph::Package }
                             "Kit"
                         }
                     }
                     li {
-                        RawLink { href: "/motion", class: "lib-link", id: None, current: false, highlighted: false,
+                        RawLink { href: Route::Motion {}.to_string(), class: "lib-link",
                             Icon { glyph: Glyph::Wave }
                             "Motion"
                         }
@@ -381,7 +367,7 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
                                     for item in group.items {
                                         li { key: "{item.entry.slug}",
                                             RawLink {
-                                                href: format!("/components/{}", item.entry.slug),
+                                                href: component_href(item.entry.slug),
                                                 class: "lib-item",
                                                 id: Some(format!("lib-opt-{}", item.entry.slug)),
                                                 current: item.current,

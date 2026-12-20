@@ -12,15 +12,7 @@ use dioxus::prelude::*;
 use rv2_affect::button::{Button, ButtonVariant};
 use rv2_affect::date_picker::{Day, GridKey, english_long, english_title, key_target, month_grid};
 
-use crate::internal::{KIT_CSS, class_list, next_id, sleep};
-
-/// Focuses the element after the next render; the grid may have just moved to another month.
-fn focus_later(id: String) {
-    spawn(async move {
-        sleep(16).await;
-        crate::internal::focus_id(&id);
-    });
-}
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/period-picker.css");
 const FALLBACK_TODAY: Day = Day {
@@ -381,7 +373,7 @@ pub fn PeriodPicker(
                             if next.month != view().month || next.year != view().year {
                                 view.set(next.start_of_month());
                             }
-                            focus_later(format!("{key_day_prefix}{}", next.iso()));
+                            crate::internal::focus_after_render(format!("{key_day_prefix}{}", next.iso()));
                         } else if event.key() == Key::Enter {
                             event.prevent_default();
                             cell_handler(focus());

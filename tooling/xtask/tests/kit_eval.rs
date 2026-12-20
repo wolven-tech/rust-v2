@@ -1,17 +1,10 @@
-#[expect(dead_code)]
-#[path = "../src/kit_eval.rs"]
-mod kit_eval;
-
-#[allow(dead_code)]
-#[path = "../src/kit_scan.rs"]
-mod kit_scan;
-
 use std::collections::BTreeMap;
 
-use kit_eval::{count_calls, judge, parse_ratchet};
+use xtask::kit_eval;
+use xtask::kit_eval::{count_calls, judge, parse_ratchet};
 
-/// The ratchet at this change's base, committed because CI checks out shallow
-/// and no git history can be read.
+/// A committed ceiling for the ratchet, so the check does not depend on local
+/// history or on a clone deep enough to read the base commit.
 const BASE_RATCHET: &str = "tooling/xtask/fixtures/kit-eval-ratchet-c3d76ac.txt";
 
 fn map(pairs: &[(&str, usize)]) -> BTreeMap<String, usize> {

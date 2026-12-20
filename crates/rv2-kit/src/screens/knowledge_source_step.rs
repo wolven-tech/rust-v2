@@ -18,7 +18,7 @@
 use dioxus::prelude::*;
 use rv2_affect::button::{Button, ButtonVariant};
 
-use crate::internal::{KIT_CSS, next_id, prefers_motion_script, sleep};
+use crate::internal::{KIT_CSS, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/knowledge-source-step.css");
 
@@ -209,11 +209,7 @@ fn stage_entries(mut entries: Signal<Vec<Entry>>, parts: &[String]) -> Option<St
 /// is Ready at once.
 fn advance_pages(mut entries: Signal<Vec<Entry>>, domain: String) {
     spawn(async move {
-        let motion = document::eval(&format!("return {};", prefers_motion_script()))
-            .await
-            .ok()
-            .and_then(|value| value.as_bool())
-            .unwrap_or(true);
+        let motion = crate::internal::motion_allowed(true);
         for path in PAGE_PATHS {
             let page = format!("{domain}{path}");
             if motion {

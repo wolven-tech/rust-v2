@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -124,7 +124,7 @@ pub fn StepProgressListDemo() -> Element {
                 list_heading: Some("Steps".to_string()),
                 agent_badge: Some(AgentBadge { display_name: "Planner".into(), mark_source: None }),
                 progress_items: items,
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 wording: ProgressWording::default(),
                 on_confirm: move |p: ProgressItem| last.set(format!("confirm {}", p.item_key)),
                 on_refuse: move |p: ProgressItem| last.set(format!("refuse {}", p.item_key)),

@@ -1,11 +1,11 @@
 mod model;
 
 use crate::PUBLIC_PRODUCT_NAME;
-use crate::head::DiscoveryHead;
-use crate::shell::Shell;
+use crate::dom::document;
+use crate::shell::Page;
 use dioxus::prelude::*;
-use model::Preview;
-use rv2_a2ui_dioxus::{A2uiSurface, Edit};
+use model::{FIELD, GROUPS, Preview};
+use rv2_a2ui_dioxus::{A2uiSurface, Edit, field_id};
 use wasm_bindgen::JsCast;
 
 macro_rules! art {
@@ -19,17 +19,6 @@ macro_rules! art {
     }
 }
 include!("art.rs");
-
-const GROUPS: &[(&str, &[&str])] = &[
-    ("Input", &["Button", "TextField", "UnitField"]),
-    ("Reading", &["Heading", "Text", "Callout", "Stamp"]),
-    ("Layout", &["Card", "Column", "Grid"]),
-    ("Output", &["Meter", "StatStrip", "ResultPanel"]),
-];
-
-fn document() -> Option<web_sys::Document> {
-    web_sys::window()?.document()
-}
 
 fn transfer_focus(from: &str, to: &str) {
     let Some(doc) = document() else { return };
@@ -67,7 +56,7 @@ pub(super) fn Collection() -> Element {
         let restore = current.write().edit(&mut surfaces.write(), &edit);
         if let Some(value) = restore
             && let Some(el) = document()
-                .and_then(|d| d.get_element_by_id(&format!("a2ui-{}-field", edit.surface_id)))
+                .and_then(|d| d.get_element_by_id(&field_id(&edit.surface_id, &edit.component_id)))
             && let Some(input) = el.dyn_ref::<web_sys::HtmlInputElement>()
         {
             input.set_value(&value);
@@ -76,23 +65,21 @@ pub(super) fn Collection() -> Element {
     let preview = current.read();
     let name = preview.spec.name;
     let (small, large) = art(name);
+    let count = rv2_a2ui::catalog::COMPONENTS.len();
     let options = GROUPS
         .iter()
         .flat_map(|(_, group)| group.iter().map(|s| (s.to_string(), s.to_string())))
         .collect();
     rsx! {
-        DiscoveryHead {
-            title: format!("A2UI collection | {PUBLIC_PRODUCT_NAME}"),
-            description: "Explore thirteen A2UI components. Try a print job and inspect the messages that render it."
-                .to_string(),
-            path: "/a2ui",
-        }
         document::Stylesheet { href: asset!("/assets/collection.css") }
         div { class: "print-shop",
-            Shell { current: "kit",
+            Page {
+                title: format!("A2UI collection | {PUBLIC_PRODUCT_NAME}"),
+                description: format!("Explore {count} A2UI components. Try a print job and inspect the messages that render it."),
+                current: "kit",
                 fieldset { class: "collection", disabled: !ready(),
                     rv2_ui::Heading { level: 1, "A2UI collection" }
-                    p { class: "catalog-note", "13 components · Local print-shop examples" }
+                    p { class: "catalog-note", "{count} components · Local print-shop examples" }
                     noscript { "Enable JavaScript to switch examples and edit values." }
                     div {
                         id: "picker-small",
@@ -153,7 +140,7 @@ pub(super) fn Collection() -> Element {
                                     surface_id: preview.id.clone(),
                                     on_action: move |request| current.write().submit(&mut surfaces.write(), request),
                                     on_edit,
-                                    field_error: preview.error.map(|err| ("field".to_owned(), err.to_owned())),
+                                    field_error: preview.error.map(|err| (FIELD.to_owned(), err.to_owned())),
                                 }
                             }
                             div { class: "proof-tools",

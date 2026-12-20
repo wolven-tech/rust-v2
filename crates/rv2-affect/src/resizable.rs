@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/resizable.css");
 

@@ -1,5 +1,5 @@
 use crate::kit::blocks::MIN;
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -131,7 +131,7 @@ pub fn TeamItem() -> Element {
                 messages: messages,
                 plan_steps: plan,
                 context_usage: usage,
-                clock_ms: gallery_now(),
+                clock_ms: NOW_MS,
                 is_paused: paused(),
                 on_toggle_pause: move |p: bool| paused.set(p),
                 spotlight_agent_id: spot(),

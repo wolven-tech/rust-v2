@@ -29,6 +29,9 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
+
+use crate::{Fallible, process, workspace_root};
 
 /// Pinned rather than `latest`: an unpinned build tool means the stylesheet can
 /// change without a single line of this repo changing.
@@ -65,7 +68,7 @@ pub struct Stylesheet {
 }
 
 /// Compile every app's stylesheet in place. Returns the byte size per app.
-pub fn build() -> Result<Vec<(&'static str, u64)>, Box<dyn std::error::Error>> {
+pub fn build() -> Fallible<Vec<(&'static str, u64)>> {
     Ok(compile(None)?
         .into_iter()
         .map(|sheet| (sheet.app, sheet.bytes))
@@ -88,8 +91,7 @@ pub fn committed(root: &Path, app: &str) -> PathBuf {
 /// them on mismatch, which meant the one command whose job is to verify nothing
 /// changed was itself the command most likely to leave a dirty tree — a panic
 /// or a Ctrl-C between the write and the restore did exactly that.
-///
-pub fn compile(out_dir: Option<&Path>) -> Result<Vec<Stylesheet>, Box<dyn std::error::Error>> {
+pub fn compile(out_dir: Option<&Path>) -> Fallible<Vec<Stylesheet>> {
     let root = workspace_root()?;
     let binary = ensure_tailwind(&root)?;
     let mut sizes = Vec::new();
@@ -115,20 +117,17 @@ pub fn compile(out_dir: Option<&Path>) -> Result<Vec<Stylesheet>, Box<dyn std::e
             .into());
         }
 
-        let status = Command::new(&binary)
-            .current_dir(&root)
-            .args([
+        process::run_with_deadline(
+            Command::new(&binary).current_dir(&root).args([
                 "-i",
                 input.to_str().unwrap(),
                 "-o",
                 output.to_str().unwrap(),
                 "--minify",
-            ])
-            .status()?;
-
-        if !status.success() {
-            return Err(format!("tailwindcss failed for {}", app.name).into());
-        }
+            ]),
+            process::step_deadline(),
+        )
+        .map_err(|error| format!("tailwindcss failed for {}: {error}", app.name))?;
 
         let bytes = std::fs::metadata(&output)?.len();
         if bytes < MIN_PLAUSIBLE_CSS_BYTES {
@@ -151,23 +150,16 @@ pub fn compile(out_dir: Option<&Path>) -> Result<Vec<Stylesheet>, Box<dyn std::e
     Ok(sizes)
 }
 
-pub fn workspace_root() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    // CARGO_MANIFEST_DIR is tooling/xtask; the root is two levels up.
-    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    Ok(manifest
-        .parent()
-        .and_then(Path::parent)
-        .ok_or("cannot locate workspace root")?
-        .to_path_buf())
-}
-
 /// Fetches the standalone CLI into `target/` on first use.
 ///
 /// `target/` rather than the repo: it is already gitignored, so a platform
-/// binary can never be committed by accident.
-fn ensure_tailwind(root: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let binary = root.join("target/tailwindcss");
-    if binary.exists() {
+/// binary can never be committed by accident. The file name carries the
+/// version, so bumping [`TAILWIND_VERSION`] fetches the new binary instead of
+/// reusing the old one, and the download lands under a `.part` name first, so
+/// an interrupted fetch never leaves a file that passes for the binary.
+fn ensure_tailwind(root: &Path) -> Fallible<PathBuf> {
+    let binary = root.join(format!("target/tailwindcss-{TAILWIND_VERSION}"));
+    if binary.is_file() {
         return Ok(binary);
     }
 
@@ -185,18 +177,27 @@ fn ensure_tailwind(root: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
     println!("fetching {url}");
 
     std::fs::create_dir_all(root.join("target"))?;
-    let status = Command::new("curl")
-        .args(["-sL", "--fail", "-o", binary.to_str().unwrap(), &url])
-        .status()?;
-    if !status.success() {
-        return Err(format!("could not download {url}").into());
-    }
+    let partial = binary.with_extension("part");
+    process::run_with_deadline(
+        Command::new("curl").args([
+            "-sL",
+            "--fail",
+            "--max-time",
+            "120",
+            "-o",
+            partial.to_str().unwrap(),
+            &url,
+        ]),
+        Duration::from_secs(130),
+    )
+    .map_err(|error| format!("could not download {url}: {error}"))?;
 
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755))?;
+        std::fs::set_permissions(&partial, std::fs::Permissions::from_mode(0o755))?;
     }
+    std::fs::rename(&partial, &binary)?;
 
     Ok(binary)
 }

@@ -15,9 +15,9 @@ name = "rv2-isa"
 path = "src/main.rs"
 
 [dependencies]
-proc-macro2 = "1"
-quote = "1"
+proc-macro2.workspace = true
+quote.workspace = true
 rv2-a2ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-syn = { version = "3", features = ["full"] }
+syn.workspace = true

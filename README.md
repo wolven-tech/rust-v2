@@ -32,7 +32,7 @@ It powers `apps/api` (Axum HTTP server), `apps/app` (authenticated Dioxus SPA), 
 |---|---|
 | **Rust** | `1.100.1` — pinned in `rust-toolchain.toml` via `rustup`; MSRV `1.89` (`rust-version` in `Cargo.toml`) |
 | **WASM target** | `wasm32-unknown-unknown` — declared in `rust-toolchain.toml` |
-| **Task runner** | `cargo install monorepo-meta` — orchestrates `meta dev`, `meta ci` |
+| **Task runner** | `cargo install monorepo-meta` — orchestrates `meta dev`; the gate is `cargo xtask ci` |
 | **Frontend CLI** | `cargo install dioxus-cli --version 0.7.10 --locked` — builds and serves Dioxus apps |
 | **Build monitor** | `cargo install bacon` — used by `meta dev` to watch the API |
 | **Gate tools** | `cargo install cargo-deny cargo-machete --locked` — supply chain and unused dependencies in `cargo xtask ci lint` |
@@ -97,7 +97,7 @@ After editing Tailwind classes, recompile: `cargo xtask styles`. The compiled CS
 
 ## Architecture
 
-21 numbered design decisions (`D1`–`D21`), risks, and open questions live in
+20 numbered design decisions (`D1`–`D20`), risks, and open questions live in
 [`docs/architecture/001-rust-v2-allsource-foundation.md`](docs/architecture/001-rust-v2-allsource-foundation.md).
 Read it before changing anything structural; code comments cite these identifiers.
 
@@ -107,8 +107,8 @@ Read it before changing anything structural; code comments cite these identifier
 2. `rv2-domain`, `rv2-api-types` — pure logic and DTOs
 3. `rv2-ui`, `rv2-client`, `rv2-ai`, `rv2-a2ui`, `rv2-a2ui-dioxus`, `rv2-affect`,
    `rv2-kit`, `rv2-gallery` — WASM-safe, no I/O. `rv2-a2ui` is the A2UI catalog
-   and validator, `rv2-a2ui-dioxus` renders it, and `rv2-gallery` holds the kit
-   demo screens behind `/kit`
+   and validator, `rv2-a2ui-dioxus` renders it, and `rv2-gallery` holds the
+   component library entries behind `/components`
 4. `rv2-allsource`, `rv2-shared`, `rv2-analytics`, `rv2-jobs` — server-only
 5. `apps/*` — leaves; HTTP handlers read/write events
 
@@ -163,7 +163,7 @@ Two probes are required in production:
 
 | Gap | Where | Why |
 |---|---|---|
-| Google OAuth not wired | `apps/api/src/infrastructure/auth/better.rs` | Needs HMAC-signed pending-origin cookie glue to avoid open redirect. Credential auth is complete. |
+| Password accounts not linked to Google | `apps/api/src/infrastructure/auth/oauth_glue.rs` | Linking by email needs both sides verified, and no verification mail is sent yet (ADR 001 D18). |
 | No session cache | `apps/api/src/infrastructure/auth/middleware.rs` | Authenticated requests cost two AllSource round-trips. Measure p99 before caching. |
 | No durable job queue | `crates/rv2-jobs` | Periodic in-process only. Every instance runs every job; nothing survives a restart. See the crate docs before adding a job. |
 | Rate limits are per-instance | `apps/api/src/infrastructure/rate_limit.rs` | In-memory. N instances allow N× the limit; restarts clear them. Correct for the current load. |
@@ -204,7 +204,7 @@ Every document is indexed by folder in [`docs/README.md`](docs/README.md). The m
 
 | Document | What it is |
 |---|---|
-| [`docs/architecture/001-rust-v2-allsource-foundation.md`](docs/architecture/001-rust-v2-allsource-foundation.md) | 21 design decisions (D1–D21), risks (R*), open questions (OQ-*). Code comments cite these identifiers. |
+| [`docs/architecture/001-rust-v2-allsource-foundation.md`](docs/architecture/001-rust-v2-allsource-foundation.md) | 20 design decisions (D1–D20), risks (R*), open questions (OQ-*). Code comments cite these identifiers. |
 | [`docs/architecture/002-generative-ai-contract.md`](docs/architecture/002-generative-ai-contract.md) | Grounded-draft and AI runtime boundaries (AI1–AI5). |
 | [`docs/architecture/003-ui-semantic-isa.md`](docs/architecture/003-ui-semantic-isa.md) | The UI kit as a closed vocabulary — registers, operands, instructions (UI1–UI9) — and the `cargo xtask ci` check that keeps apps on it. |
 | [`docs/architecture/004-a2ui-surface.md`](docs/architecture/004-a2ui-surface.md) | Agent-placed UI over A2UI v0.9.1: the rv2 catalog, atomic validation, REST/JSONL transport (A2UI1–A2UI9), and the `/runway` surface that proves it end to end. |

@@ -11,10 +11,8 @@
 #![allow(non_snake_case)]
 
 mod collection;
+mod dom;
 mod head;
-mod kit_catalogue;
-mod kit_records;
-mod kit_templates;
 mod library;
 mod pages;
 mod router;

@@ -4,34 +4,28 @@
 //! A coverage fixture like the rest of the page: each instruction is mounted
 //! with real props and live state, so a removed prop stops this compiling.
 
+use crate::shell::PageSection;
 use dioxus::prelude::*;
 use rv2_ui::{
     ArmedDeleteButton, Badge, BadgeFill, Button, Card, Choice, ChoiceGroup, CompareRow,
-    CompareTable, ConfirmDialog, Container, Dialog, DialogKind, Eyebrow, Gate, GateList, Grid,
-    Heading, Pad, Press, PressButton, ProcessRail, ProcessStep, RailLayout, Redline, RedlineDiff,
-    Section, Size, Stamp, Surface, Text, TextField, ToastProvider, Toaster, Tone, Variant, Verdict,
-    use_toast,
+    CompareTable, ConfirmDialog, Dialog, DialogKind, Gate, GateList, Grid, Heading, Pad, Press,
+    PressButton, ProcessRail, ProcessStep, RailLayout, Redline, RedlineDiff, Size, Stamp, Surface,
+    Text, TextField, ToastProvider, Toaster, Tone, Variant, Verdict, use_toast,
 };
 
 #[component]
-pub fn KitRecords() -> Element {
+pub(super) fn KitRecords() -> Element {
     rsx! {
         ToastProvider {
-            Section { id: "decisions",
-                Container {
-                    Eyebrow { "Default theme" }
-                    Heading { "Asking and telling" }
-                    Text { class: "mt-2", tone: Tone::Muted,
-                        "A native modal dialog, a drawer, a destructive confirm, a two-click delete and toasts that wait while you read them."
-                    }
-                    Overlays {}
-                }
+            PageSection {
+                id: "decisions",
+                eyebrow: "Default theme",
+                title: "Asking and telling",
+                lede: "A native modal dialog, a drawer, a destructive confirm, a two-click delete and toasts that wait while you read them.",
+                Overlays {}
             }
-            Section { id: "records",
-                Container {
-                    Heading { "Records and choices" }
-                    Records {}
-                }
+            PageSection { id: "records", title: "Records and choices",
+                Records {}
             }
             Toaster {}
         }

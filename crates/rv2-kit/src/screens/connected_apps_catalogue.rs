@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
 
+use crate::internal::text::initial_of;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/connected-apps-catalogue.css");
@@ -141,13 +142,6 @@ pub fn section_apps<'a>(apps: &[&'a App], heading: &str) -> Vec<&'a App> {
 /// Whether the request form may submit: a name is required.
 pub fn can_submit(name: &str) -> bool {
     !name.trim().is_empty()
-}
-
-fn initial_of(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().collect::<String>())
-        .unwrap_or_default()
 }
 
 #[derive(Clone, PartialEq)]

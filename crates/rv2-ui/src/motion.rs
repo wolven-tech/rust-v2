@@ -264,10 +264,6 @@ pub enum Foil {
     Sunburst,
     /// A swirl, for the cosmic ones.
     Cosmos,
-    /// Vintage vertical streaks.
-    Linear,
-    /// Full spectrum.
-    Rainbow,
 }
 
 impl Foil {
@@ -280,13 +276,6 @@ impl Foil {
             Foil::Cosmos => format!(
                 "conic-gradient(from {angle}deg at 40% 40%, #f0abfc, #67e8f9, #fde68a, #f0abfc)"
             ),
-            Foil::Linear => format!(
-                "repeating-linear-gradient({angle}deg, rgba(255,255,255,0.5) 0 2px, \
-                 transparent 2px 9px)"
-            ),
-            Foil::Rainbow => {
-                format!("linear-gradient({angle}deg, #f87171, #fbbf24, #34d399, #60a5fa, #c084fc)")
-            }
         }
     }
 }
@@ -744,7 +733,7 @@ mod tests {
     /// decorative in the worst sense.
     #[test]
     fn every_foil_paints_differently() {
-        let foils = [Foil::Sunburst, Foil::Cosmos, Foil::Linear, Foil::Rainbow];
+        let foils = [Foil::Sunburst, Foil::Cosmos];
         let mut seen = Vec::new();
         for foil in foils {
             let css = foil.background(120.0);
@@ -757,6 +746,6 @@ mod tests {
     #[test]
     fn the_foil_angle_reaches_the_css() {
         assert!(Foil::Sunburst.background(42.0).contains("42"));
-        assert!(Foil::Rainbow.background(42.0).contains("42"));
+        assert!(Foil::Cosmos.background(42.0).contains("42"));
     }
 }

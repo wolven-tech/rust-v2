@@ -7,7 +7,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::class_list;
+use crate::dom::class_list;
 
 const CSS: Asset = asset!("/assets/icon-button.css");
 

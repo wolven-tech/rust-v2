@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -74,7 +74,7 @@ pub fn ReversibleChangeLogDemo() -> Element {
             ReversibleChangeLog {
                 change_rows: at_rest,
                 actor_label: Some("Agent".to_string()),
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 reverted_keys: Some(at_rest_reverted()),
                 on_revert: move |k: Vec<String>| {
                     last.set(format!("revert {}", k.join(",")));
@@ -91,7 +91,7 @@ pub fn ReversibleChangeLogDemo() -> Element {
             ReversibleChangeLog {
                 change_rows: branched,
                 actor_label: Some("Agent".to_string()),
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 reverted_keys: Some(reverted()),
                 on_revert: move |k: Vec<String>| {
                     last.set(format!("revert {}", k.join(",")));

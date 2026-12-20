@@ -74,10 +74,6 @@ fn picker_dom(base: usize, index: usize) -> String {
     format!("kit-ac-{base}-pick-{index}")
 }
 
-fn focus_now(id: &str) {
-    focus_id_quiet(id);
-}
-
 /// The board's client rectangle, in CSS pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Board {
@@ -1211,7 +1207,7 @@ pub fn AutomationCanvas(
         e.prevent_default();
         let name = TABS[next].0;
         tab.set(name);
-        focus_now(&tab_dom(base, name));
+        focus_id_quiet(&tab_dom(base, name));
     };
 
     let sep_keys = move |e: KeyboardEvent| {
@@ -1237,12 +1233,12 @@ pub fn AutomationCanvas(
             Key::ArrowRight | Key::ArrowDown if !siblings.is_empty() => {
                 e.prevent_default();
                 let next = siblings[(index + 1) % siblings.len()].clone();
-                focus_now(&link_dom(base, &next));
+                focus_id_quiet(&link_dom(base, &next));
             }
             Key::ArrowLeft | Key::ArrowUp if !siblings.is_empty() => {
                 e.prevent_default();
                 let prev = siblings[(index + siblings.len() - 1) % siblings.len()].clone();
-                focus_now(&link_dom(base, &prev));
+                focus_id_quiet(&link_dom(base, &prev));
             }
             Key::Delete | Key::Backspace if !read_only => {
                 e.prevent_default();
@@ -1277,7 +1273,7 @@ pub fn AutomationCanvas(
             _ => return,
         };
         e.prevent_default();
-        focus_now(&picker_dom(base, next));
+        focus_id_quiet(&picker_dom(base, next));
     };
 
     rsx! {

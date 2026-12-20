@@ -1,9 +1,7 @@
 //! The browser helpers do nothing off wasm: SSR and tests have no DOM, and a
 //! helper that touched one there would panic instead of rendering.
 
-#[allow(dead_code)]
-#[path = "../src/internal.rs"]
-mod internal;
+use rv2_affect::dom as internal;
 
 use std::future::Future;
 use std::pin::pin;

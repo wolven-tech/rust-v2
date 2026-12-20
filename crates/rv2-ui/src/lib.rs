@@ -130,7 +130,7 @@ pub use crate::primitives::{
 pub use crate::product_shell::{
     NavLink, NavigationRail, PageEntrance, ProcessRail, ProcessStep, ProductHeader, RailLayout,
 };
-pub use crate::queue::{AttentionQueue, QueueItem, QueueTrail, ReasonStyle};
+pub use crate::queue::{AttentionQueue, QueueItem, QueueTrail};
 pub use crate::readout::{
     CompareRow, CompareTable, Density, Gate, GateList, Lean, Meter, Part, Redline, RedlineDiff,
     ResultPanel, SplitBar, Stat, StatStrip,

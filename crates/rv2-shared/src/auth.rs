@@ -79,13 +79,6 @@ pub struct AuthUser {
     pub roles: BTreeSet<Role>,
 }
 
-impl AuthUser {
-    #[must_use]
-    pub fn has_role(&self, role: &Role) -> bool {
-        self.roles.contains(role)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

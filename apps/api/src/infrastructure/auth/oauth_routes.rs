@@ -329,6 +329,7 @@ async fn claim_shared(
         return Err(CallbackError::Refused(Refusal::ClaimUnavailable));
     }
     let outcome = match state.coordination {
+        #[cfg(feature = "test-faults")]
         Coordination::Local => return Ok(true),
         Coordination::Shared => {
             let input = IngestEventInput::new(
@@ -381,6 +382,7 @@ async fn record_audit(
             .await
             .map(|_| ())
             .map_err(|error| error.to_string()),
+        #[cfg(feature = "test-faults")]
         Coordination::Local => {
             tracing::info!(event_type, user_id, %payload, "audit record (local coordination)");
             Ok(())

@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 /// One demo card: a state, a model, an activity line, context used out of a
@@ -17,7 +17,7 @@ fn tree_card(
     sub_agents: Vec<rv2_kit::agents::delegation_card_tree::Agent>,
 ) -> rv2_kit::agents::delegation_card_tree::Agent {
     use rv2_kit::agents::delegation_card_tree::{Agent, LastTransfer, ToolName};
-    let now = gallery_now();
+    let now = NOW_MS;
     Agent {
         id: id.into(),
         name: name.into(),
@@ -185,7 +185,7 @@ pub fn DelegationCardTreeDemo() -> Element {
                 },
                 on_open: move |a: rv2_kit::agents::delegation_card_tree::Agent| last.set(format!("open {}", a.name)),
                 on_command: move |(a, c, _): (rv2_kit::agents::delegation_card_tree::Agent, CommandAction, Option<String>)| last.set(format!("{c:?} {}", a.name)),
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
             }
             div { class: "gl-out", "data-out": "delegation-card-tree", "{last()}" }
         }

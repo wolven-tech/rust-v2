@@ -14,4 +14,4 @@ The route and data flow match the approved design. Dioxus 0.7.10 converts the sm
 
 The only new browser requests are static site assets. Field interception is optional. The renderer tests exercise both fields without it. The collection keeps numeric errors editable and rejects oversized drafts before model storage. Reset changes the generation to invalidate prior callbacks.
 
-The [Chrome workflow](../../.github/workflows/collection.yml) tests staged files. Timing covers a local DOM update. The original art is a raster study. Deployment on Rendergate, editable 3D geometry and commercial packaging are outside this PR.
+The [Chrome workflow](https://github.com/wolven-tech/rust-v2/blob/c3d76acd7071b96d4aef5bfb4afc6cab1266f0b1/.github/workflows/collection.yml) tests staged files (deleted in #66; `cargo xtask collection` runs the same journey by hand). Timing covers a local DOM update. The original art is a raster study. Deployment on Rendergate, editable 3D geometry and commercial packaging are outside this PR.

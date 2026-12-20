@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -61,7 +61,7 @@ pub fn AnnotationSidebarDemo() -> Element {
             AnnotationSidebar {
                 notes: notes(),
                 acting_writer: writer("You"),
-                now_secs: gallery_now() as i64 / 1000,
+                now_secs: NOW_MS as i64 / 1000,
                 on_run_patch: move |n: rv2_kit::components::annotation_sidebar::Note| {
                     last.set(format!("patch {}", n.note_id));
                     Box::pin(async { Ok(()) }) as PatchFuture

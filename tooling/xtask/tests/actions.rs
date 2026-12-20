@@ -1,10 +1,6 @@
-#[expect(dead_code)]
-#[path = "../src/actions.rs"]
-mod actions;
-
 use std::path::{Path, PathBuf};
 
-use actions::{ALLOWED, WORKFLOWS, unapproved};
+use xtask::actions::{ALLOWED, WORKFLOWS, unapproved};
 
 fn scratch(name: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("xtask-actions-{name}-{}", std::process::id()));

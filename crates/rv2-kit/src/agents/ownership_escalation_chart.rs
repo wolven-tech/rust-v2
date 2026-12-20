@@ -35,19 +35,14 @@
 use dioxus::prelude::*;
 
 use crate::agents::single_run_status_card::initial_of;
-use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id, use_element_width};
+use crate::internal::{
+    KIT_CSS, class_list, focus_after_frame, focus_on_mount, next_id, use_element_width,
+};
 
 mod model;
 pub use model::*;
 
 const CSS: Asset = asset!("/assets/ownership-escalation-chart.css");
-
-fn focus_mounted(event: MountedEvent) {
-    let node = event.data();
-    spawn(async move {
-        let _ = node.set_focus(true).await;
-    });
-}
 
 struct View<'a> {
     uid: usize,
@@ -369,7 +364,7 @@ fn request_block(view: &View<'_>, route: &Route, first: bool) -> Element {
                         "data-action": "reply",
                         onmounted: move |event: MountedEvent| {
                             if reply_focus {
-                                focus_mounted(event);
+                                focus_on_mount(event);
                             }
                         },
                         onclick: move |_| handler.call(reply_item.clone()),
@@ -383,7 +378,7 @@ fn request_block(view: &View<'_>, route: &Route, first: bool) -> Element {
                         "data-action": "approve",
                         onmounted: move |event: MountedEvent| {
                             if approve_focus {
-                                focus_mounted(event);
+                                focus_on_mount(event);
                             }
                         },
                         onclick: move |_| handler.call(approve_item.clone()),
@@ -471,7 +466,7 @@ fn details_panel(
             tabindex: "-1",
             onmounted: move |event: MountedEvent| {
                 if !has_actions {
-                    focus_mounted(event);
+                    focus_on_mount(event);
                 }
             },
             onkeydown: move |event: KeyboardEvent| {

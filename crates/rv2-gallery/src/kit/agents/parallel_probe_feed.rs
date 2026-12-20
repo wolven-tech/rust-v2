@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -83,7 +83,7 @@ pub fn ParallelProbeFeedDemo() -> Element {
                 severity: sev,
                 title: title.into(),
                 location: location.map(Into::into),
-                found_ms: gallery_now() - ago_ms,
+                found_ms: NOW_MS - ago_ms,
             }
         };
     let results = vec![
@@ -142,7 +142,7 @@ pub fn ParallelProbeFeedDemo() -> Element {
                 workers,
                 results,
                 visible_count: 5,
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 on_select_result: move |r: FeedResult| last.set(format!("select {}", r.id)),
             }
             div { class: "gl-out", "data-out": "parallel-probe-feed", "{last()}" }

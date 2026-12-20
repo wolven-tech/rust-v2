@@ -27,6 +27,7 @@ use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id, sleep};
 
 mod engine;
 
+use crate::internal::text::initials;
 pub use engine::{
     CaseFile, Item, Milestone, Phase, Rules, Run, RunEvent, Stage, Task, TaskKind, TaskRun,
     is_satisfied, waits_of,
@@ -226,14 +227,6 @@ fn timing_text(run: &TaskRun) -> String {
         (Some(start), None) => format!("Started at {}", clock_text(start)),
         (None, _) => "Not started".to_string(),
     }
-}
-
-fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .take(2)
-        .filter_map(|word| word.chars().next())
-        .flat_map(char::to_uppercase)
-        .collect()
 }
 
 #[derive(Clone, PartialEq, Debug)]

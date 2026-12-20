@@ -7,6 +7,17 @@ const LIMIT: &str = "Keep this field within 128 bytes. Edit it again or reset.";
 const RANGE: &str = "Enter a whole number from 1 to 999.";
 const PENDING: &str = "—";
 
+/// The component id of each example's one editable field.
+pub const FIELD: &str = "field";
+
+/// The picker's groups. Together they list every catalog component once.
+pub const GROUPS: &[(&str, &[&str])] = &[
+    ("Input", &["Button", "TextField", "UnitField"]),
+    ("Reading", &["Heading", "Text", "Callout", "Stamp"]),
+    ("Layout", &["Card", "Column", "Grid"]),
+    ("Output", &["Meter", "StatStrip", "ResultPanel"]),
+];
+
 pub struct Preview {
     pub id: String,
     pub generation: u64,
@@ -21,7 +32,7 @@ fn nodes(name: &str) -> Vec<Def> {
     let root = Def::new("root", name);
     let text = |id: &str, value: &str| Def::new(id, "Text").prop("text", value);
     let quantity = || {
-        Def::new("field", "UnitField")
+        Def::new(FIELD, "UnitField")
             .prop("label", "Print quantity")
             .prop("suffix", "copies")
             .bind("value", "/copies")
@@ -29,7 +40,7 @@ fn nodes(name: &str) -> Vec<Def> {
     let column = Def::new("root", "Column");
     match name {
         "Button" | "ResultPanel" => vec![
-            column.children(["field", "go", "result"]),
+            column.children([FIELD, "go", "result"]),
             quantity(),
             Def::new("go", "Button")
                 .prop("label", "Calculate sheets")
@@ -40,8 +51,8 @@ fn nodes(name: &str) -> Vec<Def> {
                 .bind("value", "/answer")
         ],
         "TextField" => vec![
-            column.children(["field", "echo"]),
-            Def::new("field", name)
+            column.children([FIELD, "echo"]),
+            Def::new(FIELD, name)
                 .prop("label", "Job title")
                 .bind("value", "/title"),
             Def::new("echo", "Heading")
@@ -50,7 +61,7 @@ fn nodes(name: &str) -> Vec<Def> {
                 .bind("text", "/title"),
         ],
         "UnitField" => vec![
-            column.children(["field", "echo"]),
+            column.children([FIELD, "echo"]),
             quantity(),
             Def::new("echo", "Text")
                 .bind("text", "/copies"),
@@ -176,7 +187,7 @@ impl Preview {
             "TextField" => "/title",
             _ => return None,
         };
-        if self.id != edit.surface_id || edit.component_id != "field" || path != edit.path {
+        if self.id != edit.surface_id || edit.component_id != FIELD || path != edit.path {
             return None;
         }
         let surface = store.get_mut(&self.id)?;

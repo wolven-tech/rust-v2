@@ -20,7 +20,6 @@ pub enum Width {
     Prose,
     #[default]
     Default,
-    Wide,
 }
 
 impl Width {
@@ -29,7 +28,6 @@ impl Width {
             Width::Narrow => "max-w-sm px-6",
             Width::Prose => "max-w-2xl px-6",
             Width::Default => "max-w-5xl px-6",
-            Width::Wide => "max-w-7xl px-6",
         }
     }
 }
@@ -53,7 +51,6 @@ pub fn Container(
 /// Vertical rhythm between page sections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Space {
-    Tight,
     #[default]
     Default,
     Loose,
@@ -62,7 +59,6 @@ pub enum Space {
 impl Space {
     fn classes(self) -> &'static str {
         match self {
-            Space::Tight => "py-10 sm:py-12",
             Space::Default => "py-16 sm:py-20",
             Space::Loose => "py-24 sm:py-32",
         }

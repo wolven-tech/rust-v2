@@ -20,12 +20,7 @@ pub(crate) const AVATAR_URL_MAX: usize = 2_000;
 /// # Errors
 ///
 /// [`ValidationError`] if the email is empty or does not contain an `@`.
-pub fn register(
-    id: Uuid,
-    email: &str,
-    full_name: Option<&str>,
-    now: DateTime<Utc>,
-) -> Validated<DomainEvent> {
+pub fn register(id: Uuid, email: &str, now: DateTime<Utc>) -> Validated<DomainEvent> {
     let email = non_empty_bounded("email", email, 320)?;
     // Deliberately minimal: full RFC 5322 validation in the domain layer is a
     // liability (it rejects valid addresses). better-auth owns credential-grade
@@ -33,14 +28,11 @@ pub fn register(
     if !email.contains('@') {
         return Err(ValidationError::new("email", "must contain '@'"));
     }
-    let full_name = full_name
-        .map(|n| non_empty_bounded("full_name", n, FULL_NAME_MAX))
-        .transpose()?;
     Ok(DomainEvent::UserRegistered {
         id,
         email: email.to_lowercase(),
         occurred_at: now,
-        full_name,
+        full_name: None,
         avatar_url: None,
     })
 }
@@ -111,7 +103,7 @@ mod tests {
 
     #[test]
     fn register_normalises_email_case() {
-        let event = register(Uuid::nil(), "  Ada@Example.COM ", None, now()).unwrap();
+        let event = register(Uuid::nil(), "  Ada@Example.COM ", now()).unwrap();
         match event {
             DomainEvent::UserRegistered { email, .. } => assert_eq!(email, "ada@example.com"),
             other => panic!("wrong variant: {other:?}"),
@@ -121,13 +113,13 @@ mod tests {
     #[test]
     fn register_rejects_obvious_garbage() {
         assert_eq!(
-            register(Uuid::nil(), "not-an-email", None, now())
+            register(Uuid::nil(), "not-an-email", now())
                 .unwrap_err()
                 .field,
             "email"
         );
         assert_eq!(
-            register(Uuid::nil(), "   ", None, now()).unwrap_err().field,
+            register(Uuid::nil(), "   ", now()).unwrap_err().field,
             "email"
         );
     }

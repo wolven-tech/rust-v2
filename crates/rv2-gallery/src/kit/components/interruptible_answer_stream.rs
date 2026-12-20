@@ -22,12 +22,7 @@ pub fn InterruptibleAnswerStreamDemo() -> Element {
     use_hook(move || {
         spawn(async move {
             loop {
-                if document::eval(
-                    "await new Promise((resolve) => setTimeout(resolve, 90)); return true;",
-                )
-                .await
-                .is_err()
-                {
+                if !crate::tick(90).await {
                     break;
                 }
                 if status() == StreamStatus::Streaming {

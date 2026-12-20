@@ -44,7 +44,7 @@ async fn load_or_register(
 ) -> Result<UserView, ApiError> {
     match load(state, id).await {
         Err(ApiError::NotFound { .. }) if id == actor_id => {
-            let event = user::register(id, actor_email, None, Utc::now())?;
+            let event = user::register(id, actor_email, Utc::now())?;
             state.writer.append(&event).await?;
             load(state, id).await
         }

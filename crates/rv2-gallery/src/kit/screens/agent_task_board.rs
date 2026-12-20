@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::screens::agent_task_board::{
     AgentRecord, AgentTaskBoard, NewTask, StepRecord, TaskRecord, TaskState,
@@ -6,7 +6,7 @@ use rv2_kit::screens::agent_task_board::{
 
 #[component]
 pub fn AgentTaskBoardDemo() -> Element {
-    let now = gallery_now();
+    let now = NOW_MS;
     let mut tasks = use_signal(|| {
         vec![
             demo_task(

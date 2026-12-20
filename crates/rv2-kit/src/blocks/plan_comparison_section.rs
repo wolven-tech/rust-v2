@@ -14,8 +14,9 @@
 
 use dioxus::prelude::*;
 
-use crate::blocks::metric_overview_board::{ROLL_STEPS, motion_allowed};
+use crate::blocks::metric_overview_board::ROLL_STEPS;
 use crate::blocks::sales_metrics_panel::roll_text;
+use crate::internal::motion_allowed;
 
 use crate::internal::{KIT_CSS, class_list, focus_after_frame, sleep};
 
@@ -235,7 +236,7 @@ pub fn PlanComparisonSection(
         roll_run.set(run);
         spawn(async move {
             let mut shown = shown;
-            if !motion_allowed().await {
+            if !motion_allowed(false) {
                 shown.set(to);
                 return;
             }

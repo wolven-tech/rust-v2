@@ -19,7 +19,7 @@ use super::assistant_persona_step::{ReplyLength, VoiceTone, sample_reply};
 use super::knowledge_source_step::{
     DashboardPreview, FrameStyle, OnboardingShell, PreviewSource, SourceStatus,
 };
-use crate::internal::{KIT_CSS, prefers_motion_script, sleep};
+use crate::internal::{KIT_CSS, sleep};
 
 const CSS: Asset = asset!("/assets/assistant-ready-step.css");
 
@@ -112,11 +112,7 @@ pub fn AssistantReadyStep(
     let reply_chars = sample_reply(voice_tone, reply_length).chars().count();
     use_hook(move || {
         spawn(async move {
-            let motion = document::eval(&format!("return {};", prefers_motion_script()))
-                .await
-                .ok()
-                .and_then(|value| value.as_bool())
-                .unwrap_or(true);
+            let motion = crate::internal::motion_allowed(true);
             if motion {
                 sleep(900).await;
             }

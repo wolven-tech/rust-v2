@@ -1,5 +1,5 @@
 use crate::kit::screens::DAY;
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::screens::agent_action_log::{
     Actor, AgentActionLog, AppRecord, DetailRow, StepRecord as LogStep, UndoWindow,
@@ -8,7 +8,7 @@ use rv2_kit::screens::agent_action_log::{
 #[component]
 pub fn AgentActionLogDemo() -> Element {
     // Rest state: 16:42 today, so the Today rows (16:30 and earlier) are in the past.
-    let now = gallery_now() + (16 * 60 + 42) * 60_000;
+    let now = NOW_MS + (16 * 60 + 42) * 60_000;
     let today = now - now % DAY;
     let at = |day_offset: u64, hour: u64, minute: u64| {
         today - day_offset * DAY + (hour * 60 + minute) * 60_000

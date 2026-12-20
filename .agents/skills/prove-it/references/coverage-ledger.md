@@ -22,7 +22,7 @@ No workflow runs on GitHub: `tooling/xtask/src/actions.rs` fails `ci lint` if an
 | `cargo xtask collection` | Stages a release, verifies artwork and exercises the A2UI collection in local Chrome with dx 0.7.10. Covers the local fixtures and kit navigation only. |
 | Manual | `cargo xtask protection` checks live policy drift. A test of configured job names cannot establish enforcement. |
 
-Compare `git grep -n -F '#[ignore' -- apps crates tooling` against workflow and runner target names. `two_instances_sharing_one_core_admit_one_session` in `apps/api/tests/google_sign_in.rs` is ignored and outside `live`. Review generated fixtures via `git grep -n 'fn ' -- crates/rv2-a2ui/tests crates/rv2-events/tests/golden.rs`. Rendering assertions alone do not exercise typing or dispatch.
+Compare `git grep -n -F '#[ignore' -- apps crates tooling` against `cargo xtask ci` step and `live` target names. `two_instances_sharing_one_core_admit_one_session` in `apps/api/tests/google_sign_in.rs` is ignored and outside `live`. Review generated fixtures via `git grep -n 'fn ' -- crates/rv2-a2ui/tests crates/rv2-events/tests/golden.rs`. Rendering assertions alone do not exercise typing or dispatch.
 
 ## Authority footer
 

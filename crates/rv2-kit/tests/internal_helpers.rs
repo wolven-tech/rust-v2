@@ -2,7 +2,8 @@
 //! helper that touched one there would panic instead of rendering.
 
 // The crate root's lint allowances do not reach a file compiled from here.
-#[allow(clippy::redundant_closure)]
+// Each helper and re-export is used by some components, and few by this file.
+#[allow(clippy::redundant_closure, dead_code, unused_imports)]
 #[path = "../src/internal.rs"]
 mod internal;
 

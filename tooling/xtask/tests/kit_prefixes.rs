@@ -1,8 +1,4 @@
-#[expect(dead_code)]
-#[path = "../src/kit_prefixes.rs"]
-mod kit_prefixes;
-
-use kit_prefixes::{collisions, leading_blocks};
+use xtask::kit_prefixes::{collisions, leading_blocks};
 
 fn sheet(name: &str, css: &str) -> (String, String) {
     (name.to_string(), css.to_string())

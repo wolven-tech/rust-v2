@@ -173,23 +173,9 @@
 .ui-dlgc__btn[data-tone="primary"]:hover { background: var(--ui-dlgc-solid-hover); box-shadow: none; }
 .ui-dlgc__btn[data-tone="danger"] { background: var(--ui-dlgc-danger-bg); box-shadow: none; color: var(--ui-dlgc-danger); }
 .ui-dlgc__btn[data-tone="danger"]:hover { background: var(--ui-dlgc-danger-bg-hover); box-shadow: none; }
-.ui-dlgc__btn:active:not(:disabled):not([data-busy]) { transform: scale(0.97); }
+.ui-dlgc__btn:active:not(:disabled) { transform: scale(0.97); }
 .ui-dlgc__btn:disabled { opacity: 0.4; cursor: default; }
 .ui-dlgc__btn-label { overflow: hidden; text-overflow: ellipsis; }
-/* Busy: the label keeps the width, a small arc turns in its place */
-.ui-dlgc__btn[data-busy] { cursor: progress; }
-.ui-dlgc__btn[data-busy] .ui-dlgc__btn-label { visibility: hidden; }
-.ui-dlgc__spin {
-  position: absolute;
-  inset: 0;
-  width: 14px;
-  height: 14px;
-  margin: auto;
-  border: 1.5px solid currentColor;
-  border-inline-end-color: transparent;
-  border-radius: 50%;
-  animation: ui-dlgc-turn 700ms linear infinite;
-}
 
 .ui-dlgc :is(.ui-dlgc__close, .ui-dlgc__btn):focus-visible {
   outline: 2px solid var(--ui-dlgc-focus);
@@ -206,7 +192,6 @@
 @keyframes ui-dlgc-out { to { opacity: 0; transform: scale(0.98); } }
 @keyframes ui-dlgc-sheet-in { from { transform: translateY(100%); } }
 @keyframes ui-dlgc-sheet-out { to { transform: translateY(100%); } }
-@keyframes ui-dlgc-turn { to { transform: rotate(1turn); } }
 
 /*
  * Phones (or a narrow frame): a sheet from the bottom – full width, the actions within the thumb's reach and above
@@ -236,7 +221,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ui-dlgc, .ui-dlgc__panel, .ui-dlgc[data-leaving], .ui-dlgc[data-leaving] .ui-dlgc__panel { animation-duration: 1ms; }
-  .ui-dlgc__spin { animation-duration: 1.6s; }
 }
 
 /* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */

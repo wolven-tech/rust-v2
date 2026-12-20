@@ -8,9 +8,6 @@
 //! a ratchet: [`RATCHET`] lists the files that still offend. The list may only
 //! shrink. A file that offends and is not listed fails; a listed file that has
 //! become clean also fails, so the list cannot keep an entry nobody needs.
-//!
-//! Standalone on purpose (std only, no `crate::` paths): `tests/kit_colours.rs`
-//! compiles this file directly, because xtask is a binary with no library.
 
 use std::path::Path;
 

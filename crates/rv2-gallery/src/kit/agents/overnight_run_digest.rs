@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -102,7 +102,7 @@ pub fn OvernightRunDigestDemo() -> Element {
             OvernightRunDigest {
                 digest_events: events,
                 away_since: NOW_MS - 8 * 3_600_000,
-                now_at: Some(gallery_now()),
+                now_at: Some(NOW_MS),
                 replay_on_open: false,
                 acted_keys: Some(vec!["c1".to_string()]),
                 reverted_keys: Some(reverted()),

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
-use crate::internal::class_list;
+use crate::dom::class_list;
 use crate::reaction_bar::exact_count;
 
 const CSS: Asset = asset!("/assets/tips-panel.css");

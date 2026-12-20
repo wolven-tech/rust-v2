@@ -33,7 +33,7 @@ pub fn JobTransitBarDemo() -> Element {
             return;
         }
         loop {
-            sleep_ms(TICK_MS).await;
+            crate::tick(TICK_MS).await;
             if status() != JobStatus::Running {
                 continue;
             }
@@ -80,11 +80,4 @@ pub fn JobTransitBarDemo() -> Element {
             div { class: "gl-out", "data-out": "job-transit-bar", "{last()}" }
         }
     }
-}
-
-async fn sleep_ms(ms: u32) {
-    let _ = document::eval(&format!(
-        "await new Promise((resolve) => setTimeout(resolve, {ms})); return true;"
-    ))
-    .await;
 }

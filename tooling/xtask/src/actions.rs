@@ -13,7 +13,7 @@ pub const WORKFLOWS: &str = ".github/workflows";
 /// empty: a first entry is a spending decision, not a refactor.
 pub const ALLOWED: &[&str] = &[];
 
-type Fallible = Result<(), Box<dyn std::error::Error>>;
+use crate::Fallible;
 
 /// Workflow files under `root` whose names are not in [`ALLOWED`], sorted.
 pub fn unapproved(root: &Path) -> std::io::Result<Vec<String>> {

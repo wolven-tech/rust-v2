@@ -18,6 +18,9 @@
 
 use std::{env, fmt};
 
+/// Core's default tenant, used when `ALLSOURCE_TENANT_ID` is unset.
+pub const DEFAULT_TENANT: &str = "default";
+
 /// Everything `apps/api` needs from the environment.
 #[derive(Clone)]
 pub struct ServerConfig {
@@ -27,10 +30,14 @@ pub struct ServerConfig {
     pub allsource_core_url: String,
     /// AllSource Query Service, e.g. `http://localhost:3902`. **Required.**
     ///
-    /// May legitimately point at Core: the SDK's `QueryClient` calls Core's own
-    /// `/api/v1/events/query`, so a single-node dev stack can set both to
-    /// `:3900`. See `docker-compose.yml` and the README.
+    /// May legitimately point at Core: reads call `/api/v1/events/query`, which
+    /// Core serves too, so a single-node dev stack can set both to `:3900`. See
+    /// `docker-compose.yml` and the README.
     pub allsource_query_url: String,
+    /// The tenant every read and write is scoped to: `ALLSOURCE_TENANT_ID`, or
+    /// [`DEFAULT_TENANT`]. Auth and domain events share it; Core answers a read
+    /// for the wrong tenant with an empty 200, so there is exactly one copy.
+    pub allsource_tenant_id: String,
     /// API key (`ask_…`). Core in `ALLSOURCE_DEV_MODE` ignores its value, but
     /// the SDK rejects an empty one at construction, so it is still required.
     pub allsource_api_key: String,
@@ -111,6 +118,7 @@ impl fmt::Debug for ServerConfig {
             .field("bind_addr", &self.bind_addr)
             .field("allsource_core_url", &self.allsource_core_url)
             .field("allsource_query_url", &self.allsource_query_url)
+            .field("allsource_tenant_id", &self.allsource_tenant_id)
             .field("allsource_api_key", &"<redacted>")
             .field("jwt_secret", &"<redacted>")
             .field("auth_base_url", &self.auth_base_url)
@@ -239,6 +247,7 @@ impl ServerConfig {
             bind_addr: format!("{host}:{port}"),
             allsource_core_url: core,
             allsource_query_url: query,
+            allsource_tenant_id: optional("ALLSOURCE_TENANT_ID", DEFAULT_TENANT),
             allsource_api_key: required("ALLSOURCE_API_KEY")?,
             jwt_secret: required("JWT_SECRET")?,
             auth_base_url: validate_url(

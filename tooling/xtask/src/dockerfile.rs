@@ -15,7 +15,7 @@ pub const DOCKERIGNORE: &str = ".dockerignore";
 /// Files outside any member that the build reads.
 const ROOT_INPUTS: &[&str] = &["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo"];
 
-type Fallible = Result<(), Box<dyn std::error::Error>>;
+use crate::Fallible;
 
 pub fn check(root: &Path) -> Fallible {
     let manifest = std::fs::read_to_string(root.join("Cargo.toml"))?;
@@ -103,14 +103,15 @@ fn pattern_matches(pattern: &str, path: &[&str]) -> bool {
     path.starts_with(&pattern)
 }
 
-/// `COPY . .` appears before the first `cargo build`.
+/// `COPY . .` appears before the first `cargo build`, which may sit on a `RUN`
+/// instruction's continuation line (after its `--mount` flags).
 pub fn copies_context_before_build(dockerfile: &str) -> bool {
     let mut copied = false;
     for line in dockerfile.lines().map(str::trim) {
         if line.split_whitespace().collect::<Vec<_>>() == ["COPY", ".", "."] {
             copied = true;
         }
-        if line.starts_with("RUN") && line.contains("cargo build") {
+        if !line.starts_with('#') && line.contains("cargo build") {
             return copied;
         }
     }

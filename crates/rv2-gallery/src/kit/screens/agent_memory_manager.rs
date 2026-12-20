@@ -1,5 +1,5 @@
 use crate::kit::screens::DAY;
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::screens::agent_memory_manager::{
     AgentMemoryManager, MemoryRecord, SourceInfo, SourceKind, UsageEntry,
@@ -32,7 +32,7 @@ fn demo_memory(
 
 #[component]
 pub fn AgentMemoryManagerDemo() -> Element {
-    let now = gallery_now();
+    let now = NOW_MS;
     let mut memories = vec![
         MemoryRecord {
             id: "m1".into(),

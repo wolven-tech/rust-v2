@@ -28,9 +28,7 @@
 use dioxus::html::FileData;
 use dioxus::prelude::*;
 
-use crate::internal::{
-    KIT_CSS, focus_after_frame, next_id, prefers_motion_script, use_now_ms, use_pin_to_end,
-};
+use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_now_ms, use_pin_to_end};
 
 const CSS: Asset = asset!("/assets/orchestrator-thread.css");
 
@@ -243,10 +241,7 @@ fn StreamedText(text: String, streaming: bool) -> Element {
     }
     use_hook(move || {
         spawn(async move {
-            if let Ok(value) = document::eval(&format!("return {};", prefers_motion_script())).await
-            {
-                motion.set(value.as_bool().unwrap_or(false));
-            }
+            motion.set(crate::internal::motion_allowed(false));
             loop {
                 let tick = format!(
                     "await new Promise((resolve) => setTimeout(resolve, {WORD_MS})); return true;"

@@ -9,8 +9,8 @@
 
 use dioxus::prelude::*;
 
+use crate::dom::{class_list, next_id, sleep};
 use crate::dropdown_menu::{FocusBack, MenuItem, MenuLevel};
-use crate::internal::{class_list, next_id, sleep};
 use crate::popover::{Align, Placement, Rect, Side, Size, listen, listen_js, place, placed_style};
 
 const CSS: Asset = asset!("/assets/context-menu.css");

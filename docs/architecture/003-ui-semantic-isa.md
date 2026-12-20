@@ -5,8 +5,7 @@ UI7 is enforced by `cargo xtask ci`. `apps/hiring`, which the evidence below
 cites, was removed on 2026-10-20: it ships from `uk-tech-hiring-dashboard`.
 
 This extends, without replacing, D7/D8 in
-[`001-rust-v2-allsource-foundation.md`](001-rust-v2-allsource-foundation.md),
-the token rules in [`../design-system/ledger.md`](../design-system/ledger.md),
+[`001-rust-v2-allsource-foundation.md`](001-rust-v2-allsource-foundation.md)
 and the hook contract in
 [`../design-system/product-shell.md`](../design-system/product-shell.md).
 
@@ -85,11 +84,11 @@ nothing else in kit source.
 | `Size` | `Small`¹, `Default`, `Large` | `Button`, `LinkButton` |
 | `HeadingSize` | `Display`, `Section`, `Title`¹ (one entry's name), `Card` — the first three in `--font-display` | `Heading` |
 | `Tone` | `Default`, `Muted`, `Small`, `Lead`, `OnInk`¹ | `Text` |
-| `Width` | `Narrow`¹ (`sm`), `Prose` (`2xl`), `Default` (`5xl`), `Wide` (`7xl`) | `Container` |
-| `Space` | `Tight`, `Default`, `Loose` | `Section` |
+| `Width` | `Narrow`¹ (`sm`), `Prose` (`2xl`), `Default` (`5xl`) | `Container` |
+| `Space` | `Default`, `Loose` | `Section` |
 | `Pad` | `None`, `Default` (`p-4`), `Roomy`¹ (`p-6`) | `Card` |
 | `Surface` | `Flat`, `Slab` (2px ink border, hard offset shadow) | `Card` |
-| `BadgeFill` | `Default`, `Takeable`¹, `Strong`¹, `Quiet`¹, `Tint` (a count in its parent's colour) | `Badge` (beside `colour`, for category hues) |
+| `BadgeFill` | `Default`, `Tint` (a count in its parent's colour) | `Badge` (beside `colour`, for category hues) |
 | `Press` | `Primary`, `Soft`, `Offset` | `PressButton`, `PressLink` |
 | `Lean` | `Neutral`, `Good`, `Close`, `Bad` | `Stat`, `ResultPanel`, `Meter`, `LedgerCell` |
 | `Density` | `Compact`, `Hero` | `StatStrip` |
@@ -103,8 +102,7 @@ nothing else in kit source.
 | `ClockDirection` | `Up`, `Down` | `TimerReadout` |
 | `Boundary` | `OnDevice`, `RemoteWithConsent` | `BoundaryPill`, `GroundingNote` |
 | `ColumnKind` / `RowState` | `Text`, `Figure` / `Normal`, `Voided`, `Milestone` | `LedgerTable` |
-| `Dated` | `Captured`, `Checked`, `Published` | `Citation` |
-| `ReasonStyle` | `Prose`, `Evidence` | `AttentionQueue` |
+| `Dated` | `Captured`, `Checked` | `Citation` |
 
 ¹ Added by this decision; each closes a gap with existing raw call sites.
 

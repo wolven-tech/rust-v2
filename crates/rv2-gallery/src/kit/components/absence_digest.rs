@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -64,7 +64,7 @@ pub fn AbsenceDigestDemo() -> Element {
             AbsenceDigest {
                 away_since: (NOW_MS as i64) / 1000 - 8 * 3600 - 1200,
                 digest_entries: entries,
-                current_time: gallery_now() as i64 / 1000,
+                current_time: NOW_MS as i64 / 1000,
                 time_format: TimeFormat::Elapsed,
                 row_limit: 5,
                 on_entry_action: move |id: String| last.set(format!("action {id}")),

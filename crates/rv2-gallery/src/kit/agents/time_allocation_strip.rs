@@ -14,10 +14,9 @@ pub fn TimeAllocationStripDemo() -> Element {
     use_hook(move || {
         spawn(async move {
             loop {
-                let _ = document::eval(
-                    "await new Promise((resolve) => setTimeout(resolve, 2000)); return true;",
-                )
-                .await;
+                if !crate::tick(2000).await {
+                    break;
+                }
                 working_ms.with_mut(|ms| *ms += MINUTE_MS);
             }
         });

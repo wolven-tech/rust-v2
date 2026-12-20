@@ -24,7 +24,7 @@ use crate::components::metric_trend_card::{MetricSeries, MetricTrendCard};
 use crate::components::series_trend_chart::{
     AxisMode, ChartVariant, SeriesTone, SeriesTrendChart, TrendSeries, compact_number,
 };
-use crate::internal::{KIT_CSS, class_list, prefers_motion_script, sleep};
+use crate::internal::{KIT_CSS, class_list, motion_allowed, sleep};
 
 const CSS: Asset = asset!("/assets/metric-overview-board.css");
 
@@ -148,15 +148,6 @@ pub fn roll_at(from: f64, to: f64, step: usize, steps: usize) -> f64 {
     from + (to - from) * (1.0 - (1.0 - t).powi(3))
 }
 
-/// Whether the viewer accepts motion; a failed probe counts as no motion.
-pub(crate) async fn motion_allowed() -> bool {
-    document::eval(&format!("return {};", prefers_motion_script()))
-        .await
-        .ok()
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false)
-}
-
 /// Sets `shown` to `next` once the old content has faded out. `fading` holds the content at zero
 /// opacity during the fade. A newer call supersedes an unfinished one; reduced motion swaps at once.
 pub(crate) fn fade_swap<T: 'static>(
@@ -168,7 +159,7 @@ pub(crate) fn fade_swap<T: 'static>(
     let this = *run.peek() + 1;
     run.set(this);
     spawn(async move {
-        if !motion_allowed().await {
+        if !motion_allowed(false) {
             shown.set(next);
             return;
         }
@@ -226,10 +217,7 @@ pub fn ListPicker(
                     open.set(next);
                     active.set(selected_index);
                     if next {
-                        document::eval(&format!(
-                            "requestAnimationFrame(() => document.getElementById('{}-list')?.focus());",
-                            uid()
-                        ));
+                        crate::internal::focus_next_frame(&format!("{}-list", uid()));
                     }
                 },
                 if let Some(mark) = lead.clone() {
@@ -369,7 +357,7 @@ pub fn MetricOverviewBoard(
         roll_run.set(run);
         spawn(async move {
             let mut shown = shown;
-            if !motion_allowed().await {
+            if !motion_allowed(false) {
                 shown.set(to);
                 return;
             }

@@ -6,52 +6,30 @@
 //! the kit never ticks, so the buttons advance it the way an app's interval
 //! would.
 
+use crate::shell::PageSection;
 use dioxus::prelude::*;
 use rv2_ui::{
-    AffiliateLink, AffiliateOffer, Arrive, AttentionQueue, Boundary, BoundaryPill, Button,
-    Citation, Container, Dated, Eyebrow, Fact, FactList, Grid, GroundingNote, Heading, HelpTip,
-    Lean, LedgerCell, LedgerColumn, LedgerRow, LedgerTable, Part, QueueItem, RowMenu, Section,
-    SectionTimer, SegmentFlow, SegmentedControl, Size, Sparkline, SplitBar, Tally, Text, Tone,
-    Variant, Verdict,
+    Arrive, AttentionQueue, Boundary, BoundaryPill, Button, Citation, Dated, Fact, FactList, Grid,
+    GroundingNote, Heading, HelpTip, Lean, LedgerCell, LedgerColumn, LedgerRow, LedgerTable, Part,
+    QueueItem, RowMenu, SectionTimer, SegmentFlow, SegmentedControl, Size, Sparkline, SplitBar,
+    Tally, Text, Tone, Variant, Verdict,
 };
 
 #[component]
-pub fn KitCatalogue() -> Element {
+pub(super) fn KitCatalogue() -> Element {
     rsx! {
-        Section { id: "figures",
-            Container {
-                Eyebrow { "Default theme" }
-                Heading { "Figures that arrive" }
-                Text { class: "mt-2", tone: Tone::Muted,
-                    "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves."
-                }
-                Figures {}
-            }
+        PageSection {
+            id: "figures",
+            eyebrow: "Default theme",
+            title: "Figures that arrive",
+            lede: "Counts and splits settle as they scroll in. The number is text from the first paint; with reduced motion nothing moves.",
+            Figures {}
         }
-        Section { id: "running",
-            Container {
-                Heading { "Running and asking" }
-                Running {}
-            }
+        PageSection { id: "running", title: "Running and asking",
+            Running {}
         }
-        Section { id: "ledgers",
-            Container {
-                Heading { "Ledgers and queues" }
-                Ledgers {}
-            }
-        }
-        Section { id: "affiliate-example",
-            Container {
-                Heading { "Affiliate link example" }
-                Text { "Illustration only; example.com is not a partner." }
-                AffiliateLink { offer: AffiliateOffer {
-                    label: "Example offer".into(),
-                    url: "https://example.com/offer".into(),
-                    merchant_approved: true,
-                    placement_approved: true,
-                    product_verified: true,
-                } }
-            }
+        PageSection { id: "ledgers", title: "Ledgers and queues",
+            Ledgers {}
         }
     }
 }

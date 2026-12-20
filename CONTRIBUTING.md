@@ -37,7 +37,7 @@ Two things it does **not** cover, each for a stated reason:
 
 Read [`docs/architecture/001-rust-v2-allsource-foundation.md`](docs/architecture/001-rust-v2-allsource-foundation.md).
 The code records *what*; that document records *why*, as numbered decisions
-(`D1`–`D21`), risks (`R*`) and open questions (`OQ-*`) that comments cite
+(`D1`–`D20`), risks (`R*`) and open questions (`OQ-*`) that comments cite
 directly. A comment saying "§2.2 trap 1" is pointing at a real paragraph.
 
 If you overturn a decision, edit the decision. A code change that silently

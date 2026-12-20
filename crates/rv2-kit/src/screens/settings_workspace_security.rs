@@ -20,7 +20,7 @@ use rv2_affect::dialog::AlertDialog;
 use rv2_affect::switch::Switch;
 
 use super::settings_profile::{
-    SettingsCard, SettingsRow, SettingsShell, SettingsSkel, SettingsStatus, focus_later,
+    SettingsCard, SettingsRow, SettingsShell, SettingsSkel, SettingsStatus,
 };
 use crate::internal::{copy_to_clipboard, next_id, sleep};
 
@@ -228,7 +228,7 @@ pub fn SettingsWorkspaceSecurity(
                         onclick: move |_| {
                             if domain_draft().is_none() {
                                 domain_draft.set(Some(String::new()));
-                                focus_later(&format!("{uid}-domain"));
+                                crate::internal::focus_next_frame(&format!("{uid}-domain"));
                             }
                         },
                         "Add domain"
@@ -469,7 +469,7 @@ pub fn SettingsWorkspaceSecurity(
                         onclick: move |_| {
                             if range_draft().is_none() {
                                 range_draft.set(Some(String::new()));
-                                focus_later(&format!("{uid}-range"));
+                                crate::internal::focus_next_frame(&format!("{uid}-range"));
                             }
                         },
                         "Add range"

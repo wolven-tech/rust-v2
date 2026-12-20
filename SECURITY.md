@@ -16,8 +16,9 @@ and is not required.
 This is a scaffold. The things most worth looking at are the ones a fork
 inherits without reading:
 
-- **Auth** — `apps/api/src/infrastructure/auth/`, and the vendored
-  `crates/better-auth-allsource` (a version bridge; see its `PROVENANCE.md`).
+- **Auth** — `apps/api/src/infrastructure/auth/`, the `better-auth-allsource`
+  adapter from crates.io (0.15.4), and `better-auth` 0.10 itself, patched from
+  `vendor/better-auth` (see its `PROVENANCE.md`).
 - **Authorization** — every mutating handler re-reads current state before
   calling a named predicate in `rv2_domain`. A path that authorizes on the
   actor's *claim* instead is a bug.
@@ -35,20 +36,22 @@ inherits without reading:
   restart. `TRUSTED_PROXY_HOPS` **must** be set to the number of proxies in
   front of the service; the default of `0` ignores `x-forwarded-for` entirely,
   which is the safe choice but keys every request behind a proxy on that proxy.
-- **Google OAuth is not wired.** The seam is marked. Wiring it without the
-  HMAC-signed pending-origin cookie glue produces an open redirect at the
+- **Google sign-in trusts a signed pending-origin cookie** for its return
+  target (`apps/api/src/infrastructure/auth/oauth_glue.rs`, ADR 001 D18).
+  Changing how that cookie is signed or checked reopens an open redirect at the
   callback.
 - **`ALLSOURCE_DEV_MODE=true` bypasses Core's API-key auth.** It appears in the
-  README, `.env.example` and CI. It is for local development only.
-- **Analytics and email degrade silently by design** when unconfigured. That is
+  README and `.env.example`. It is for local development only.
+- **Analytics degrades silently by design** when unconfigured. That is
   intentional, and it means a missing key is not an error you will see.
 
 ## Supply chain
 
-`cargo deny check advisories bans licenses sources` runs on every pull request
-against one root `Cargo.lock` covering every workspace member. CI asserts no
-nested lockfile exists, because a member outside the workspace would not be
-covered by a root-level check while appearing to be.
+`cargo xtask ci lint` (step `supply chain`, run locally; there is no pull
+request CI) runs `cargo deny check advisories bans licenses sources` against one
+root `Cargo.lock` covering every workspace member, and fails on a nested
+lockfile, because a member outside the workspace would not be covered by a
+root-level check while appearing to be.
 
 `deny.toml` carries a small number of `ignore` entries. Each names the crate that
 pulls the advisory in, and each is an unmaintained-crate notice on a transitive

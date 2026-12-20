@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -8,7 +8,7 @@ pub fn ChangeLogTimelineDemo() -> Element {
     };
     use std::collections::BTreeMap;
     let mut last = use_signal(String::new);
-    let now = gallery_now() as i64 / 1000;
+    let now = NOW_MS as i64 / 1000;
     let writer = |name: &str, agent: bool| ChangeWriter {
         writer_name: name.into(),
         is_agent: agent,

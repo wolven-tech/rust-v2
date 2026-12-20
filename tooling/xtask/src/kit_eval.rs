@@ -15,19 +15,24 @@
 //!
 //! The count is `kit_scan.rs`'s `evals`, the same one `kit-reach` reports: every
 //! API that needs `'unsafe-eval'`, inside macro bodies too, never in comments.
-//! `tests/kit_eval.rs` compiles this file and the scanner directly, because
-//! xtask is a binary with no library.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const RATCHET: &str = "tooling/xtask/kit-eval-ratchet.txt";
 
-/// The crates the apps render from; each is scanned under `src/`.
-pub const CRATES: [&str; 3] = ["crates/rv2-ui", "crates/rv2-affect", "crates/rv2-kit"];
+/// The crates the apps render from, and the marketing app and gallery that
+/// eval directly; each is scanned under `src/`.
+pub const CRATES: [&str; 5] = [
+    "crates/rv2-ui",
+    "crates/rv2-affect",
+    "crates/rv2-kit",
+    "crates/rv2-gallery",
+    "apps/web",
+];
 
 /// Eval calls in `code`, counted by the shared scanner.
-pub fn count_calls(code: &str) -> Result<usize, String> {
+pub fn count_calls(code: &str) -> crate::Fallible<usize> {
     Ok(crate::kit_scan::scan(code, &BTreeSet::new())?.evals)
 }
 
@@ -66,17 +71,12 @@ pub fn judge(counts: &BTreeMap<String, usize>, ratchet: &BTreeMap<String, usize>
 }
 
 fn scan(dir: &Path, root: &Path, counts: &mut BTreeMap<String, usize>) -> std::io::Result<()> {
-    for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            scan(&path, root, counts)?;
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            let count = count_calls(&std::fs::read_to_string(&path)?)
-                .map_err(|error| std::io::Error::other(format!("{}: {error}", path.display())))?;
-            if count > 0 {
-                let rel = path.strip_prefix(root).unwrap_or(&path);
-                counts.insert(rel.to_string_lossy().replace('\\', "/"), count);
-            }
+    for path in crate::walk::files(dir, Some("rs"))? {
+        let count = count_calls(&std::fs::read_to_string(&path)?)
+            .map_err(|error| std::io::Error::other(format!("{}: {error}", path.display())))?;
+        if count > 0 {
+            let rel = path.strip_prefix(root).unwrap_or(&path);
+            counts.insert(rel.to_string_lossy().replace('\\', "/"), count);
         }
     }
     Ok(())

@@ -15,6 +15,8 @@ use rv2_gallery::Rv2Theme;
 use rv2_gallery::registry::{ENTRIES, Entry, Group};
 use sidebar::Sidebar;
 
+use crate::shell::Page;
+
 pub use index::ComponentsIndex;
 pub use page::ComponentDetail;
 
@@ -89,9 +91,9 @@ pub fn segments(text: &str, terms: &[String]) -> Vec<(String, bool)> {
 pub fn RawLink(
     href: String,
     class: String,
-    id: Option<String>,
-    current: bool,
-    highlighted: bool,
+    #[props(default)] id: Option<String>,
+    #[props(default)] current: bool,
+    #[props(default)] highlighted: bool,
     children: Element,
 ) -> Element {
     rsx! {
@@ -181,6 +183,21 @@ pub fn RawSearch(
     }
 }
 
+/// One library page: `Page` with the Components nav item current, around `Library`.
+#[component]
+pub fn LibraryPage(
+    title: String,
+    description: String,
+    active: Option<String>,
+    children: Element,
+) -> Element {
+    rsx! {
+        Page { title, description, current: "components",
+            Library { active, {children} }
+        }
+    }
+}
+
 /// The page frame for every library route: sidebar on the left, content on the
 /// right, and the drawer and rail state the sidebar owns.
 #[component]
@@ -190,8 +207,7 @@ pub fn Library(active: Option<String>, children: Element) -> Element {
     let drawer_state = if drawer() { "open" } else { "closed" };
     let rail_state = if collapsed() { "collapsed" } else { "expanded" };
     rsx! {
-        style { {rv2_gallery::kit::STYLE} }
-        style { {rv2_gallery::affect::STYLE} }
+        document::Stylesheet { href: rv2_gallery::STYLESHEET }
         Rv2Theme {}
         div { class: "lib", "data-drawer": drawer_state, "data-collapsed": rail_state,
             Sidebar { active, drawer, collapsed }

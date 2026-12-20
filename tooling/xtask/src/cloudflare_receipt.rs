@@ -5,6 +5,8 @@ use crate::{
     cloudflare::{
         bundle_digest, clean_revision, git, hex_bytes, is_hex, verify_bundle, write_immutable,
     },
+    discovery::CLOUDFLARE_OUTPUT,
+    process, workspace_root,
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -15,15 +17,14 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub fn receipt() -> Fallible {
-    let args: Vec<String> = std::env::args().skip(2).collect();
+pub fn receipt(args: &[String]) -> Fallible {
     if args.len() != 4 || !matches!(args[0].as_str(), "release" | "rollback") {
         return Err("usage: cargo xtask receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler.toml>".into());
     }
     if !valid_id(&args[2]) {
         return Err("invalid provider version ID".into());
     }
-    let root = crate::styles::workspace_root()?;
+    let root = workspace_root()?;
     let source: Value = serde_json::from_slice(&fs::read(root.join(&args[1]))?)?;
     let sha = source["git_sha"].as_str().ok_or("missing source git SHA")?;
     let digest = source["bundle_sha256"]
@@ -58,8 +59,7 @@ pub fn receipt() -> Fallible {
         return Err("source record has the wrong status".into());
     }
     if args[0] == "release" {
-        if clean_revision(&root)? != sha
-            || bundle_digest(&root.join(".cloudflare-artifacts/web"))? != digest
+        if clean_revision(&root)? != sha || bundle_digest(&root.join(CLOUDFLARE_OUTPUT))? != digest
         {
             return Err("checkout or current bundle differs from preparation".into());
         }
@@ -84,7 +84,7 @@ pub fn receipt() -> Fallible {
             return Err("route manifest differs from preparation".into());
         }
         let routes: Vec<String> = serde_json::from_slice(&manifest)?;
-        let bundle = root.join(".cloudflare-artifacts/web");
+        let bundle = root.join(CLOUDFLARE_OUTPUT);
         verify_bundle(&bundle, &routes)?;
         if !fs::read_to_string(bundle.join("404.html"))?.contains("noindex") {
             return Err("missing noindex 404 page".into());
@@ -135,10 +135,7 @@ fn valid_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
-pub fn rollback_source<'a>(
-    deployments: &'a Value,
-    target: &str,
-) -> Result<&'a str, Box<dyn std::error::Error>> {
+pub fn rollback_source<'a>(deployments: &'a Value, target: &str) -> Fallible<&'a str> {
     let mut ordered = Vec::new();
     for entry in deployments
         .as_array()
@@ -177,33 +174,18 @@ pub fn rollback_source<'a>(
     Ok(source)
 }
 
-fn wrangler_json(
-    root: &Path,
-    config: &str,
-    args: &[&str],
-    deadline: Instant,
-) -> Result<Value, Box<dyn std::error::Error>> {
-    let remaining = deadline.saturating_duration_since(Instant::now()).as_secs();
-    if remaining == 0 {
+fn wrangler_json(root: &Path, config: &str, args: &[&str], deadline: Instant) -> Fallible<Value> {
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    if remaining.is_zero() {
         return Err("provider observation timed out".into());
     }
-    let timeout = if cfg!(target_os = "macos") {
-        "gtimeout"
-    } else {
-        "timeout"
-    };
-    let output = Command::new(timeout)
-        .current_dir(root)
-        .args([
-            "-k",
-            "5",
-            &remaining.to_string(),
-            "wrangler",
-            "--config",
-            config,
-        ])
-        .args(args)
-        .output()?;
+    let output = process::output_with_deadline(
+        Command::new("wrangler")
+            .current_dir(root)
+            .args(["--config", config])
+            .args(args),
+        remaining,
+    )?;
     if !output.status.success() {
         return Err("provider observation failed".into());
     }
@@ -217,7 +199,7 @@ pub fn verify_provider<'a>(
     sha: &str,
     digest: &str,
     config_digest: &str,
-) -> Result<(&'a str, &'a str), Box<dyn std::error::Error>> {
+) -> Fallible<(&'a str, &'a str)> {
     let message = format!("rv2 sha={sha} bundle={digest} config={config_digest}");
     if version["id"].as_str() != Some(id)
         || version["annotations"]["workers/message"].as_str() != Some(message.as_str())

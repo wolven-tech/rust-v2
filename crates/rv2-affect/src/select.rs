@@ -7,7 +7,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep};
 use crate::popover::{Rect, Size, listen, listen_js, release_js};
 
 const CSS: Asset = asset!("/assets/select.css");

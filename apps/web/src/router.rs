@@ -9,6 +9,7 @@ use dioxus::prelude::*;
 use crate::collection::Collection;
 use crate::library::{ComponentDetail, ComponentsIndex};
 use crate::pages::{About, Home, Kit, Motion};
+use crate::shell::NotFound;
 
 const TAILWIND: Asset = asset!("/assets/tailwind.css");
 
@@ -28,6 +29,16 @@ pub(crate) enum Route {
     ComponentsIndex {},
     #[route("/components/:slug")]
     ComponentDetail { slug: String },
+    #[route("/:..segments")]
+    NotFound { segments: Vec<String> },
+}
+
+/// The address of one component library item.
+pub(crate) fn component_href(slug: &str) -> String {
+    Route::ComponentDetail {
+        slug: slug.to_owned(),
+    }
+    .to_string()
 }
 
 #[server(endpoint = "static_routes", output = server_fn::codec::Json)]
@@ -39,7 +50,7 @@ async fn static_routes() -> Result<Vec<String>, ServerFnError> {
     routes.extend(
         rv2_gallery::registry::ENTRIES
             .iter()
-            .map(|entry| format!("/components/{}", entry.slug)),
+            .map(|entry| component_href(entry.slug)),
     );
     Ok(routes)
 }
@@ -47,7 +58,7 @@ async fn static_routes() -> Result<Vec<String>, ServerFnError> {
 #[component]
 pub(crate) fn App() -> Element {
     rsx! {
-        document::Link { rel: "stylesheet", href: TAILWIND }
+        document::Stylesheet { href: TAILWIND }
         Router::<Route> {}
     }
 }

@@ -7,7 +7,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, prefers_motion_script};
+use crate::dom::{class_list, next_id, prefers_motion_script};
 
 const CSS: Asset = asset!("/assets/number-ticker.css");
 

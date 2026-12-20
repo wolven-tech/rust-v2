@@ -1,6 +1,6 @@
 ---
 name: prove-it
-description: Independently review a rust-v2 feature, fix, guard or refactor against its actual claims, CI coverage and end-to-end behavior. Return evidence and outstanding manual checks.
+description: Independently review a rust-v2 feature, fix, guard or refactor against its actual claims, xtask gate coverage and end-to-end behavior. Return evidence and outstanding manual checks.
 ---
 
 Review each promised result. Find a reachable input, state or call path where it fails. Work read-only. Use repository-relative paths and grep symbols again on the reviewed revision.
@@ -19,7 +19,7 @@ Review each promised result. Find a reachable input, state or call path where it
 
 Frame the explicit range, design and claim IDs. Otherwise resolve the trunk with `git symbolic-ref --short refs/remotes/origin/HEAD` (observed `origin/main`) and use the merge base. Inspect `git status --short --branch`, `git diff --name-status`, and PR state with `gh pr view` where applicable. Include staged, unstaged and untracked changes when reviewing a working tree. Report a detached head or missing PR without guessing liveness.
 
-At base and head, compare each probe and report added or weakened behavior only. Map each hunk to a claim or list it as unclaimed. Use [coverage](references/coverage-ledger.md) to exclude proven checks. Chrome CI covers only the A2UI sample journey. Check its path filter. Recheck merge authority.
+At base and head, compare each probe and report added or weakened behavior only. Map each hunk to a claim or list it as unclaimed. Use [coverage](references/coverage-ledger.md) to exclude proven checks. `cargo xtask collection` (run by hand, not part of `ci`) is the only Chrome coverage and covers only the A2UI collection. Recheck merge authority.
 
 | Shape | Lenses | The thing to refute |
 |---|---|---|

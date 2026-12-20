@@ -1,12 +1,10 @@
-#[expect(dead_code)]
-#[path = "../src/process.rs"]
-mod process;
 mod support;
 
 use std::process::Command;
 use std::time::{Duration, Instant};
 
 use support::{family, grandchild_is_gone, scratch};
+use xtask::process;
 
 #[test]
 fn a_step_past_its_deadline_is_killed_with_its_whole_process_group() {
@@ -60,4 +58,27 @@ fn a_lower_step_timeout_from_the_environment_wins_and_a_higher_one_is_clamped() 
     unsafe { std::env::set_var("XTASK_STEP_TIMEOUT", "9000") };
     assert_eq!(process::step_deadline(), process::STEP_DEADLINE);
     unsafe { std::env::remove_var("XTASK_STEP_TIMEOUT") };
+}
+
+#[test]
+fn captured_output_carries_stdout_stderr_and_a_failing_status_without_erroring() {
+    let output = process::output_with_deadline(
+        Command::new("sh").args(["-c", "echo out; echo err >&2; exit 2"]),
+        Duration::from_secs(5),
+    )
+    .unwrap();
+    assert_eq!(output.stdout, b"out\n");
+    assert_eq!(output.stderr, b"err\n");
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn a_captured_step_past_its_deadline_is_killed_with_its_whole_process_group() {
+    let pidfile = scratch("captured-deadline").join("pid");
+    let started = Instant::now();
+    let error =
+        process::output_with_deadline(&mut family(&pidfile), Duration::from_secs(1)).unwrap_err();
+    assert!(error.contains("deadline"), "{error}");
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert!(grandchild_is_gone(&pidfile));
 }

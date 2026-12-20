@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id};
+use crate::dom::{class_list, next_id};
 use crate::pagination::group_digits;
 use crate::popover::{listen, listen_js};
 

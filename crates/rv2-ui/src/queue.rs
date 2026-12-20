@@ -65,24 +65,6 @@ impl QueueItem {
     }
 }
 
-/// How a row's reason reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ReasonStyle {
-    #[default]
-    Prose,
-    /// Measured evidence — "3 sessions missed" — in mono tabular digits.
-    Evidence,
-}
-
-impl ReasonStyle {
-    fn class(self) -> &'static str {
-        match self {
-            Self::Prose => "text-sm text-ink-muted",
-            Self::Evidence => "font-mono text-xs tabular-nums text-ink-muted",
-        }
-    }
-}
-
 const ROW: &str = "grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 \
                    rounded-lg border border-rule-soft bg-surface px-4 py-3";
 
@@ -99,7 +81,6 @@ pub fn AttentionQueue(
     items: Vec<QueueItem>,
     /// Shown instead of the list when it is empty.
     empty: String,
-    #[props(default)] reason: ReasonStyle,
     /// Prints 01, 02… beside each row for a queue read by position.
     #[props(default)]
     numbered: bool,
@@ -126,7 +107,7 @@ pub fn AttentionQueue(
                         let QueueItem { id, title, reason: why, trail } = item;
                         let body = rsx! {
                             span { class: "font-medium text-ink", "{title}" }
-                            span { class: "col-start-1 {reason.class()}", "{why}" }
+                            span { class: "col-start-1 text-sm text-ink-muted", "{why}" }
                         };
                         match trail {
                             QueueTrail::Go { label, href } => rsx! {

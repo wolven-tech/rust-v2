@@ -8,7 +8,8 @@
 //! as a group (cargo's rustc children included) on the deadline or on SIGINT,
 //! SIGTERM or SIGHUP, then reaps.
 
-use std::process::{Command, ExitStatus, Stdio};
+use std::io::Read;
+use std::process::{Command, ExitStatus, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -20,7 +21,7 @@ const POLL: Duration = Duration::from_millis(50);
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
-type Fallible = Result<(), Box<dyn std::error::Error>>;
+use crate::Fallible;
 
 /// Route SIGINT, SIGTERM and SIGHUP to [`request_stop`]. Call once, before the
 /// first child.
@@ -64,18 +65,68 @@ pub fn run_with_deadline(command: &mut Command, deadline: Duration) -> Fallible 
         .stderr(Stdio::inherit());
     let status = supervise(command, deadline, &shown)?;
     if !status.success() {
-        return Err(format!("`{shown}` failed").into());
+        return Err(format!("`{shown}` failed: {status}").into());
     }
     Ok(())
 }
 
+/// Run `command` to completion with its output captured, under the same
+/// ownership as [`run_with_deadline`]. A non-zero exit is not an error here:
+/// the caller reads [`Output::status`], since some tools (`grep`) exit non-zero
+/// to report an answer.
+///
+/// Every child runs in its own process group, so it no longer receives the
+/// terminal's or an outer `timeout`'s signal; polling the stop flag here is
+/// what still ends it.
+pub fn output_with_deadline(command: &mut Command, deadline: Duration) -> Result<Output, String> {
+    let shown = describe(command);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut stdout = None;
+    let mut stderr = None;
+    let status = supervise_with(command, deadline, &shown, |child| {
+        // Drained on threads: a child blocked on a full pipe never exits.
+        stdout = child.stdout.take().map(drain);
+        stderr = child.stderr.take().map(drain);
+    })?;
+    let collect = |pipe: Option<std::thread::JoinHandle<Vec<u8>>>| {
+        pipe.map(|handle| handle.join().unwrap_or_default())
+            .unwrap_or_default()
+    };
+    Ok(Output {
+        status,
+        stdout: collect(stdout),
+        stderr: collect(stderr),
+    })
+}
+
+fn drain(mut pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8>> {
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = pipe.read_to_end(&mut bytes);
+        bytes
+    })
+}
+
 fn supervise(command: &mut Command, deadline: Duration, shown: &str) -> Result<ExitStatus, String> {
+    supervise_with(command, deadline, shown, |_| {})
+}
+
+fn supervise_with(
+    command: &mut Command,
+    deadline: Duration,
+    shown: &str,
+    started_child: impl FnOnce(&mut std::process::Child),
+) -> Result<ExitStatus, String> {
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(command, 0);
 
     let mut child = command
         .spawn()
         .map_err(|e| format!("could not run `{shown}`: {e}"))?;
+    started_child(&mut child);
     let started = Instant::now();
     loop {
         match child.try_wait() {
@@ -116,6 +167,32 @@ impl Background {
     pub fn exited(&mut self) -> bool {
         !matches!(self.0.try_wait(), Ok(None))
     }
+
+    /// Wait for the child to exit on its own, until a stop request. On a stop,
+    /// its group gets SIGTERM and `grace` to shut down cleanly before the drop
+    /// kills it.
+    pub fn wait_until_stopped(mut self, grace: Duration) -> Result<ExitStatus, String> {
+        loop {
+            match self.0.try_wait() {
+                Ok(Some(status)) => return Ok(status),
+                Ok(None) => {}
+                Err(e) => return Err(format!("waiting on a background child: {e}")),
+            }
+            if STOP.load(Ordering::SeqCst) {
+                break;
+            }
+            std::thread::sleep(POLL);
+        }
+        signal_group(&self.0, Signal::Term);
+        let asked = Instant::now();
+        while asked.elapsed() < grace {
+            if let Ok(Some(_)) = self.0.try_wait() {
+                break;
+            }
+            std::thread::sleep(POLL);
+        }
+        Err("xtask was interrupted".to_string())
+    }
 }
 
 impl Drop for Background {
@@ -125,15 +202,30 @@ impl Drop for Background {
     }
 }
 
+enum Signal {
+    Term,
+    Kill,
+}
+
 #[cfg_attr(unix, expect(unsafe_code, reason = "FFI to libc `kill`"))]
-fn kill_group(child: &mut std::process::Child) {
+fn signal_group(child: &std::process::Child, signal: Signal) {
     #[cfg(unix)]
     {
         // The child leads its own group, so its pid is the group id.
         let group = child.id() as i32;
+        let signal = match signal {
+            Signal::Term => sys::SIGTERM,
+            Signal::Kill => sys::SIGKILL,
+        };
         // SAFETY: plain syscall; a negative pid addresses the process group.
-        unsafe { sys::kill(-group, sys::SIGKILL) };
+        unsafe { sys::kill(-group, signal) };
     }
+    #[cfg(not(unix))]
+    let _ = (child, signal);
+}
+
+fn kill_group(child: &mut std::process::Child) {
+    signal_group(child, Signal::Kill);
     let _ = child.kill();
 }
 
