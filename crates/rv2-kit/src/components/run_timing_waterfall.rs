@@ -19,8 +19,8 @@ use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 
-use crate::components::agent_context_map::focus_on_mount;
 use crate::components::series_trend_chart::{finite_or_zero, non_negative};
+use crate::internal::focus_on_mount;
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/run-timing-waterfall.css");

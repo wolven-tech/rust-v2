@@ -7,21 +7,31 @@
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    error::Error,
     fmt::Write as _,
     fs,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, Stdio},
     time::{Duration, Instant},
 };
 
-type Fallible = Result<(), Box<dyn Error>>;
+use crate::{Fallible, process, walk, workspace_root};
 
-pub(crate) const DX_OUTPUT: &str = "target/dx/web/release/web/public";
+pub const DX_OUTPUT: &str = "target/dx/web/release/web/public";
 const STAGED_OUTPUT: &str = ".fly-artifacts/web";
-const CLOUDFLARE_OUTPUT: &str = ".cloudflare-artifacts/web";
+pub const CLOUDFLARE_OUTPUT: &str = ".cloudflare-artifacts/web";
 const APP_DX_OUTPUT: &str = "target/dx/app/release/web/public";
 const APP_STAGED_OUTPUT: &str = ".fly-artifacts/app";
+
+/// The page both static profiles serve for an unknown path. The router's
+/// catch-all renders it; staging requests this path, which no real route takes.
+const NOT_FOUND_PATH: &str = "/__not-found";
+const NOT_FOUND_PAGE: &str = "404.html";
+
+/// Origins a release bundle must never reference.
+const FORBIDDEN_ORIGINS: [&str; 3] = ["localhost", "127.0.0.1", "example.invalid"];
+
+/// The starter's own name, which a product's release must have replaced.
+const STARTER_NAME: &str = "rust-v2";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Runtime {
@@ -30,7 +40,7 @@ enum Runtime {
 }
 
 #[derive(Debug)]
-struct DiscoveryConfig {
+pub struct DiscoveryConfig {
     site_url: String,
     app_url: String,
     product_name: String,
@@ -42,8 +52,15 @@ struct DiscoveryConfig {
 }
 
 impl DiscoveryConfig {
-    fn from_env() -> Result<Self, Box<dyn Error>> {
-        let product_name = product_name()?;
+    pub fn from_env() -> Fallible<Self> {
+        Self::from_lookup(|name| std::env::var(name).ok())
+    }
+
+    /// The config from `lookup`, which answers each variable name; the caller
+    /// decides where values come from without touching the process env.
+    pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Fallible<Self> {
+        let required = |name: &str| required_from(&lookup, name);
+        let product_name = parse_product_name(&required("PUBLIC_PRODUCT_NAME")?)?;
 
         let product_summary = required("PUBLIC_PRODUCT_SUMMARY")?;
         if product_summary.trim() != product_summary || !(40..=320).contains(&product_summary.len())
@@ -60,17 +77,20 @@ impl DiscoveryConfig {
             _ => return Err("PUBLIC_DISCOVERY_RUNTIME must be `static` or `hydrate`".into()),
         };
 
-        let google_verification_file = std::env::var("GOOGLE_SITE_VERIFICATION_FILE")
-            .ok()
+        let google_verification_file = lookup("GOOGLE_SITE_VERIFICATION_FILE")
             .map(|value| validate_google_file(&value))
             .transpose()?;
 
-        let site_url = public_origin("PUBLIC_SITE_URL")?;
-        let social_image_url = public_asset_url("PUBLIC_SOCIAL_IMAGE_URL", &site_url)?;
+        let site_url = parse_public_origin("PUBLIC_SITE_URL", &required("PUBLIC_SITE_URL")?)?;
+        let social_image_url = parse_public_asset_url(
+            "PUBLIC_SOCIAL_IMAGE_URL",
+            &site_url,
+            &required("PUBLIC_SOCIAL_IMAGE_URL")?,
+        )?;
 
         Ok(Self {
             site_url,
-            app_url: public_origin("PUBLIC_APP_URL")?,
+            app_url: parse_public_origin("PUBLIC_APP_URL", &required("PUBLIC_APP_URL")?)?,
             product_name,
             product_summary,
             social_image_url,
@@ -95,7 +115,7 @@ pub fn stage_app() -> Fallible {
 
     let site_url = public_origin("PUBLIC_SITE_URL")?;
     let api_url = public_origin("PUBLIC_API_URL")?;
-    let product_name = product_name()?;
+    let product_name = parse_product_name(&required("PUBLIC_PRODUCT_NAME")?)?;
     if destination.exists() {
         fs::remove_dir_all(&destination)?;
     }
@@ -123,22 +143,30 @@ pub fn stage_app() -> Fallible {
     }
     prune_unreferenced_assets(&destination)?;
 
-    for required in [&site_url, &api_url, &product_name] {
-        if !extension_contains(&destination, "wasm", required.as_bytes())? {
-            return Err(format!(
-                "app WASM is missing compiled identity `{required}`; rebuild with PUBLIC_* variables"
-            )
-            .into());
+    // One read per file, every needle checked against it.
+    let identity = [&site_url, &api_url, &product_name];
+    let mut compiled = [false; 3];
+    for path in walk::files(&destination, None)? {
+        let bytes = fs::read(&path)?;
+        if path.extension().is_some_and(|ext| ext == "wasm") {
+            for (found, needle) in compiled.iter_mut().zip(identity) {
+                *found |= contains_bytes(&bytes, needle.as_bytes());
+            }
         }
-    }
-    for forbidden in ["localhost", "127.0.0.1", "example.invalid"] {
-        if bundle_contains(&destination, forbidden.as_bytes())? {
+        if let Some(forbidden) = FORBIDDEN_ORIGINS
+            .into_iter()
+            .find(|origin| contains_bytes(&bytes, origin.as_bytes()))
+        {
             return Err(format!("app bundle contains forbidden origin `{forbidden}`").into());
         }
     }
-    if product_name != "rust-v2" && fs::read_to_string(&index)?.contains("rust-v2") {
-        return Err("app HTML still contains starter identity `rust-v2`".into());
+    if let Some((_, missing)) = compiled.iter().zip(identity).find(|(found, _)| !**found) {
+        return Err(format!(
+            "app WASM is missing compiled identity `{missing}`; rebuild with PUBLIC_* variables"
+        )
+        .into());
     }
+    assert_not_starter(&index, &fs::read_to_string(&index)?, &product_name)?;
 
     fs::write(
         destination.join("robots.txt"),
@@ -149,14 +177,19 @@ pub fn stage_app() -> Fallible {
 }
 
 pub fn stage() -> Fallible {
-    stage_at(STAGED_OUTPUT)
+    stage_with(&DiscoveryConfig::from_env()?)
+}
+
+/// The Fly/nginx profile with `config` rather than the process env.
+pub fn stage_with(config: &DiscoveryConfig) -> Fallible {
+    stage_at(STAGED_OUTPUT, config)
 }
 
 pub fn stage_cloudflare() -> Fallible {
-    stage_at(CLOUDFLARE_OUTPUT)
+    stage_at(CLOUDFLARE_OUTPUT, &DiscoveryConfig::from_env()?)
 }
 
-fn stage_at(output: &str) -> Fallible {
+fn stage_at(output: &str, config: &DiscoveryConfig) -> Fallible {
     let root = workspace_root()?;
     let source = root.join(DX_OUTPUT);
     crate::collection_art::reviewed(&root)?;
@@ -170,13 +203,12 @@ fn stage_at(output: &str) -> Fallible {
     }
     complete_ssg(&source)?;
 
-    let config = DiscoveryConfig::from_env()?;
     if destination.exists() {
         fs::remove_dir_all(&destination)?;
     }
     copy_tree(&source, &destination)?;
 
-    let html_files = files_with_extension(&destination, "html")?;
+    let html_files = walk::files(&destination, Some("html"))?;
     if html_files.is_empty() {
         return Err("SSG output contains no HTML".into());
     }
@@ -186,8 +218,23 @@ fn stage_at(output: &str) -> Fallible {
     let mut runtime_assets = BTreeMap::new();
     let mut routes = Vec::new();
 
+    let not_found = destination.join(NOT_FOUND_PAGE);
     for path in html_files {
         let original = fs::read_to_string(&path)?;
+        if path == not_found {
+            // Served for unknown paths, not a route: no discovery record, no
+            // sitemap entry, but the same runtime policy and origin checks.
+            let transformed = match config.runtime {
+                Runtime::Static => strip_runtime(&original)?,
+                Runtime::Hydrate => externalize_runtime(&original, &mut runtime_assets),
+            };
+            assert_release_page(&path, &transformed, config)?;
+            if !transformed.contains("noindex") {
+                return Err(format!("{} has no noindex meta", path.display()).into());
+            }
+            fs::write(&path, transformed)?;
+            continue;
+        }
         if !original.contains("application/ld+json") {
             return Err(format!("{} has no JSON-LD discovery record", path.display()).into());
         }
@@ -196,7 +243,7 @@ fn stage_at(output: &str) -> Fallible {
             Runtime::Static => strip_runtime(&original)?,
             Runtime::Hydrate => externalize_runtime(&original, &mut runtime_assets),
         };
-        assert_release_html(&path, &transformed, &config)?;
+        assert_release_html(&path, &transformed, config)?;
         fs::write(&path, transformed)?;
         routes.push(route_for_html(&destination, &path)?);
     }
@@ -221,7 +268,15 @@ fn stage_at(output: &str) -> Fallible {
         return Err("root HTML does not contain PUBLIC_PRODUCT_SUMMARY".into());
     }
 
-    write_discovery_files(&destination, &config, &routes)?;
+    write_discovery_files(&destination, config, &routes)?;
+    let broken = broken_internal_links(&destination, &routes)?;
+    if !broken.is_empty() {
+        return Err(format!(
+            "staged page(s) link to no staged route or file:\n         {}",
+            broken.join("\n         ")
+        )
+        .into());
+    }
     if output == CLOUDFLARE_OUTPUT {
         fs::write(
             destination.join("route-manifest.json"),
@@ -248,7 +303,18 @@ fn stage_at(output: &str) -> Fallible {
 /// server's incremental renderer writes each page it renders into `public`, so
 /// requesting the missing routes one at a time completes the output. A route
 /// still missing afterwards fails the stage.
+///
+/// The same server renders the not-found page into `404.html`. The whole
+/// operation shares one deadline, so ~290 serial requests cannot run past the
+/// step ceiling.
+///
+/// The server reads `public/index.html` as its template once, at start, and the
+/// SSG pass has already overwritten that file with the rendered home page. It
+/// starts from [`ssr_template`] of it instead; otherwise every page rendered
+/// here carries the home page's `<head>` tags (a second canonical URL) and its
+/// whole body after its own.
 fn complete_ssg(public: &Path) -> Fallible {
+    let deadline = Instant::now() + process::step_deadline();
     let server = public
         .parent()
         .ok_or("SSG output has no parent directory")?
@@ -260,6 +326,10 @@ fn complete_ssg(public: &Path) -> Fallible {
         .local_addr()?
         .port();
     let origin = format!("http://127.0.0.1:{port}");
+    let home = public.join("index.html");
+    let rendered = fs::read_to_string(&home)?;
+    fs::write(&home, ssr_template(&rendered)?)?;
+    let restore = RestoreOnDrop(&home, rendered);
     let mut child = crate::process::Background::spawn(
         Command::new(&server)
             // `cargo xtask` is `cargo run`, which sets CARGO_MANIFEST_DIR; the
@@ -280,16 +350,20 @@ fn complete_ssg(public: &Path) -> Fallible {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
+    drop(restore);
 
-    let routes: Vec<String> = serde_json::from_slice(&curl(&[
-        "-X",
-        "POST",
-        "-H",
-        "content-type: application/json",
-        "-d",
-        "{}",
-        &format!("{origin}/api/static_routes"),
-    ])?)?;
+    let routes: Vec<String> = serde_json::from_slice(&curl(
+        deadline,
+        &[
+            "-X",
+            "POST",
+            "-H",
+            "content-type: application/json",
+            "-d",
+            "{}",
+            &format!("{origin}/api/static_routes"),
+        ],
+    )?)?;
     let page = |route: &str| {
         public
             .join(route.trim_start_matches('/'))
@@ -300,8 +374,9 @@ fn complete_ssg(public: &Path) -> Fallible {
         .filter(|route| !page(route).is_file())
         .collect();
     for route in &missing {
-        curl(&["-o", "/dev/null", &format!("{origin}{route}")])?;
+        curl(deadline, &["-o", "/dev/null", &format!("{origin}{route}")])?;
     }
+    render_not_found(&origin, public, deadline)?;
     drop(child);
 
     let unrendered: Vec<&str> = missing
@@ -335,11 +410,118 @@ fn complete_ssg(public: &Path) -> Fallible {
     Ok(())
 }
 
-fn curl(args: &[&str]) -> Result<Vec<u8>, Box<dyn Error>> {
-    let output = Command::new("curl")
-        .args(["-sS", "--fail", "--max-time", "30"])
-        .args(args)
-        .output()?;
+/// Ends the template's own `<head>`; a rendered page's head tags follow it.
+/// `apps/web/index.html` carries it.
+pub const HEAD_END: &str = "<!-- page head -->";
+
+/// The SSR template a rendered page was made from: the page's `<head>` tags
+/// after [`HEAD_END`] and everything it rendered inside `#main`, up to and
+/// including its hydration data, removed. A page that was never rendered (no
+/// hydration data) is already a template and comes back unchanged.
+pub fn ssr_template(rendered: &str) -> Fallible<String> {
+    const DATA: &str = "window.initial_dioxus_hydration_data=";
+    let Some(data) = rendered.find(DATA) else {
+        return Ok(rendered.to_string());
+    };
+    let head_start = rendered
+        .find(HEAD_END)
+        .ok_or("the rendered page has no head marker; apps/web/index.html must keep it")?
+        + HEAD_END.len();
+    let head_end = head_start
+        + rendered[head_start..]
+            .find("</head>")
+            .ok_or("no </head> after the head marker")?;
+    let main = rendered
+        .find(r#"id="main""#)
+        .ok_or(r#"no id="main" element"#)?;
+    let body_start = main + rendered[main..].find('>').ok_or("unclosed #main tag")? + 1;
+    let body_end = data
+        + rendered[data..]
+            .find("</script>")
+            .ok_or("unclosed hydration data script")?
+        + "</script>".len();
+    if !(head_end < body_start && body_start <= data) {
+        return Err("the rendered page's head and #main are out of order".into());
+    }
+    Ok(format!(
+        "{}{}{}",
+        &rendered[..head_start],
+        &rendered[head_end..body_start],
+        &rendered[body_end..]
+    ))
+}
+
+/// Writes the rendered home page back, however `complete_ssg` leaves.
+struct RestoreOnDrop<'a>(&'a Path, String);
+
+impl Drop for RestoreOnDrop<'_> {
+    fn drop(&mut self) {
+        let _ = fs::write(self.0, &self.1);
+    }
+}
+
+/// The not-found page, requested from the running SSG server and written as
+/// [`NOT_FOUND_PAGE`]. The catch-all route answers it like any page, so the
+/// check is on the body: it must be the `noindex` NotFound page, not a route
+/// that happens to match.
+fn render_not_found(origin: &str, public: &Path, deadline: Instant) -> Fallible {
+    let page = public.join(NOT_FOUND_PAGE);
+    let page_arg = page.to_string_lossy();
+    let output = curl_raw(
+        deadline,
+        &[
+            "-sS",
+            "-o",
+            &page_arg,
+            "-w",
+            "%{http_code}",
+            &format!("{origin}{NOT_FOUND_PATH}"),
+        ],
+    )?;
+    let status = String::from_utf8_lossy(&output.stdout);
+    if !output.status.success() || status != "200" {
+        return Err(format!("{NOT_FOUND_PATH} answered HTTP {status}, not 200").into());
+    }
+    if !fs::read_to_string(&page)?.contains(r#"<meta name="robots" content="noindex""#) {
+        return Err(format!(
+            "{NOT_FOUND_PATH} is not the noindex NotFound page; the router needs a catch-all NotFound route"
+        )
+        .into());
+    }
+    // The incremental renderer may cache the request as a page of its own;
+    // it is not a route.
+    let cached = public.join(NOT_FOUND_PATH.trim_start_matches('/'));
+    if cached.exists() {
+        fs::remove_dir_all(cached)?;
+    }
+    Ok(())
+}
+
+/// `curl` with the time left before `deadline` as its own limit, owned by
+/// xtask like every child.
+fn curl_raw(deadline: Instant, args: &[&str]) -> Fallible<std::process::Output> {
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    if remaining.is_zero() {
+        return Err(format!(
+            "over the {}s deadline before `curl {}`",
+            process::step_deadline().as_secs(),
+            args.last().copied().unwrap_or_default()
+        )
+        .into());
+    }
+    let max_time = remaining.as_secs().clamp(1, 30).to_string();
+    Ok(process::output_with_deadline(
+        Command::new("curl")
+            .args(["--max-time", &max_time])
+            .args(args),
+        remaining + Duration::from_secs(1),
+    )?)
+}
+
+fn curl(deadline: Instant, args: &[&str]) -> Fallible<Vec<u8>> {
+    let mut full = vec!["-sS", "--fail"];
+    full.extend_from_slice(args);
+    let output = curl_raw(deadline, &full)?;
     if !output.status.success() {
         return Err(format!(
             "curl {} failed: {}",
@@ -355,12 +537,10 @@ pub fn notify_indexnow() -> Fallible {
     let site_url = public_origin("PUBLIC_SITE_URL")?;
     let key = indexnow_key(&site_url);
     let key_location = format!("{site_url}/{key}.txt");
+    let deadline = Instant::now() + Duration::from_secs(60);
 
-    let verification = Command::new("curl")
-        .args(["-fsS", "--max-time", "15", &key_location])
-        .output()?;
-    if !verification.status.success() || String::from_utf8_lossy(&verification.stdout).trim() != key
-    {
+    let verification = curl(deadline, &[&key_location]);
+    if !verification.is_ok_and(|body| String::from_utf8_lossy(&body).trim() == key) {
         return Err(format!("deployed IndexNow key is not readable at {key_location}").into());
     }
 
@@ -370,18 +550,10 @@ pub fn notify_indexnow() -> Fallible {
         key,
         percent_encode(&key_location)
     );
-    let status = Command::new("curl")
-        .args([
-            "-sS",
-            "--max-time",
-            "20",
-            "-o",
-            "/dev/null",
-            "-w",
-            "%{http_code}",
-            &request,
-        ])
-        .output()?;
+    let status = curl_raw(
+        deadline,
+        &["-sS", "-o", "/dev/null", "-w", "%{http_code}", &request],
+    )?;
     if !status.status.success() {
         return Err("IndexNow request failed before returning a status".into());
     }
@@ -393,32 +565,27 @@ pub fn notify_indexnow() -> Fallible {
     Ok(())
 }
 
-fn workspace_root() -> Result<PathBuf, Box<dyn Error>> {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(Path::parent)
-        .map(Path::to_path_buf)
-        .ok_or_else(|| "xtask is not inside the workspace".into())
+fn required_from(lookup: impl Fn(&str) -> Option<String>, name: &str) -> Fallible<String> {
+    lookup(name).ok_or_else(|| format!("missing required environment variable {name}").into())
 }
 
-fn required(name: &str) -> Result<String, Box<dyn Error>> {
-    std::env::var(name).map_err(|_| format!("missing required environment variable {name}").into())
+fn required(name: &str) -> Fallible<String> {
+    required_from(|name| std::env::var(name).ok(), name)
 }
 
-fn product_name() -> Result<String, Box<dyn Error>> {
-    let value = required("PUBLIC_PRODUCT_NAME")?;
+fn parse_product_name(value: &str) -> Fallible<String> {
     if value.trim() != value || !(2..=80).contains(&value.len()) {
         return Err("PUBLIC_PRODUCT_NAME must be 2–80 trimmed characters".into());
     }
-    Ok(value)
+    Ok(value.to_string())
 }
 
-fn public_origin(name: &str) -> Result<String, Box<dyn Error>> {
+fn public_origin(name: &str) -> Fallible<String> {
     let value = required(name)?;
     parse_public_origin(name, &value)
 }
 
-fn parse_public_origin(name: &str, value: &str) -> Result<String, Box<dyn Error>> {
+pub fn parse_public_origin(name: &str, value: &str) -> Fallible<String> {
     if !value.starts_with("https://")
         || value.chars().any(char::is_whitespace)
         || value.contains(['?', '#'])
@@ -442,12 +609,7 @@ fn parse_public_origin(name: &str, value: &str) -> Result<String, Box<dyn Error>
     Ok(format!("https://{authority}"))
 }
 
-fn public_asset_url(name: &str, origin: &str) -> Result<String, Box<dyn Error>> {
-    let value = required(name)?;
-    parse_public_asset_url(name, origin, &value)
-}
-
-fn parse_public_asset_url(name: &str, origin: &str, value: &str) -> Result<String, Box<dyn Error>> {
+pub fn parse_public_asset_url(name: &str, origin: &str, value: &str) -> Fallible<String> {
     let prefix = format!("{origin}/");
     if !value.starts_with(&prefix)
         || value.len() == prefix.len()
@@ -459,7 +621,7 @@ fn parse_public_asset_url(name: &str, origin: &str, value: &str) -> Result<Strin
     Ok(value.to_string())
 }
 
-fn validate_date(value: &str) -> Result<(), Box<dyn Error>> {
+fn validate_date(value: &str) -> Fallible {
     let bytes = value.as_bytes();
     let shape = bytes.len() == 10
         && bytes[4] == b'-'
@@ -479,7 +641,7 @@ fn validate_date(value: &str) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn validate_google_file(value: &str) -> Result<String, Box<dyn Error>> {
+fn validate_google_file(value: &str) -> Fallible<String> {
     let valid = value.starts_with("google")
         && value.ends_with(".html")
         && value
@@ -505,55 +667,7 @@ fn copy_tree(source: &Path, destination: &Path) -> Fallible {
     Ok(())
 }
 
-fn files_with_extension(root: &Path, extension: &str) -> Result<Vec<PathBuf>, Box<dyn Error>> {
-    let mut files = Vec::new();
-    collect_files(root, extension, &mut files)?;
-    files.sort();
-    Ok(files)
-}
-
-fn collect_files(root: &Path, extension: &str, files: &mut Vec<PathBuf>) -> Fallible {
-    for entry in fs::read_dir(root)? {
-        let entry = entry?;
-        if entry.file_type()?.is_dir() {
-            collect_files(&entry.path(), extension, files)?;
-        } else if entry.path().extension().and_then(|value| value.to_str()) == Some(extension) {
-            files.push(entry.path());
-        }
-    }
-    Ok(())
-}
-
-fn bundle_contains(root: &Path, needle: &[u8]) -> Result<bool, Box<dyn Error>> {
-    for entry in fs::read_dir(root)? {
-        let entry = entry?;
-        if entry.file_type()?.is_dir() {
-            if bundle_contains(&entry.path(), needle)? {
-                return Ok(true);
-            }
-        } else if fs::read(entry.path())?
-            .windows(needle.len())
-            .any(|window| window == needle)
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-fn extension_contains(root: &Path, extension: &str, needle: &[u8]) -> Result<bool, Box<dyn Error>> {
-    for path in files_with_extension(root, extension)? {
-        if fs::read(path)?
-            .windows(needle.len())
-            .any(|window| window == needle)
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-fn replace_title(html: &str, title: &str) -> Result<String, Box<dyn Error>> {
+pub fn replace_title(html: &str, title: &str) -> Fallible<String> {
     let Some(start) = html.find("<title>") else {
         return Err("app HTML has no title element".into());
     };
@@ -579,18 +693,17 @@ fn html_escape(value: &str) -> String {
 
 fn remove_script_assets(assets: &Path) -> Fallible {
     for extension in ["js", "wasm"] {
-        for path in files_with_extension(assets, extension)? {
+        for path in walk::files(assets, Some(extension))? {
             fs::remove_file(path)?;
         }
     }
     Ok(())
 }
 
-fn prune_unreferenced_assets(public: &Path) -> Fallible {
+pub fn prune_unreferenced_assets(public: &Path) -> Fallible {
     let assets = public.join("assets");
-    let mut candidates = Vec::new();
-    collect_all_files(&assets, &mut candidates)?;
-    let html_files = files_with_extension(public, "html")?;
+    let candidates = walk::files(&assets, None)?;
+    let html_files = walk::files(public, Some("html"))?;
     let mut sources: Vec<Vec<u8>> = html_files.iter().map(fs::read).collect::<Result<_, _>>()?;
     let mut reachable = BTreeSet::new();
 
@@ -625,19 +738,6 @@ fn prune_unreferenced_assets(public: &Path) -> Fallible {
     Ok(())
 }
 
-fn collect_all_files(root: &Path, files: &mut Vec<PathBuf>) -> Fallible {
-    for entry in fs::read_dir(root)? {
-        let entry = entry?;
-        if entry.file_type()?.is_dir() {
-            collect_all_files(&entry.path(), files)?;
-        } else {
-            files.push(entry.path());
-        }
-    }
-    files.sort();
-    Ok(())
-}
-
 // `memmem`, not `windows().any()`: the haystacks include ~290 pages and a 14 MB
 // wasm, searched once per asset in an unoptimised xtask, and the naive scan
 // held the collection gate past its five minutes.
@@ -645,7 +745,7 @@ fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
     !needle.is_empty() && memchr::memmem::find(haystack, needle).is_some()
 }
 
-fn strip_runtime(html: &str) -> Result<String, Box<dyn Error>> {
+pub fn strip_runtime(html: &str) -> Fallible<String> {
     if has_client_handler(html) {
         return Err(
             "static discovery runtime selected, but SSG HTML contains a client event handler"
@@ -660,7 +760,7 @@ fn strip_runtime(html: &str) -> Result<String, Box<dyn Error>> {
     Ok(without_modules)
 }
 
-fn externalize_runtime(html: &str, assets: &mut BTreeMap<String, String>) -> String {
+pub fn externalize_runtime(html: &str, assets: &mut BTreeMap<String, String>) -> String {
     replace_exact_scripts(html, "<script>", |source| {
         let name = format!("runtime-inline-{}.js", short_hash(source.as_bytes()));
         assets
@@ -730,22 +830,38 @@ fn has_client_handler(html: &str) -> bool {
     false
 }
 
-fn assert_release_html(path: &Path, html: &str, config: &DiscoveryConfig) -> Fallible {
+/// No starter name left in a product's release.
+fn assert_not_starter(path: &Path, html: &str, product_name: &str) -> Fallible {
+    if product_name != STARTER_NAME && html.contains(STARTER_NAME) {
+        return Err(format!(
+            "{} still contains starter identity `{STARTER_NAME}`",
+            path.display()
+        )
+        .into());
+    }
+    Ok(())
+}
+
+/// What every staged page must hold to: no unresolved placeholder, no
+/// forbidden origin, no starter name, no inline script when hydrated.
+fn assert_release_page(path: &Path, html: &str, config: &DiscoveryConfig) -> Fallible {
     reject_template_placeholders(path, html)?;
-    for forbidden in ["localhost", "127.0.0.1", "example.invalid"] {
+    for forbidden in FORBIDDEN_ORIGINS {
         if html.contains(forbidden) {
             return Err(
                 format!("{} contains forbidden origin `{forbidden}`", path.display()).into(),
             );
         }
     }
-    if config.product_name != "rust-v2" && html.contains("rust-v2") {
-        return Err(format!(
-            "{} still contains starter identity `rust-v2`",
-            path.display()
-        )
-        .into());
+    assert_not_starter(path, html, &config.product_name)?;
+    if config.runtime == Runtime::Hydrate && html.contains("<script>") {
+        return Err(format!("{} contains an inline executable script", path.display()).into());
     }
+    Ok(())
+}
+
+fn assert_release_html(path: &Path, html: &str, config: &DiscoveryConfig) -> Fallible {
+    assert_release_page(path, html, config)?;
     if !html.contains(&config.site_url)
         || !html.contains(&config.product_name)
         || !html.contains(&config.social_image_url)
@@ -756,13 +872,10 @@ fn assert_release_html(path: &Path, html: &str, config: &DiscoveryConfig) -> Fal
         )
         .into());
     }
-    if config.runtime == Runtime::Hydrate && html.contains("<script>") {
-        return Err(format!("{} contains an inline executable script", path.display()).into());
-    }
     Ok(())
 }
 
-fn reject_template_placeholders(path: &Path, html: &str) -> Fallible {
+pub fn reject_template_placeholders(path: &Path, html: &str) -> Fallible {
     let rendered = without_html_comments(html);
     for placeholder in [
         "{app_title}",
@@ -796,7 +909,7 @@ fn without_html_comments(html: &str) -> String {
     output
 }
 
-fn route_for_html(root: &Path, path: &Path) -> Result<String, Box<dyn Error>> {
+pub fn route_for_html(root: &Path, path: &Path) -> Fallible<String> {
     let relative = path.strip_prefix(root)?;
     if relative == Path::new("index.html") {
         return Ok("/".to_string());
@@ -860,17 +973,46 @@ fn write_discovery_files(
     Ok(())
 }
 
-fn indexnow_key(site_url: &str) -> String {
+/// Every `href="/…"` in a staged page that names neither a staged route nor a
+/// staged file, as `<page>: <href>`.
+pub fn broken_internal_links(destination: &Path, routes: &[String]) -> Fallible<Vec<String>> {
+    let routes: BTreeSet<&str> = routes.iter().map(String::as_str).collect();
+    let mut broken = BTreeSet::new();
+    for page in walk::files(destination, Some("html"))? {
+        let html = without_html_comments(&fs::read_to_string(&page)?);
+        for href in html.split("href=\"").skip(1) {
+            let Some((href, _)) = href.split_once('"') else {
+                continue;
+            };
+            if !href.starts_with('/') || href.starts_with("//") {
+                continue;
+            }
+            let path = href
+                .split(['?', '#'])
+                .next()
+                .unwrap_or(href)
+                .trim_end_matches('/');
+            let path = if path.is_empty() { "/" } else { path };
+            let relative = path.trim_start_matches('/');
+            let resolves = routes.contains(path)
+                || destination.join(relative).is_file()
+                || destination.join(relative).join("index.html").is_file()
+                || destination.join(format!("{relative}.html")).is_file();
+            if !resolves {
+                let page = page.strip_prefix(destination).unwrap_or(&page);
+                broken.insert(format!("{}: {href}", page.display()));
+            }
+        }
+    }
+    Ok(broken.into_iter().collect())
+}
+
+pub fn indexnow_key(site_url: &str) -> String {
     short_hash(site_url.as_bytes())
 }
 
 fn short_hash(input: &[u8]) -> String {
-    let digest = Sha256::digest(input);
-    let mut output = String::with_capacity(32);
-    for byte in &digest[..16] {
-        write!(&mut output, "{byte:02x}").expect("writing to a String cannot fail");
-    }
-    output
+    crate::cloudflare::hex_bytes(&Sha256::digest(input)[..16])
 }
 
 fn xml_escape(value: &str) -> String {
@@ -892,142 +1034,4 @@ fn percent_encode(value: &str) -> String {
         }
     }
     output
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const STATIC_HTML: &str = r#"<html><head><script type="application/ld+json">{}</script></head><body><main>Copy</main><script>window.__hydrate = true;</script><script type="module">import init from '/assets/main.js'; init();</script></body></html>"#;
-
-    #[test]
-    fn static_release_removes_runtime_but_keeps_structured_data() {
-        let output = strip_runtime(STATIC_HTML).expect("static HTML should stage");
-        assert!(output.contains("application/ld+json"));
-        assert!(!output.contains("window.__hydrate"));
-        assert!(!output.contains("type=\"module\""));
-    }
-
-    #[test]
-    fn static_release_rejects_client_handlers() {
-        let html = r#"<button data-node-hydration="0,click:1">Buy</button>"#;
-        assert!(strip_runtime(html).is_err());
-    }
-
-    #[test]
-    fn hydrated_release_externalizes_bootstrap_scripts() {
-        let mut assets = BTreeMap::new();
-        let output = externalize_runtime(STATIC_HTML, &mut assets);
-        assert_eq!(assets.len(), 1);
-        assert!(output.contains("src=\"/assets/runtime-inline-"));
-        assert!(output.contains("type=\"module\""));
-        assert!(!output.contains("<script>"));
-    }
-
-    #[test]
-    fn indexnow_key_is_stable_site_specific_hex() {
-        let first = indexnow_key("https://first.example.com");
-        assert_eq!(first, indexnow_key("https://first.example.com"));
-        assert_ne!(first, indexnow_key("https://second.example.com"));
-        assert_eq!(first.len(), 32);
-        assert!(first.bytes().all(|byte| byte.is_ascii_hexdigit()));
-    }
-
-    #[test]
-    fn nested_index_becomes_clean_route() {
-        let root = Path::new("/tmp/public");
-        assert_eq!(
-            route_for_html(root, Path::new("/tmp/public/about/index.html")).unwrap(),
-            "/about"
-        );
-        assert_eq!(
-            route_for_html(root, Path::new("/tmp/public/index.html")).unwrap(),
-            "/"
-        );
-    }
-
-    #[test]
-    fn public_origin_normalizes_one_trailing_slash_and_rejects_placeholders() {
-        assert_eq!(
-            parse_public_origin("URL", "https://product.test.com/").unwrap(),
-            "https://product.test.com"
-        );
-        for value in [
-            "https://",
-            "https:////",
-            "http://product.test.com",
-            "https://localhost:4401",
-            "https://product.example",
-            "https://product.test.com/path",
-        ] {
-            assert!(parse_public_origin("URL", value).is_err(), "{value}");
-        }
-    }
-
-    #[test]
-    fn social_image_must_be_same_origin_public_asset() {
-        let origin = "https://product.test.com";
-        assert_eq!(
-            parse_public_asset_url("IMAGE", origin, "https://product.test.com/og.png").unwrap(),
-            "https://product.test.com/og.png"
-        );
-        for value in [
-            "https://elsewhere.test.com/og.png",
-            "https://product.test.com/",
-            "https://product.test.com/og.png?version=1",
-        ] {
-            assert!(
-                parse_public_asset_url("IMAGE", origin, value).is_err(),
-                "{value}"
-            );
-        }
-    }
-
-    #[test]
-    fn app_title_replacement_escapes_product_name() {
-        assert_eq!(
-            replace_title("<title>old</title>", "A & B").unwrap(),
-            "<title>A &amp; B</title>"
-        );
-    }
-
-    #[test]
-    fn template_placeholder_in_comment_is_not_rendered_leak() {
-        let html = "<!-- `{script}` is unsupported --><main>Ready</main>";
-        reject_template_placeholders(Path::new("index.html"), html).unwrap();
-        assert!(
-            reject_template_placeholders(Path::new("index.html"), "<main>{script}</main>").is_err()
-        );
-    }
-
-    #[test]
-    fn asset_pruning_keeps_only_transitively_reachable_generation() {
-        let root =
-            std::env::temp_dir().join(format!("rust-v2-asset-prune-test-{}", std::process::id()));
-        if root.exists() {
-            fs::remove_dir_all(&root).unwrap();
-        }
-        fs::create_dir_all(root.join("assets")).unwrap();
-        fs::write(
-            root.join("index.html"),
-            r#"<script type="module" src="/assets/current.js"></script>"#,
-        )
-        .unwrap();
-        fs::write(
-            root.join("assets/current.js"),
-            r#"fetch("/assets/current.wasm")"#,
-        )
-        .unwrap();
-        fs::write(root.join("assets/current.wasm"), b"wasm").unwrap();
-        fs::write(root.join("assets/stale.js"), b"stale").unwrap();
-        fs::write(root.join("assets/stale.wasm"), b"stale").unwrap();
-
-        prune_unreferenced_assets(&root).unwrap();
-
-        assert!(root.join("assets/current.js").is_file());
-        assert!(root.join("assets/current.wasm").is_file());
-        assert!(!root.join("assets/stale.js").exists());
-        assert!(!root.join("assets/stale.wasm").exists());
-        fs::remove_dir_all(root).unwrap();
-    }
 }

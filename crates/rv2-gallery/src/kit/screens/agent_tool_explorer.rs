@@ -1,5 +1,5 @@
 use crate::kit::screens::call;
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::screens::agent_tool_explorer::{
     Access, AgentInfo, AgentToolExplorer, CallRecord, CallState, ChartLayout, Param, TimeRange,
@@ -24,7 +24,7 @@ fn tool_from(id: &str, name: &str, access: Access, source: &str) -> ToolInfo {
 
 #[component]
 pub fn AgentToolExplorerDemo() -> Element {
-    let now = gallery_now();
+    let now = NOW_MS;
     let mut tools = use_signal(|| {
         vec![
             tool_from("docs", "Docs", Access::Auto, "Built-in"),

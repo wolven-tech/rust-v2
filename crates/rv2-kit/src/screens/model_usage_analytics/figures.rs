@@ -429,10 +429,4 @@ pub(super) fn percent_text(rate: f64) -> String {
     format!("{:.0}%", non_negative(rate).min(1.0) * 100.0)
 }
 
-pub(super) fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|w| w.chars().next())
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
-}
+pub(super) use crate::internal::text::initials;

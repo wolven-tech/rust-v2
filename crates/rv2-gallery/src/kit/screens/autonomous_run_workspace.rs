@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::screens::autonomous_run_workspace::{
     ActivityEntry, Approval, AutonomousRunWorkspace, CallState as RunCallState, DraftRecord,
@@ -115,7 +115,7 @@ fn renewal_files() -> Vec<FileEntry> {
 #[component]
 pub fn AutonomousRunWorkspaceDemo() -> Element {
     let mut last = use_signal(|| "no callback yet".to_string());
-    let now = gallery_now();
+    let now = NOW_MS;
     let run = AutoRun {
         id: "run-7".into(),
         entry_title: "Renewal reminders".into(),

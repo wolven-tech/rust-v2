@@ -8,12 +8,85 @@ Nothing here is released yet — the workspace is at `0.1.0` and every crate is
 
 ## [Unreleased]
 
+### Fixed — cleanup round 2 (2026-12-19)
+
+From [`docs/reports/2026-12-19-cleanup-round-2.md`](docs/reports/2026-12-19-cleanup-round-2.md):
+129 findings from a read-only audit of `354f418`, with the owner's decisions
+recorded in the report.
+
+- **Gates check their tools' exit status.** The wasm boundary step read
+  `cargo tree` output without checking it, so a failing `cargo tree` printed
+  nothing and the boundary "held"; it and three gates sharing the pattern now
+  fail when the tool fails.
+- **xtask reaps its children on a signal.** SIGTERM, SIGINT and SIGHUP reached
+  only `supervise()`; children started through `.output()`/`.status()` outside
+  it, and the Core started by `cargo xtask core`, outlived an interrupted xtask.
+- **Staging scans bytes with `memmem`.** `stage_app`, `bundle_contains` and
+  `extension_contains` still searched the 14 MB wasm with `windows().any()`.
+- **The dashboard pages its posts.** `rv2_client::list_posts` takes a
+  `ListPostsQuery`; it sent none and stopped at the server's default 50.
+- **Neutral starter identity.** The footer's Legal column linked `/privacy`
+  and `/terms`, which do not exist, and is gone; `cargo xtask collection` uses
+  a placeholder identity instead of Rendergate's. A `NotFound` route renders
+  inside `Shell` with `noindex` and is staged as `404.html` for both release
+  profiles, and staging fails on an internal link that resolves to no staged
+  route or asset.
+- **Docs describe the tree.** `SECURITY.md` no longer points at the deleted
+  vendored crate or calls Google sign-in unwired; README's known gaps, ADR 001's
+  D3/D5/D16/D20 rows, R3 and client sample, and the decision count (20,
+  `D1`–`D20`) match the code.
+
+### Removed — cleanup round 2 (2026-12-19)
+
+- `rv2-ui` operands no consumer ever used (`BadgeFill::Takeable`/`Strong`/`Quiet`,
+  `Width::Wide`, `Space::Tight`, `Dated::Published`, `ReasonStyle::Evidence`,
+  `Foil::Linear`/`Rainbow`) and their ADR 003 rows.
+- Unused `Serialize`/`Deserialize` halves on contract DTOs, and `register`'s
+  always-`None` `full_name` parameter.
+- `.cargo/audit.toml`, `meta.toml`'s `audit` task and the standalone
+  `cargo xtask kit-colours`/`kit-prefixes` commands; `cargo deny` is the
+  advisory check and `cargo xtask ci` runs both scans.
+- The unread `AllSource.query` field; the empty-URL check moved to config.
+
+### Changed — cleanup round 2 (2026-12-19)
+
+- `rv2-kit` uses `rv2-affect`'s DOM helpers through a `#[doc(hidden)] pub mod dom`
+  instead of five copies.
+- `Coordination::Local` and `build_state_with` are behind the `test-faults`
+  feature; folds call `DomainEvent::occurred_at()`.
+- `gallery_now()` collapses to `NOW_MS`.
+
+### Added — strict-CSP kit hosts (#67, 2026-12-18)
+
+- **Eval-free ports.** The kanban board, automation canvas and flow editor,
+  agent task board and single run status card run with zero `document::eval`,
+  so a host with `script-src 'self' 'wasm-unsafe-eval'` can mount them; 18
+  kit-eval ratchet entries removed.
+- **`cargo xtask kit-reach`** follows reach across `rv2-kit` and `rv2-affect`
+  and prints each file's evals, raw HTML, URL sinks, style variables and
+  sheets; `--islands` adds a host's own sources. `kit-eval` counts with the
+  same `syn` scanner.
+- **`read_only` mode** on those five components: no action controls, no local
+  data writes, only open and select reported (`on_open`, `on_select`).
+  `AgentRoster`'s `cost_this_week` is `Option<f64>`.
+
+### Changed — stack (#66, 2026-12-17)
+
+- **AllSource SDK 0.31.1, Core 0.31.2.** The posts projection worker runs again
+  on read-model hydrate, and `cargo xtask live` refuses a Core of any other
+  version instead of failing contract tests with misleading assertions.
+- **`better-auth-allsource` from crates.io (0.15.4)**; the vendored copy and
+  its bridge are deleted.
+- **Rust 1.100.1**, MSRV 1.89 derived from the dependency graph, and
+  `[workspace.lints]` with `unsafe_code = "deny"`.
+
 ### Changed — every check runs locally (2026-12-16)
 
 - **No GitHub Actions workflow.** `ci`, `collection`, `deps`, `live` and
   `vendor-check` are deleted; what they checked runs in `cargo xtask`. Supply
-  chain (`cargo deny`, one lockfile) and the vendor-bridge report moved into
-  `cargo xtask ci lint`, the A2UI Chrome run is `cargo xtask collection`, and
+  chain (`cargo deny`, one lockfile) moved into `cargo xtask ci lint`;
+  `vendor-check` went with the vendored bridge it watched, replaced by
+  crates.io `better-auth-allsource` 0.15.4; the A2UI Chrome run is `cargo xtask collection`, and
   `cargo xtask live` was already the live-Core job. `cargo xtask ci lint` fails if
   a workflow file appears that the closed, empty `ALLOWED` list in
   `tooling/xtask/src/actions.rs` does not name.

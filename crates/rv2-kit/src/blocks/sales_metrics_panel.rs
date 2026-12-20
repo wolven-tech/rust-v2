@@ -18,7 +18,8 @@ use dioxus::prelude::*;
 use rv2_affect::segmented_control::{SegmentOption, SegmentedControl};
 use rv2_affect::switch::Switch;
 
-use crate::blocks::metric_overview_board::{ROLL_STEPS, fade_swap, motion_allowed, roll_at};
+use crate::blocks::metric_overview_board::{ROLL_STEPS, fade_swap, roll_at};
+use crate::internal::motion_allowed;
 
 use crate::components::metric_tile::{MetricTile, MetricValue, format_percent};
 use crate::components::series_trend_chart::{
@@ -296,7 +297,7 @@ pub fn SalesMetricsPanel(
             roll_run.set(run);
             spawn(async move {
                 let mut shown_values = shown_values;
-                if !motion_allowed().await {
+                if !motion_allowed(false) {
                     shown_values.set(to);
                     return;
                 }

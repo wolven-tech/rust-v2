@@ -84,8 +84,6 @@ dependencies = [
  "dashmap 6.2.1",
  "futures-core",
  "governor 0.6.3",
- "hyper",
- "hyper-util",
  "parking_lot",
  "rand 0.8.8",
  "serde",
@@ -3736,8 +3734,6 @@ dependencies = [
  "portable-atomic",
  "rand 0.9.5",
  "thiserror 2.0.21",
- "tokio",
- "tokio-stream",
 ]
 
 [[package]]

@@ -18,7 +18,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, next_id, prefers_motion_script, sleep};
+use crate::internal::{KIT_CSS, class_list, next_id, sleep};
 use crate::motion::glow_floor_backdrop::{GlowAnchor, GlowFloorBackdrop, GlowIntensity};
 
 const CSS: Asset = asset!("/assets/keyboard-prompt-input.css");
@@ -309,11 +309,7 @@ pub fn KeyboardPromptInput(
         }
         let prompts = prompts.clone();
         spawn(async move {
-            let allowed = document::eval(&format!("return {};", prefers_motion_script()))
-                .await
-                .ok()
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false);
+            let allowed = crate::internal::motion_allowed(false);
             if !allowed {
                 let full = prompts[0].chars().count();
                 typed.set(full);

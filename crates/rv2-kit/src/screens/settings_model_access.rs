@@ -17,7 +17,7 @@ use dioxus::prelude::*;
 use rv2_affect::switch::Switch;
 
 use super::settings_profile::{
-    SettingsCard, SettingsRow, SettingsShell, SettingsSkel, SettingsStatus, focus_later,
+    SettingsCard, SettingsRow, SettingsShell, SettingsSkel, SettingsStatus,
 };
 use crate::internal::next_id;
 
@@ -396,7 +396,7 @@ pub fn SettingsModelAccess(
                         onclick: move |_| {
                             custom_open.set(!custom_open());
                             if custom_open() {
-                                focus_later(&format!("{uid}-custom-name"));
+                                crate::internal::focus_next_frame(&format!("{uid}-custom-name"));
                             }
                         },
                         "Add custom model"
@@ -471,7 +471,7 @@ pub fn SettingsModelAccess(
                                 class: "kit-set__btn",
                                 onclick: move |_| {
                                     custom_open.set(true);
-                                    focus_later(&format!("{uid}-custom-name"));
+                                    crate::internal::focus_next_frame(&format!("{uid}-custom-name"));
                                 },
                                 "Add custom model"
                             }
@@ -621,7 +621,7 @@ pub fn SettingsModelAccess(
                         onclick: move |_| {
                             key_open.set(!key_open());
                             if key_open() {
-                                focus_later(&format!("{uid}-key-provider"));
+                                crate::internal::focus_next_frame(&format!("{uid}-key-provider"));
                             }
                         },
                         "Add API key"

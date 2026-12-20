@@ -9,10 +9,9 @@ pub fn RunItem() -> Element {
     use_hook(move || {
         spawn(async move {
             loop {
-                let _ = document::eval(
-                    "await new Promise((resolve) => setTimeout(resolve, 1000)); return true;",
-                )
-                .await;
+                if !crate::tick(1000).await {
+                    break;
+                }
                 running_secs.with_mut(|s| *s += 1.0);
             }
         });

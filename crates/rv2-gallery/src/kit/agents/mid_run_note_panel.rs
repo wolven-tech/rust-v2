@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -65,7 +65,7 @@ pub fn MidRunNotePanelDemo() -> Element {
                 run_agent_name: Some("Writer".to_string()),
                 run_started_ms: NOW_MS - 120_000,
                 run_state: state(),
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 plan_steps: plan,
                 queued_notes: queued(),
                 draft_text: draft(),

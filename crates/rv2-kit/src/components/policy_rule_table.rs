@@ -13,6 +13,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::initials;
 use crate::internal::{KIT_CSS, class_list, focus_id, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/policy-rule-table.css");
@@ -733,14 +734,6 @@ pub fn step_focus(current: usize, count: usize, key: &Key) -> Option<usize> {
         Key::End => count.checked_sub(1),
         _ => None,
     }
-}
-
-fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|word| word.chars().next())
-        .take(2)
-        .flat_map(char::to_uppercase)
-        .collect()
 }
 
 fn value_text(value: Option<&Value>, format: Option<fn(&Value) -> String>) -> String {

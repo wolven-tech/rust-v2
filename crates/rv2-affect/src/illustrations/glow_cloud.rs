@@ -8,8 +8,8 @@
 
 use dioxus::prelude::*;
 
+use crate::dom::{class_list, next_id};
 use crate::illustrations::frost_cloud::CloudColor;
-use crate::internal::{class_list, next_id};
 
 const CSS: Asset = asset!("/assets/glow-cloud.css");
 

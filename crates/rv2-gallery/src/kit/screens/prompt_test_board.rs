@@ -58,7 +58,7 @@ pub fn PromptTestBoardDemo() -> Element {
                         last.set("run evaluation".into());
                         running.set(true);
                         spawn(async move {
-                            let _ = document::eval("await new Promise((resolve) => setTimeout(resolve, 1500)); return true;").await;
+                            crate::tick(1500).await;
                             running.set(false);
                         });
                     },

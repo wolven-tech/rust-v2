@@ -1,16 +1,9 @@
-#[allow(dead_code)]
-#[path = "../src/kit_scan.rs"]
-mod kit_scan;
-
-#[allow(dead_code)]
-#[path = "../src/kit_reach.rs"]
-mod kit_reach;
-
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use kit_scan::scan;
+use xtask::kit_reach;
+use xtask::kit_scan::scan;
 
 /// A throwaway workspace holding `crates/rv2-kit` and `crates/rv2-affect`.
 struct Fixture {
@@ -36,7 +29,7 @@ impl Fixture {
 
     fn report(&self, inputs: &[&str]) -> Result<String, String> {
         let inputs: Vec<String> = inputs.iter().map(|s| s.to_string()).collect();
-        kit_reach::report(&self.root, &inputs, None)
+        kit_reach::report(&self.root, &inputs, None).map_err(|error| error.to_string())
     }
 
     fn path(&self, rel: &str) -> PathBuf {

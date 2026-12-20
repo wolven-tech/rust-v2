@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -19,7 +19,7 @@ pub fn SingleRunStatusCardDemo() -> Element {
         step_label: label.into(),
         step_kind: Some(kind),
         step_state: state,
-        started_at_ms: Some(gallery_now() - 260_000),
+        started_at_ms: Some(NOW_MS - 260_000),
         elapsed_ms: elapsed,
         tool_mark: None,
         tool_label: Some(tool.into()),
@@ -39,8 +39,8 @@ pub fn SingleRunStatusCardDemo() -> Element {
                     step("s5", "Edit call sites", StepKind::Modify, StepState::InProgress, "Editor", "src/lib.rs", None),
                     step("s6", "Format", StepKind::Execute, StepState::Pending, "Shell", "cargo fmt", None),
                 ],
-                started_at_ms: Some(gallery_now() - 754_000),
-                clock_ms: Some(gallery_now()),
+                started_at_ms: Some(NOW_MS - 754_000),
+                clock_ms: Some(NOW_MS),
                 spend_usd: Some(0.37),
                 pending_request: Some(PendingRequest { request_title: "Write to src/lib.rs".into(), request_command: Some("cargo fmt".into()) }),
                 focus_label: Some("Refactor".to_string()),
@@ -61,8 +61,8 @@ pub fn SingleRunStatusCardDemo() -> Element {
                     step("r1", "Read the diff", StepKind::Inspect, StepState::Succeeded, "Files", "src/parse.rs", Some(9_000)),
                     step("r2", "Run the suite", StepKind::Execute, StepState::InProgress, "Shell", "cargo test", None),
                 ],
-                started_at_ms: Some(gallery_now() - 120_000),
-                clock_ms: Some(gallery_now()),
+                started_at_ms: Some(NOW_MS - 120_000),
+                clock_ms: Some(NOW_MS),
                 pending_request: Some(PendingRequest { request_title: "Run cargo test".into(), request_command: Some("cargo test".into()) }),
                 read_only: true,
             }

@@ -17,7 +17,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, prefers_motion_script, sleep};
+use crate::internal::{KIT_CSS, class_list, sleep};
 
 const CSS: Asset = asset!("/assets/integration-arc-flow.css");
 
@@ -112,11 +112,7 @@ pub fn IntegrationArcFlow(
     let mut picked = use_signal(|| None::<String>);
     use_hook(move || {
         spawn(async move {
-            let allowed = document::eval(&format!("return {};", prefers_motion_script()))
-                .await
-                .ok()
-                .and_then(|value| value.as_bool())
-                .unwrap_or(false);
+            let allowed = crate::internal::motion_allowed(false);
             if !allowed {
                 return;
             }

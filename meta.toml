@@ -14,7 +14,7 @@ root = "."
 enabled = true
 command = "cargo"
 for_languages = ["rust"]
-for_tasks = ["build", "test", "fmt", "clippy", "audit", "check"]
+for_tasks = ["build", "test", "fmt", "clippy", "check"]
 
 [tools.bacon]
 enabled = true

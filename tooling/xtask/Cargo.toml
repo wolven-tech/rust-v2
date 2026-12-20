@@ -1,6 +1,6 @@
 [package]
 name = "xtask"
-description = "Development commands. `cargo xtask ci` is what CI runs."
+description = "Development commands. `cargo xtask ci` is the whole gate, run locally."
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -15,10 +15,10 @@ workspace = true
 [dependencies]
 chrono.workspace = true
 memchr = "2.8.4"
-proc-macro2 = "1.0.107"
+proc-macro2.workspace = true
 rv2-isa = { path = "../isa" }
 serde_json.workspace = true
 sha2.workspace = true
-syn = { version = "3.0.10", features = ["full", "visit"] }
+syn = { workspace = true, features = ["visit"] }
 toml = "1.2.3"
 rv2-a2ui.workspace = true

@@ -1,9 +1,5 @@
-#[expect(dead_code)]
-#[path = "../src/protection.rs"]
-mod protection;
-
-use protection::{POLICY, drift, required_contexts};
 use serde_json::{Value, json};
+use xtask::protection::{POLICY, drift, required_contexts};
 
 fn repo_file(path: &str) -> String {
     std::fs::read_to_string(

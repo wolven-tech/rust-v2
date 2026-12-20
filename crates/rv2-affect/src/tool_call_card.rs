@@ -18,7 +18,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, copy_to_clipboard, next_id, sleep};
+use crate::dom::{class_list, copy_to_clipboard, next_id, sleep};
 use crate::reaction_bar::exact_count;
 
 const CSS: Asset = asset!("/assets/tool-call-card.css");

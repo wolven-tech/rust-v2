@@ -1,8 +1,4 @@
-#[expect(dead_code)]
-#[path = "../src/kit_colours.rs"]
-mod kit_colours;
-
-use kit_colours::{judge, offending_lines, parse_ratchet};
+use xtask::kit_colours::{judge, offending_lines, parse_ratchet};
 
 fn lines(css: &str) -> Vec<usize> {
     offending_lines(css)

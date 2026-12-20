@@ -1,7 +1,7 @@
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, error::Error, fmt::Write, fs, path::Path};
+use std::{collections::BTreeSet, fs, path::Path};
 
-type Result<T> = std::result::Result<T, Box<dyn Error>>;
+use crate::{Fallible as Result, cloudflare::hex_bytes};
 type Pair = [(&'static str, &'static str); 2];
 
 macro_rules! art {
@@ -14,11 +14,7 @@ macro_rules! art {
 include!("../../../apps/web/src/collection/art.rs");
 
 fn digest(bytes: &[u8]) -> String {
-    let mut hex = String::with_capacity(64);
-    for byte in Sha256::digest(bytes) {
-        write!(hex, "{byte:02x}").unwrap();
-    }
-    hex
+    hex_bytes(&Sha256::digest(bytes))
 }
 
 pub fn reviewed(root: &Path) -> Result<BTreeSet<String>> {

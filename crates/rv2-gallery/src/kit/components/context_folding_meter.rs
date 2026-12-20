@@ -90,7 +90,7 @@ pub fn ContextFoldingMeterDemo() -> Element {
                     }
                     compacting.set(COMPACTED.iter().map(|id| id.to_string()).collect());
                     spawn(async move {
-                        let _ = document::eval("await new Promise((resolve) => setTimeout(resolve, 1200));").await;
+                        crate::tick(1200).await;
                         entries.with_mut(fold_entries);
                         compacting.set(Vec::new());
                     });

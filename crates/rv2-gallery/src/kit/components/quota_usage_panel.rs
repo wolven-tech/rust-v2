@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -7,7 +7,7 @@ pub fn QuotaUsagePanelDemo() -> Element {
         ActionState, CapMeter, DayPoint, PeriodChoice, QuotaUsagePanel, SpendPart,
     };
     let mut last = use_signal(String::new);
-    let now = gallery_now() as i64;
+    let now = NOW_MS as i64;
     let day_values: [Option<f64>; 14] = [
         Some(18.0),
         Some(22.0),

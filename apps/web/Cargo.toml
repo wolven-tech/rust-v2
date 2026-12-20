@@ -1,6 +1,6 @@
 [package]
 name = "web"
-description = "Dioxus marketing site, built SSG. Replaces rust-v1 apps/web (Next.js)."
+description = "Dioxus marketing site, built SSG."
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -33,7 +33,17 @@ rv2-a2ui.workspace = true
 rv2-a2ui-dioxus.workspace = true
 wasm-bindgen.workspace = true
 serde_json.workspace = true
-# `dioxus-web` calls `Window::location()` but relies on another dioxus crate to
-# enable the web-sys feature that provides it. That crate arrived via
-# `fullstack`; with fullstack now opt-in (see `server`), this app must enable it.
-web-sys = { workspace = true, features = ["Location", "HtmlInputElement", "HtmlElement", "Document", "Window"] }
+# The DOM calls in `src/dom.rs` and the collection's focus handling. `Location`
+# is also what `dioxus-web` calls without enabling it itself.
+web-sys = { workspace = true, features = [
+    "Clipboard",
+    "Document",
+    "DomRect",
+    "Element",
+    "HtmlElement",
+    "HtmlInputElement",
+    "Location",
+    "Navigator",
+    "Storage",
+    "Window",
+] }

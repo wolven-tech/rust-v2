@@ -132,7 +132,7 @@ impl Analytics {
     /// `from_env` is a thin wrapper over this so the "unconfigured" decision is
     /// testable without mutating process environment — which is global state, is
     /// racy across parallel tests, and is `unsafe` in edition 2024.
-    pub async fn configure(api_key: Option<String>, host: Option<String>) -> Self {
+    pub(crate) async fn configure(api_key: Option<String>, host: Option<String>) -> Self {
         let Some(key) = api_key else {
             tracing::info!("POSTHOG_API_KEY unset; analytics disabled");
             return Analytics::Disabled;
@@ -237,6 +237,7 @@ impl Analytics {
         }
     }
 
+    #[cfg(test)]
     #[must_use]
     pub fn is_enabled(&self) -> bool {
         matches!(self, Analytics::PostHog(_))

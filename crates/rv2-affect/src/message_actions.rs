@@ -12,7 +12,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, copy_to_clipboard, next_id, prefers_motion_script, sleep};
+use crate::dom::{class_list, copy_to_clipboard, next_id, prefers_motion_script, sleep};
 use crate::reaction_bar::exact_count;
 
 const CSS: Asset = asset!("/assets/message-actions.css");

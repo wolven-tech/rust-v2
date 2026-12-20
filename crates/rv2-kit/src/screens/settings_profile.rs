@@ -15,7 +15,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, focus_next_frame, next_id};
 
 pub(crate) const SETTINGS_CSS: Asset = asset!("/assets/settings-profile.css");
 
@@ -40,13 +40,6 @@ pub fn at_limit(used: usize, limit: usize) -> bool {
 /// Clips `text` to `limit` characters, the way typing past the limit is blocked.
 pub fn clip_to_limit(text: &str, limit: usize) -> String {
     text.chars().take(limit).collect()
-}
-
-/// Moves focus to the element `id` once the form it opens has rendered.
-pub fn focus_later(id: &str) {
-    document::eval(&format!(
-        "requestAnimationFrame(() => document.getElementById({id:?})?.focus());"
-    ));
 }
 
 /// Initials from a first and last name.
@@ -345,7 +338,7 @@ pub fn SettingsProfile(
                             onclick: move |_| {
                                 if email_draft().is_none() {
                                     email_draft.set(Some(String::new()));
-                                    focus_later(&format!("{uid}-email"));
+                                    focus_next_frame(&format!("{uid}-email"));
                                 }
                             },
                             "Change"
@@ -474,7 +467,7 @@ pub fn SettingsProfile(
                             onclick: move |_| {
                                 password_open.set(!password_open());
                                 if password_open() {
-                                    focus_later(&format!("{uid}-pw"));
+                                    focus_next_frame(&format!("{uid}-pw"));
                                 }
                             },
                             "Add password"

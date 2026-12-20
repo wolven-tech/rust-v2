@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -9,7 +9,7 @@ pub fn WorkQueueFlowDemo() -> Element {
     let mut last = use_signal(String::new);
     let mut paused = use_signal(|| false);
     let mut slots = use_signal(|| 3usize);
-    let now = gallery_now();
+    let now = NOW_MS;
     let job = |key: &str, label: &str, state: JobState, kind: JobKind, pri: Priority| JobRow {
         job_key: key.into(),
         job_label: label.into(),

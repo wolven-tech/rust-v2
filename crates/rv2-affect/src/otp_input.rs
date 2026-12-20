@@ -12,7 +12,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, prefers_motion_script, sleep};
+use crate::dom::{class_list, next_id, prefers_motion_script, sleep};
 use crate::segmented_control::js_string;
 
 const CSS: Asset = asset!("/assets/otp-input.css");

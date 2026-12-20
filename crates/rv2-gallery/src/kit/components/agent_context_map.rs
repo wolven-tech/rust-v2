@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -62,7 +62,7 @@ pub fn AgentContextMapDemo() -> Element {
                 recalled_memory_ids: vec!["m1".to_string()],
                 available_tools: vec![tool("t6", "Drive")],
                 heading_text: "Writer context",
-                clock_ms: Some(gallery_now() as f64),
+                clock_ms: Some(NOW_MS as f64),
                 on_switch_change: move |(k, id, on): (ItemKind, String, bool)| last.set(format!("switch {k:?} {id} {on}")),
                 on_forget: move |m: Memory| last.set(format!("forget {}", m.memory_id)),
                 on_add_tool: move |t: Tool| last.set(format!("add tool {}", t.tool_id)),

@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, sleep};
+use crate::dom::{class_list, sleep};
 use crate::reaction_bar::exact_count;
 
 const CSS: Asset = asset!("/assets/decision-inbox.css");

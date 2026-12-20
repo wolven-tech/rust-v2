@@ -11,7 +11,7 @@ Start with [`AGENTS.md`](../AGENTS.md) for orientation and
 
 Code comments cite these identifiers. Overturning a decision means editing it.
 
-- [001 — All-Rust / AllSource foundation](architecture/001-rust-v2-allsource-foundation.md) — 21 decisions (`D1`–`D21`), risks (`R*`), open questions (`OQ-*`).
+- [001 — All-Rust / AllSource foundation](architecture/001-rust-v2-allsource-foundation.md) — 20 decisions (`D1`–`D20`), risks (`R*`), open questions (`OQ-*`).
 - [002 — Generative AI contract](architecture/002-generative-ai-contract.md) — grounded drafts and runtime boundaries (`AI1`–`AI5`).
 - [003 — UI semantic instruction set](architecture/003-ui-semantic-isa.md) — the kit as a closed vocabulary (`UI1`–`UI9`) and the scan that keeps apps on it.
 - [004 — A2UI surfaces](architecture/004-a2ui-surface.md) — the agent-placeable catalog, validation and transport (`A2UI1`–`A2UI9`).
@@ -76,3 +76,4 @@ Review rounds are listed under the design they reviewed.
 
 - [A2UI collection](reports/2026-12-05-a2ui-collection.md) — what shipped and the evidence for it (2026-12-05).
 - [Stack cleanup audit](reports/2026-12-16-stack-cleanup-audit.md) — dead code, hygiene and stack upgrades, with the owner's decisions (2026-12-16).
+- [Cleanup round 2 audit](reports/2026-12-19-cleanup-round-2.md) — dead code, execution, templating and doc drift left after the stack cleanup, with the owner's decisions (2026-12-19).

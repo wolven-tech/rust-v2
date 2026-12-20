@@ -67,8 +67,8 @@ HTTP dependency does too.
 
 ## Where the *why* lives
 
-`docs/architecture/001-rust-v2-allsource-foundation.md` — 21 numbered decisions
-(`D1`–`D21`), risks (`R*`) and open questions (`OQ-*`).
+`docs/architecture/001-rust-v2-allsource-foundation.md` — 20 numbered decisions
+(`D1`–`D20`), risks (`R*`) and open questions (`OQ-*`).
 `docs/architecture/002-generative-ai-contract.md` adds grounded-draft and runtime
 boundaries (`AI1`–`AI5`).
 `docs/architecture/003-ui-semantic-isa.md` is the UI instruction set
@@ -133,9 +133,10 @@ execution would be a defect. Read that crate's module docs before adding one.
 
 ## The gate does not render a page
 
-`cargo xtask live` drives the API with reqwest and JSON. A separate path-filtered
-Chrome job covers the public A2UI collection. The dashboard needs manual browser
-checks. The login screen once shipped as a native HTML form POST
+`cargo xtask live` drives the API with reqwest and JSON. `cargo xtask collection`
+(run by hand, not part of `ci`) drives the public A2UI collection in Chrome.
+The dashboard needs manual browser checks. The login screen once shipped as a
+native HTML form POST
 that could not submit anything — no state on the fields, no `name` attributes,
 form-encoded against a JSON-only route — while every test stayed green and the
 whole dashboard was unreachable behind a working redirect to `/login`.

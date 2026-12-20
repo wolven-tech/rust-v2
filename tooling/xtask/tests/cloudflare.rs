@@ -1,26 +1,10 @@
-#![expect(dead_code)]
 use std::{
     fs,
     path::PathBuf,
     sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
-type Fallible = Result<(), Box<dyn std::error::Error>>;
-mod discovery {
-    pub const DX_OUTPUT: &str = "target/dx/web/release/web/public";
-    pub fn stage_cloudflare() -> crate::Fallible {
-        Err("not used in this test".into())
-    }
-}
-mod styles {
-    pub fn workspace_root() -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
-        Err("not used in this test".into())
-    }
-}
-#[path = "../src/cloudflare.rs"]
-mod cloudflare;
-#[path = "../src/cloudflare_receipt.rs"]
-mod cloudflare_receipt;
+use xtask::{cloudflare, cloudflare_receipt};
 
 fn routes() -> Vec<String> {
     vec!["/".into(), "/guide".into()]

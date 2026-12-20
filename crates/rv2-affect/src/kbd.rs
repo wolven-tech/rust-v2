@@ -8,7 +8,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::class_list;
+use crate::dom::class_list;
 
 const CSS: Asset = asset!("/assets/kbd.css");
 const IS_MAC: &str = "const nav = navigator; return /mac|iphone|ipad|ipod/i.test(nav.userAgentData?.platform || nav.platform || nav.userAgent || '');";

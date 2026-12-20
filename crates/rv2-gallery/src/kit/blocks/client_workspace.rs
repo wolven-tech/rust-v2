@@ -1,5 +1,5 @@
 use crate::kit::blocks::MIN;
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -158,7 +158,7 @@ pub fn WorkspaceItem() -> Element {
                 kind_options: ItemKind::ALL.to_vec(),
                 selected_kind: kind(),
                 on_kind_change: move |k: Option<ItemKind>| kind.set(k),
-                now_ms: gallery_now(),
+                now_ms: NOW_MS,
                 on_switch_workspace: move |id: String| client.set(id),
                 on_submit_note: move |note: NoteSubmit| {
                     let key = client();
@@ -169,7 +169,7 @@ pub fn WorkspaceItem() -> Element {
                         id: format!("s{next}"),
                         kind: ItemKind::Note,
                         author: "You".into(),
-                        at_ms: gallery_now(),
+                        at_ms: NOW_MS,
                         title: None,
                         text: note.text,
                         references: note.references,

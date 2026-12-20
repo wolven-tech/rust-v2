@@ -6,7 +6,7 @@
 //! react-query equivalent.
 
 use dioxus::prelude::*;
-use rv2_api_types::{CreatePostRequest, PostView, SessionView};
+use rv2_api_types::{CreatePostRequest, ListPostsQuery, PostView, SessionView};
 use rv2_ui::{
     Button, Card, Container, EmptyState, ErrorBanner, LinkButton, NavLink, PageHeader,
     ProductHeader, Skeleton, TEXT_LINK, TextArea, TextField, Variant, Width,
@@ -138,10 +138,23 @@ pub fn Dashboard() -> Element {
     }
 }
 
-/// The read half of the vertical slice: `GET /posts`, rendered.
+/// How many posts one page of the list shows.
+const POSTS_PAGE: usize = ListPostsQuery::DEFAULT_LIMIT;
+
+/// The read half of the vertical slice: `GET /posts`, rendered a page at a time.
+///
+/// The API bounds every page, so a list read without paging would stop at the
+/// first page and look complete.
 #[component]
 pub fn Posts() -> Element {
-    let mut posts = use_resource(move || async move { rv2_client::list_posts().await });
+    let mut offset = use_signal(|| 0_usize);
+    let mut posts = use_resource(move || async move {
+        let query = ListPostsQuery {
+            limit: Some(POSTS_PAGE),
+            offset: Some(offset()),
+        };
+        rv2_client::list_posts(&query).await
+    });
 
     let mut title = use_signal(String::new);
     let mut content = use_signal(String::new);
@@ -160,6 +173,8 @@ pub fn Posts() -> Element {
             Ok(_) => {
                 title.set(String::new());
                 content.set(String::new());
+                // A new post is the newest, so it lands on the first page.
+                offset.set(0);
                 // Re-read through the API rather than pushing the response into
                 // a local cache: the list is served by the projection worker,
                 // and re-reading is what proves the fold actually happened.
@@ -213,13 +228,16 @@ pub fn Posts() -> Element {
                         onretry: move |_| posts.restart(),
                     }
                 },
-                Some(Ok(list)) if list.is_empty() => rsx! {
+                Some(Ok(list)) if list.is_empty() && offset() == 0 => rsx! {
                     EmptyState {
                         title: "No posts yet",
                         description: "Publish one above to move an event through AllSource.",
                     }
                 },
                 Some(Ok(list)) => rsx! {
+                    if list.is_empty() {
+                        p { class: "text-sm text-ink-muted", "No more posts." }
+                    }
                     for post in list.clone() {
                         PostCard {
                             key: "{post.id}",
@@ -231,6 +249,22 @@ pub fn Posts() -> Element {
                                     "Open"
                                 }
                             },
+                        }
+                    }
+                    if offset() > 0 || list.len() == POSTS_PAGE {
+                        div { class: "flex justify-between gap-3",
+                            Button {
+                                variant: Variant::Outline,
+                                disabled: offset() == 0,
+                                onclick: move |_| offset.set(offset().saturating_sub(POSTS_PAGE)),
+                                "Newer"
+                            }
+                            Button {
+                                variant: Variant::Outline,
+                                disabled: list.len() < POSTS_PAGE,
+                                onclick: move |_| offset.set(offset() + POSTS_PAGE),
+                                "Older"
+                            }
                         }
                     }
                 },

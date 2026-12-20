@@ -19,7 +19,7 @@ use rv2_affect::badge::{Badge, BadgeTone};
 
 use crate::components::context_fill_grid::{ContextFillGrid, ContextPart};
 use crate::components::series_trend_chart::SeriesTone;
-use crate::internal::{KIT_CSS, class_list};
+use crate::internal::{KIT_CSS, class_list, focus_id};
 
 const CSS: Asset = asset!("/assets/agent-team-session.css");
 
@@ -595,14 +595,9 @@ pub fn resolve_mentions(text: &str, agents: &[TeamAgent]) -> Vec<String> {
 }
 
 fn focus_tab(index: usize) {
-    document::eval(&format!(
-        "document.getElementById('kit-team-tab-{index}')?.focus();"
-    ));
+    focus_id(&format!("kit-team-tab-{index}"));
 }
 
 fn focus_message(id: &str) {
-    document::eval(&format!(
-        "document.getElementById({:?})?.focus();",
-        format!("kit-msg-{id}")
-    ));
+    focus_id(&format!("kit-msg-{id}"));
 }

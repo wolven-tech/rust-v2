@@ -147,14 +147,7 @@ pub fn toggle_subtask(subtasks: &[Subtask], id: &str) -> Vec<Subtask> {
         .collect()
 }
 
-/// Up to two initials from a name.
-pub fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .take(2)
-        .filter_map(|word| word.chars().next())
-        .flat_map(|c| c.to_uppercase())
-        .collect()
-}
+pub use crate::internal::text::initials;
 
 /// A work item card that opens to reveal its subtasks, members and status.
 #[component]

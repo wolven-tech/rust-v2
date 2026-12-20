@@ -5,8 +5,9 @@
 //!
 //! ## What this crate does and deliberately does not do
 //!
-//! - It **wraps** the official `allsource` SDK v0.23 (`CoreClient`,
-//!   `QueryClient`, `ProjectionWorker`, `EventFolder`) — D3.
+//! - It **wraps** the official `allsource` SDK v0.31 (`CoreClient`,
+//!   `ProjectionWorker`, `EventFolder`) — D3. Reads do not use the SDK's
+//!   `QueryClient`: it cannot send `tenant_id` (see [`tenant_query`]).
 //! - It **does not** define a `Projection` trait of its own. D14: the SDK's
 //!   [`allsource::EventFolder`] is strictly better than a hand-rolled one
 //!   (`apply -> bool` distinguishes handled from ignored; `finalize ->
@@ -21,7 +22,7 @@ pub mod tenant_query;
 pub mod workers;
 pub mod writer;
 
-use allsource::{CoreClient, QueryClient};
+use allsource::CoreClient;
 use rv2_events::EventEnvelope;
 
 use crate::tenant_query::TenantReader;
@@ -33,11 +34,13 @@ pub use crate::{
     writer::{AppendError, EventWriter},
 };
 
-/// Re-exported so `apps/api` does not need its own `allsource` dependency just
-/// to name these in a signature.
+/// The SDK types this crate's public API names: `AllSource::new`'s error, the
+/// worker handle and `events_by_type_prefix`'s items. `apps/api` still depends
+/// on `allsource` directly for what this crate does not wrap (`IngestEventInput`
+/// and the `Error` variants the OAuth state claim matches on).
 pub use allsource::{Error as SdkError, Event as SdkEvent, ProjectionHandle};
 
-/// Both SDK clients, constructed once and cloned.
+/// The Core client and the tenant-scoped reader, constructed once and cloned.
 ///
 /// The SDK's own docs are explicit that cloning is cheap (the `reqwest` client
 /// and its connection pool are shared via `Arc`) and that constructing a fresh
@@ -47,38 +50,36 @@ pub use allsource::{Error as SdkError, Event as SdkEvent, ProjectionHandle};
 pub struct AllSource {
     /// Writes and projection work. Points at Core (`:3900` by convention).
     pub core: CoreClient,
-    /// Reads. Points at the Query Service (`:3902` by convention) — but in a
-    /// single-node dev stack it may point at Core, because
-    /// `QueryClient::query_events` calls Core's own `/api/v1/events/query`.
-    /// See the README's "one Core, no Query Service" note.
-    pub query: QueryClient,
-    /// Tenant-scoped reads, which the SDK cannot express. See [`tenant_query`].
+    /// Tenant-scoped reads, which the SDK cannot express. Points at the Query
+    /// Service (`:3902` by convention), or at Core in a single-node dev stack.
+    /// See [`tenant_query`].
     reader: TenantReader,
 }
 
 impl AllSource {
-    /// Build both clients.
+    /// Build the Core client and a reader scoped to `tenant`.
     ///
     /// # Errors
     ///
-    /// [`SdkError`] if either URL or the API key is empty — the SDK validates
+    /// [`SdkError`] if the Core URL or the API key is empty — the SDK validates
     /// this at construction, which is why `ALLSOURCE_API_KEY` is required even
-    /// when Core runs in dev mode and ignores its value.
-    ///
-    /// Reads are scoped to `ALLSOURCE_TENANT_ID`, or Core's `default` tenant.
-    pub fn new(core_url: &str, query_url: &str, api_key: &str) -> Result<Self, SdkError> {
-        let tenant = std::env::var("ALLSOURCE_TENANT_ID")
-            .unwrap_or_else(|_| tenant_query::DEFAULT_TENANT.to_string());
+    /// when Core runs in dev mode and ignores its value. An empty query URL is
+    /// rejected earlier, by `rv2-shared`'s `ServerConfig::from_env`.
+    pub fn new(
+        core_url: &str,
+        query_url: &str,
+        api_key: &str,
+        tenant: &str,
+    ) -> Result<Self, SdkError> {
         Ok(Self {
             core: CoreClient::new(core_url, api_key)?,
-            query: QueryClient::new(query_url, api_key)?,
-            reader: TenantReader::new(query_url, api_key, &tenant),
+            reader: TenantReader::new(query_url, api_key, tenant),
         })
     }
 
     /// Read one entity's events and fold them, scoped to the tenant.
     ///
-    /// Prefer this over [`QueryClient::query_and_fold`] whenever
+    /// Prefer this over `QueryClient::query_and_fold` whenever
     /// `ALLSOURCE_QUERY_URL` may point at Core: the SDK cannot send
     /// `tenant_id`, and Core answers a tenant-less query with an empty result
     /// set rather than an error. See [`tenant_query`].
@@ -134,13 +135,13 @@ mod tests {
 
     #[test]
     fn clients_reject_empty_configuration_at_construction() {
-        assert!(AllSource::new("", "http://localhost:3902", "k").is_err());
-        assert!(AllSource::new("http://localhost:3900", "", "k").is_err());
+        let query = "http://localhost:3902";
+        assert!(AllSource::new("", query, "k", "default").is_err());
         assert!(
-            AllSource::new("http://localhost:3900", "http://localhost:3902", "").is_err(),
+            AllSource::new("http://localhost:3900", query, "", "default").is_err(),
             "an empty API key must fail at construction, not at first request"
         );
-        assert!(AllSource::new("http://localhost:3900", "http://localhost:3902", "ask_x").is_ok());
+        assert!(AllSource::new("http://localhost:3900", query, "ask_x", "default").is_ok());
     }
 
     #[test]

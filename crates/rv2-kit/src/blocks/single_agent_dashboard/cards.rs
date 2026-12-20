@@ -2,7 +2,8 @@
 //! keyboard and pointer behaviour; the block passes each one its payload.
 
 use super::*;
-use crate::blocks::metric_overview_board::{ROLL_STEPS, motion_allowed, roll_at};
+use crate::blocks::metric_overview_board::{ROLL_STEPS, roll_at};
+use crate::internal::motion_allowed;
 use crate::internal::{next_id, sleep, use_element_width};
 
 /// Pacing of a headline roll, one frame per step.
@@ -23,7 +24,7 @@ fn Roll(value: f64, format: fn(f64) -> String) -> Element {
         run.set(this);
         spawn(async move {
             let mut shown = shown;
-            if !motion_allowed().await {
+            if !motion_allowed(false) {
                 shown.set(to);
                 return;
             }

@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -59,7 +59,7 @@ pub fn SubRunTreeDemo() -> Element {
         Item { slug: "sub-run-tree", name: "SubRunTree",
             SubRunTree {
                 root_node: Some(root),
-                clock_ms: gallery_now(),
+                clock_ms: NOW_MS,
                 default_folded_keys: vec!["n2".to_string()],
                 on_node_pick: move |n: Node| last.set(format!("pick {}", n.node_key)),
                 on_node_resolve: move |(n, c): (Node, ResolveChoice)| last.set(format!("{c:?} {}", n.node_key)),

@@ -8,6 +8,7 @@ use rv2_affect::button::{Button, ButtonSize, ButtonVariant};
 use rv2_affect::popover::{Align, Popover, Side};
 
 use super::*;
+use crate::internal::text::initials;
 use crate::internal::{KIT_CSS, class_list, next_id, sleep, use_element_width};
 
 const CSS: Asset = asset!("/assets/token-readiness-net.css");
@@ -176,14 +177,6 @@ fn tip(x: f64, y: f64) -> String {
 
 fn card_id(uid: usize, index: usize) -> String {
     format!("kit-trn-{uid}-step-{index}")
-}
-
-fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|word| word.chars().next())
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
 }
 
 /// An identity colour for an agent with no colour of its own, by the order its agent first appears in the net.

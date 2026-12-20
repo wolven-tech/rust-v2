@@ -9,9 +9,6 @@
 //! first `__` or `--`. A block may lead rules in one stylesheet only; another
 //! stylesheet may still mention it further right (`.kit-screen .kit-card`), which
 //! is how a composite deliberately adjusts a child.
-//!
-//! Standalone on purpose (std only): `tests/kit_prefixes.rs` compiles this file
-//! directly, because xtask is a binary with no library.
 
 use std::collections::BTreeMap;
 use std::path::Path;

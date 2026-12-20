@@ -11,7 +11,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep};
 use crate::popover::{listen, listen_js, release_js};
 
 const CSS: Asset = asset!("/assets/dialog.css");

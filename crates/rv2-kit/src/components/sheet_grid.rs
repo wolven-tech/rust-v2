@@ -15,7 +15,7 @@ use dioxus::prelude::*;
 use rv2_affect::checkbox::Checkbox;
 use rv2_affect::select::{Select, SelectOption};
 
-use crate::components::agent_context_map::focus_on_mount;
+use crate::internal::focus_on_mount;
 use crate::internal::{KIT_CSS, class_list, copy_to_clipboard, focus_after_frame, next_id};
 
 const CSS: Asset = asset!("/assets/sheet-grid.css");

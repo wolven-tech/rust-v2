@@ -1,8 +1,5 @@
-#[allow(dead_code)]
-#[path = "../src/dockerfile.rs"]
-mod dockerfile;
-
-use dockerfile::{build_inputs, copies_context_before_build, reaches_context};
+use xtask::dockerfile;
+use xtask::dockerfile::{build_inputs, copies_context_before_build, reaches_context};
 
 fn repo_file(path: &str) -> String {
     std::fs::read_to_string(
@@ -62,6 +59,12 @@ fn the_context_must_be_copied_before_the_build() {
     ));
     assert!(!copies_context_before_build(
         "FROM x\nCOPY Cargo.toml ./\nRUN cargo build --release\nCOPY . .\n"
+    ));
+    assert!(copies_context_before_build(
+        "FROM x\n# before the `cargo build`\nCOPY . .\nRUN --mount=type=cache,target=/t \\\n    cargo build --release\n"
+    ));
+    assert!(!copies_context_before_build(
+        "FROM x\nRUN --mount=type=cache,target=/t \\\n    cargo build --release\nCOPY . .\n"
     ));
 }
 

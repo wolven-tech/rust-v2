@@ -1,4 +1,4 @@
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -92,7 +92,7 @@ pub fn BackgroundTaskInboxDemo() -> Element {
             BackgroundTaskInbox {
                 jobs,
                 initial_layout: InboxLayout::Board,
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 on_confirm: move |j: Job| last.set(format!("confirm {}", j.id)),
                 on_decline: move |j: Job| last.set(format!("decline {}", j.id)),
                 on_restart: move |j: Job| last.set(format!("restart {}", j.id)),

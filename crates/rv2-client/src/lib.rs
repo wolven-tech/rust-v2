@@ -1,6 +1,7 @@
 //! Typed HTTP client for `apps/api`.
 //!
-//! **Layer 2, WASM-safe.** One function per endpoint, all sharing a base URL.
+//! **Layer 2, WASM-safe.** One function per endpoint the Dioxus app calls, all
+//! sharing a base URL. Routes no view calls have no function until one does.
 //!
 //! ## Why `gloo-net` and not `reqwest` (D16)
 //!
@@ -19,12 +20,12 @@
 //! ## Cost accepted (§6.1)
 //!
 //! Because the architecture rejects Dioxus server functions, this layer is
-//! hand-written rather than generated: roughly one function per endpoint. That
-//! is the price of the clean WASM boundary.
+//! hand-written rather than generated: one function per endpoint the app calls.
+//! That is the price of the clean WASM boundary.
 
 use gloo_net::http::{Request, RequestBuilder};
 use rv2_a2ui::{ActionRequest, ClientMessage, ErrorMessage, ServerMessage, parse_jsonl};
-use rv2_api_types::{CreatePostRequest, ErrorResponse, PostView, SessionView};
+use rv2_api_types::{CreatePostRequest, ErrorResponse, ListPostsQuery, PostView, SessionView};
 use uuid::Uuid;
 use web_sys::RequestCredentials;
 
@@ -79,6 +80,41 @@ fn authed(builder: RequestBuilder) -> RequestBuilder {
     builder.credentials(RequestCredentials::Include)
 }
 
+/// The error for a non-2xx answer.
+///
+/// Every non-2xx from `apps/api` is an `ErrorResponse`. If it is not, surface
+/// the raw body rather than inventing a code — a proxy or a panic-in-middleware
+/// produces HTML, and hiding that makes it much harder to diagnose.
+fn api_error(status: u16, text: String) -> ApiError {
+    match serde_json::from_str::<ErrorResponse>(&text) {
+        Ok(e) => ApiError::Api {
+            status,
+            code: e.code,
+            message: e.message,
+        },
+        Err(_) => ApiError::Api {
+            status,
+            code: "unexpected_response".to_string(),
+            message: text,
+        },
+    }
+}
+
+/// A serializable query as URL pairs, absent (`null`) fields left out.
+fn query_pairs<T: serde::Serialize>(query: &T) -> Vec<(String, String)> {
+    let Ok(serde_json::Value::Object(fields)) = serde_json::to_value(query) else {
+        return Vec::new();
+    };
+    fields
+        .into_iter()
+        .filter_map(|(name, value)| match value {
+            serde_json::Value::Null => None,
+            serde_json::Value::String(text) => Some((name, text)),
+            other => Some((name, other.to_string())),
+        })
+        .collect()
+}
+
 /// Send a request and decode the response, mapping errors uniformly.
 async fn send<T: serde::de::DeserializeOwned>(
     request: gloo_net::http::Request,
@@ -91,19 +127,7 @@ async fn send<T: serde::de::DeserializeOwned>(
         .map_err(|e| ApiError::Decode(e.to_string()))?;
 
     if !(200..300).contains(&status) {
-        // Every non-2xx from `apps/api` is an `ErrorResponse`. If it is not,
-        // surface the raw body rather than inventing a code — a proxy or a
-        // panic-in-middleware produces HTML, and hiding that makes it much
-        // harder to diagnose.
-        let (code, message) = serde_json::from_str::<ErrorResponse>(&text).map_or_else(
-            |_| ("unexpected_response".to_string(), text.clone()),
-            |e| (e.code, e.message),
-        );
-        return Err(ApiError::Api {
-            status,
-            code,
-            message,
-        });
+        return Err(api_error(status, text));
     }
 
     serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))
@@ -122,16 +146,8 @@ async fn discard_body(request: gloo_net::http::Request) -> Result<(), ApiError> 
         return Ok(());
     }
 
-    let text = response.text().await.unwrap_or_default();
-    let (code, message) = serde_json::from_str::<ErrorResponse>(&text).map_or_else(
-        |_| ("unexpected_response".to_string(), text.clone()),
-        |e| (e.code, e.message),
-    );
-    Err(ApiError::Api {
-        status,
-        code,
-        message,
-    })
+    // The status is the answer; an unreadable body only costs the message.
+    Err(api_error(status, response.text().await.unwrap_or_default()))
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -231,14 +247,21 @@ pub async fn sign_out() -> Result<(), ApiError> {
 // Posts
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// `GET /posts` — every live post, newest first.
+/// `GET /posts` — one page of live posts, newest first.
+///
+/// The server bounds every page: an absent `limit` is
+/// [`ListPostsQuery::DEFAULT_LIMIT`], and none is larger than
+/// [`ListPostsQuery::MAX_LIMIT`]. A page shorter than the limit asked for is
+/// the last one.
 ///
 /// # Errors
 ///
 /// [`ApiError`] if the request fails or the body does not decode.
-pub async fn list_posts() -> Result<Vec<PostView>, ApiError> {
+pub async fn list_posts(query: &ListPostsQuery) -> Result<Vec<PostView>, ApiError> {
     let url = format!("{}/posts", api_base());
-    send(authed(Request::get(&url)).build()?).await
+    let pairs = query_pairs(query);
+    let request = Request::get(&url).query(pairs.iter().map(|(k, v)| (k.as_str(), v)));
+    send(authed(request).build()?).await
 }
 
 /// `GET /posts/{id}` — folded on read.
@@ -274,15 +297,7 @@ async fn send_jsonl(request: gloo_net::http::Request) -> Result<Vec<ServerMessag
         .await
         .map_err(|e| ApiError::Decode(e.to_string()))?;
     if !(200..300).contains(&status) {
-        let (code, message) = serde_json::from_str::<ErrorResponse>(&text).map_or_else(
-            |_| ("unexpected_response".to_string(), text.clone()),
-            |e| (e.code, e.message),
-        );
-        return Err(ApiError::Api {
-            status,
-            code,
-            message,
-        });
+        return Err(api_error(status, text));
     }
     parse_jsonl(&text).map_err(|e| ApiError::Decode(e.to_string()))
 }
@@ -328,6 +343,38 @@ mod tests {
         // Every call site does `format!("{}/posts", api_base())`; a trailing
         // slash would produce `//posts`.
         assert!(!api_base().ends_with('/'));
+    }
+
+    #[test]
+    fn a_page_query_sends_only_the_fields_it_sets() {
+        let query = ListPostsQuery {
+            limit: Some(20),
+            offset: None,
+        };
+        assert_eq!(
+            query_pairs(&query),
+            vec![("limit".to_string(), "20".to_string())]
+        );
+    }
+
+    #[test]
+    fn a_non_contract_error_body_is_surfaced_raw() {
+        match api_error(502, "<html>bad gateway</html>".into()) {
+            ApiError::Api {
+                status,
+                code,
+                message,
+            } => {
+                assert_eq!(status, 502);
+                assert_eq!(code, "unexpected_response");
+                assert_eq!(message, "<html>bad gateway</html>");
+            }
+            other => panic!("expected Api, got {other:?}"),
+        }
+        match api_error(404, r#"{"code":"not_found","message":"no post"}"#.into()) {
+            ApiError::Api { code, .. } => assert_eq!(code, "not_found"),
+            other => panic!("expected Api, got {other:?}"),
+        }
     }
 
     #[test]

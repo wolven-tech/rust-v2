@@ -35,6 +35,9 @@ pub fn Hero(
     /// Illustration or screenshot, rendered beside the copy on wide screens.
     #[props(default)]
     media: Option<Element>,
+    /// The headline's heading level; 1 unless the page has its own `h1`.
+    #[props(default = 1)]
+    level: u8,
 ) -> Element {
     rsx! {
         div { class: "grid items-center gap-10 lg:grid-cols-2",
@@ -42,7 +45,7 @@ pub fn Hero(
                 if let Some(eyebrow) = eyebrow {
                     Eyebrow { "{eyebrow}" }
                 }
-                Heading { level: 1, size: HeadingSize::Display, "{headline}" }
+                Heading { level, size: HeadingSize::Display, "{headline}" }
                 if let Some(subheadline) = subheadline {
                     Text { tone: Tone::Lead, "{subheadline}" }
                 }

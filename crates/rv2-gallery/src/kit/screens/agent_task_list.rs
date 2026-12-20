@@ -1,5 +1,5 @@
 use crate::kit::screens::DAY;
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::screens::agent_task_list::{
     AgentTaskList, Ask, AskKind, DecisionEntry, NewTaskLine, Progress, TaskEvent,
@@ -35,14 +35,14 @@ fn list_task(
                 ask_kind: AskKind::Approval,
             })
             .collect(),
-        updated_at_ms: gallery_now() - if is_done { 2 * DAY } else { 600_000 },
+        updated_at_ms: NOW_MS - if is_done { 2 * DAY } else { 600_000 },
         is_done,
         goal_text: Some("Ship the Q3 summary".into()),
         started_at_ms: None,
         decision_log: vec![DecisionEntry {
             question_text: "Tone?".into(),
             answer_text: "Plain".into(),
-            at_ms: gallery_now() - DAY,
+            at_ms: NOW_MS - DAY,
         }],
         event_log: Vec::new(),
     }
@@ -66,15 +66,15 @@ fn demo_tasks() -> Vec<ListTask> {
     lead.artifact_names = vec!["Q3 brief".into(), "Q3 figures.csv".into()];
     lead.event_log = vec![
         TaskEvent {
-            at_ms: gallery_now() - 60_000,
+            at_ms: NOW_MS - 60_000,
             entry_text: "Asked to approve the client send".into(),
         },
         TaskEvent {
-            at_ms: gallery_now() - 3_600_000,
+            at_ms: NOW_MS - 3_600_000,
             entry_text: "Drafted the brief from the figures".into(),
         },
         TaskEvent {
-            at_ms: gallery_now() - 2 * DAY,
+            at_ms: NOW_MS - 2 * DAY,
             entry_text: "Started the run".into(),
         },
     ];
@@ -149,7 +149,7 @@ pub fn AgentTaskListDemo() -> Element {
                     task_records: tasks(),
                     project_names: projects.clone(),
                     initial_task_id: Some("t1".to_string()),
-                    now_ms: gallery_now(),
+                    now_ms: NOW_MS,
                     on_select: move |id: String| last.set(format!("select {id}")),
                     on_create: move |new: NewTaskLine| {
                         last.set(format!("create {} in {}", new.entry_title, new.project_name));
@@ -170,13 +170,13 @@ pub fn AgentTaskListDemo() -> Element {
                 AgentTaskList {
                     project_names: projects.clone(),
                     is_empty: true,
-                    now_ms: gallery_now(),
+                    now_ms: NOW_MS,
                 }
             }
         }
         Item { slug: "agent-task-list-loading", name: "AgentTaskList (loading)",
             div { style: "height: 640px; overflow: auto;",
-                AgentTaskList { project_names: projects, is_loading: true, now_ms: gallery_now() }
+                AgentTaskList { project_names: projects, is_loading: true, now_ms: NOW_MS }
             }
         }
     }

@@ -23,6 +23,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
+use crate::Fallible;
 use crate::kit_scan::{self, Scan};
 
 /// The crates a host may mount from: (path name, directory under the root).
@@ -44,7 +45,7 @@ struct Krate {
 }
 
 impl Krate {
-    fn load(root: &Path, dir: &str) -> Result<Self, String> {
+    fn load(root: &Path, dir: &str) -> Fallible<Self> {
         let root = root.join(dir);
         let mut krate = Krate {
             dir: Path::new(dir)
@@ -62,12 +63,7 @@ impl Krate {
 
     /// Registers the module in `file` and every module it declares. `children`
     /// is the directory its out-of-line child modules live in.
-    fn add_file(
-        &mut self,
-        module: Vec<String>,
-        file: String,
-        children: String,
-    ) -> Result<(), String> {
+    fn add_file(&mut self, module: Vec<String>, file: String, children: String) -> Fallible {
         let code = std::fs::read_to_string(self.root.join(&file))
             .map_err(|error| format!("{}/{file}: {error}", self.dir))?;
         let parsed =
@@ -86,7 +82,7 @@ impl Krate {
         module: &[String],
         file: &str,
         children: &str,
-    ) -> Result<(), String> {
+    ) -> Fallible {
         for item in items {
             let syn::Item::Mod(declared) = item else {
                 continue;
@@ -158,7 +154,7 @@ struct Workspace {
 }
 
 impl Workspace {
-    fn load(root: &Path) -> Result<Self, String> {
+    fn load(root: &Path) -> Fallible<Self> {
         let mut crates = BTreeMap::new();
         for (name, dir) in CRATES {
             crates.insert(name.to_string(), Krate::load(root, dir)?);
@@ -167,18 +163,18 @@ impl Workspace {
     }
 
     /// Resolves a host's full `use` path to its module file.
-    fn mount(&self, path: &str) -> Result<(String, String), String> {
+    fn mount(&self, path: &str) -> Fallible<(String, String)> {
         let segments: Vec<String> = path.split("::").map(str::to_string).collect();
         let Some(krate) = segments.first().and_then(|name| self.crates.get(name)) else {
-            return Err(format!("{path}: not an rv2_kit:: or rv2_affect:: path"));
+            return Err(format!("{path}: not an rv2_kit:: or rv2_affect:: path").into());
         };
         let rest = &segments[1..];
         let (file, len) = krate.resolve(rest);
         if len == 0 {
-            return Err(format!("{path}: names no module file"));
+            return Err(format!("{path}: names no module file").into());
         }
         if len == rest.len() {
-            return Err(format!("{path}: is a module; name the item it mounts"));
+            return Err(format!("{path}: is a module; name the item it mounts").into());
         }
         Ok((segments[0].clone(), file))
     }
@@ -233,29 +229,15 @@ fn names(set: impl IntoIterator<Item = String>) -> String {
     }
 }
 
-fn rust_files(dir: &Path, into: &mut Vec<PathBuf>) -> Result<(), String> {
-    let entries = std::fs::read_dir(dir).map_err(|error| format!("{}: {error}", dir.display()))?;
-    for entry in entries {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        if path.is_dir() {
-            rust_files(&path, into)?;
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            into.push(path);
-        }
-    }
-    Ok(())
-}
-
 /// The full report for `inputs`, plus the island sources under `islands`.
-pub fn report(root: &Path, inputs: &[String], islands: Option<&Path>) -> Result<String, String> {
+pub fn report(root: &Path, inputs: &[String], islands: Option<&Path>) -> Fallible<String> {
     let workspace = Workspace::load(root)?;
     let mut inputs: Vec<String> = inputs.to_vec();
     let mut island_lines = Vec::new();
 
     if let Some(dir) = islands {
-        let mut files = Vec::new();
-        rust_files(dir, &mut files)?;
-        files.sort();
+        let files = crate::walk::files(dir, Some("rs"))
+            .map_err(|error| format!("{}: {error}", dir.display()))?;
         let mut found = BTreeSet::new();
         let mut scanned = Vec::new();
         let mut consts = BTreeSet::new();
@@ -295,7 +277,7 @@ pub fn report(root: &Path, inputs: &[String], islands: Option<&Path>) -> Result<
         }
     }
     if inputs.is_empty() {
-        return Err("kit-reach: no paths given".to_string());
+        return Err("kit-reach: no paths given".into());
     }
 
     let mut out = String::new();
@@ -348,7 +330,7 @@ pub fn report(root: &Path, inputs: &[String], islands: Option<&Path>) -> Result<
 }
 
 /// `cargo xtask kit-reach [--islands <dir>] <path>…`
-pub fn run(root: &Path, args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run(root: &Path, args: &[String]) -> Fallible {
     let mut inputs = Vec::new();
     let mut islands = None;
     let mut args = args.iter();

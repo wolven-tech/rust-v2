@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, keep_in_gutter, next_id, sleep};
+use crate::internal::{KIT_CSS, class_list, keep_in_gutter, next_id};
 
 const CSS: Asset = asset!("/assets/background-jobs-popover.css");
 
@@ -178,13 +178,6 @@ pub fn status_word(word: &str) -> String {
     }
 }
 
-fn focus_later(id: String) {
-    spawn(async move {
-        sleep(16).await;
-        crate::internal::focus_id(&id);
-    });
-}
-
 /// A pill summarising background jobs, opening a dialog with one row per job.
 #[component]
 pub fn BackgroundJobsPopover(
@@ -298,7 +291,7 @@ pub fn BackgroundJobsPopover(
                     } else {
                         jobs_len - 1
                     };
-                    focus_later(row_ids[target].clone());
+                    crate::internal::focus_after_render(row_ids[target].clone());
                 }
             }
             _ => {}
@@ -348,7 +341,7 @@ pub fn BackgroundJobsPopover(
                         set_open(!open);
                         if !open {
                             if let Some(first) = row_ids.first() {
-                                focus_later(first.clone());
+                                crate::internal::focus_after_render(first.clone());
                             }
                         }
                     }

@@ -7,6 +7,18 @@ use rv2_a2ui_dioxus::Edit;
 use serde_json::json;
 
 #[test]
+fn the_picker_groups_list_every_catalog_component_exactly_once() {
+    let mut picked: Vec<&str> = model::GROUPS
+        .iter()
+        .flat_map(|(_, names)| names.iter().copied())
+        .collect();
+    picked.sort_unstable();
+    let mut catalog: Vec<&str> = catalog::COMPONENTS.iter().map(|spec| spec.name).collect();
+    catalog.sort_unstable();
+    assert_eq!(picked, catalog);
+}
+
+#[test]
 fn every_catalog_entry_is_reachable_and_replays_from_its_disclosure() {
     for spec in catalog::COMPONENTS {
         let (p, _) = Preview::open(spec.name, 1).unwrap();

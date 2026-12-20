@@ -8,10 +8,13 @@
 //! Nothing here may depend on `allsource`, `axum`, `reqwest`, or `tokio` — the
 //! Dioxus apps compile this crate to `wasm32-unknown-unknown`.
 //!
-//! These types are hand-written rather than generated from a schema:
-//! `TablesUpdate<"users">` (§7 item 9). They are hand-written because AllSource
-//! has no schema to generate from — which makes them the source of truth rather
-//! than a derivative of one.
+//! Hand-written: AllSource has no schema to generate from, so these are the
+//! source of truth rather than a derivative of one (they replace rust-v1's
+//! generated `TablesUpdate<"users">`, §7 item 9).
+//!
+//! Each type derives only the serde half something uses: responses the server
+//! builds and nothing reads back are `Serialize` only, requests the client
+//! never sends are `Deserialize` only. Add the other half with its first user.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -36,13 +39,11 @@ pub struct PostView {
 }
 
 /// A user profile as folded from `identity.user.*`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct UserView {
     pub id: Uuid,
     pub email: String,
-    #[serde(default)]
     pub full_name: Option<String>,
-    #[serde(default)]
     pub avatar_url: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -95,11 +96,11 @@ impl ListPostsQuery {
 }
 
 /// `PATCH /posts/{id}` — sparse. Absent field = unchanged.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct UpdatePostRequest {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub title: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub content: Option<String>,
 }
 
@@ -110,19 +111,11 @@ pub struct UpdatePostRequest {
 /// maps a JSON `null` onto the **outer** `None`, so without it a client's
 /// explicit "clear this field" arrives at the handler as "leave it alone" and
 /// the request is silently ignored. See [`double_option`].
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct UpdateProfileRequest {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "double_option"
-    )]
+    #[serde(default, deserialize_with = "double_option")]
     pub full_name: Option<Option<String>>,
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "double_option"
-    )]
+    #[serde(default, deserialize_with = "double_option")]
     pub avatar_url: Option<Option<String>>,
 }
 
@@ -154,7 +147,7 @@ where
 /// Deliberately carries no dependency state. A liveness probe that reports on a
 /// *dependency* gets the process killed for someone else's outage, and the
 /// restart cannot help. Dependency state lives in [`ReadinessResponse`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct HealthResponse {
     pub status: String,
     pub version: String,
@@ -166,20 +159,19 @@ pub struct HealthResponse {
 /// means "restart me"; failing readiness means "route around me until I say
 /// otherwise". Collapsing them into one endpoint forces one answer to two
 /// questions, and the answer is wrong for one of them.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ReadinessResponse {
     /// Every check below passed. Served with `200`; `503` otherwise.
     pub ready: bool,
     /// Core answered its own `/health`.
     pub allsource_reachable: bool,
-    /// The `posts_v2` projection has replayed history and is following the log.
+    /// The posts projection has replayed history and is following the log.
     ///
     /// `false` while it is still catching up after a boot — the instance serves
     /// *stale* data in that window, which is exactly what readiness exists to
     /// keep out of a load balancer. `None` when the worker is not running at
     /// all, which is a supported degraded mode (`GET /posts` folds on read) and
     /// so is not a readiness failure.
-    #[serde(default)]
     pub projection_caught_up: Option<bool>,
 }
 
@@ -206,30 +198,11 @@ pub struct ErrorResponse {
 mod tests {
     use super::*;
 
-    #[test]
-    fn sparse_update_omits_absent_fields_entirely() {
-        let req = UpdatePostRequest {
-            title: Some("new".into()),
-            content: None,
-        };
-        let json = serde_json::to_string(&req).unwrap();
-        assert_eq!(json, r#"{"title":"new"}"#);
-    }
-
     /// The doubly-sparse encoding is the whole reason `UpdateProfileRequest`
     /// uses `Option<Option<_>>`: "clear this field" and "leave this field
     /// alone" must be distinguishable on the wire.
     #[test]
     fn clearing_a_profile_field_is_distinguishable_from_leaving_it_alone() {
-        let clear = UpdateProfileRequest {
-            full_name: Some(None),
-            avatar_url: None,
-        };
-        assert_eq!(
-            serde_json::to_string(&clear).unwrap(),
-            r#"{"full_name":null}"#
-        );
-
         let parsed: UpdateProfileRequest = serde_json::from_str(r#"{"full_name":null}"#).unwrap();
         assert_eq!(parsed.full_name, Some(None), "explicit null = clear");
         assert_eq!(parsed.avatar_url, None, "absent = unchanged");

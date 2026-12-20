@@ -9,7 +9,8 @@
 
 use dioxus::prelude::*;
 
-use crate::components::agent_context_map::{bracket_centres, focus_on_mount};
+use crate::components::agent_context_map::bracket_centres;
+use crate::internal::focus_on_mount;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/ranking-bracket.css");

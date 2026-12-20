@@ -20,11 +20,11 @@
 # explicitly so Compose does not fail the pull outright; if the emulation
 # overhead is not worth it, the native binary is the faster local path:
 #
-#     cargo install allsource-core
+#     cargo install allsource-core --version 0.31.2 --locked
 #     ALLSOURCE_DATA_DIR=.allsource-data ALLSOURCE_DEV_MODE=true allsource-core
 #
-# That binary is what `meta dev` runs, what CI runs, and what the vertical
-# slice was verified against.
+# That binary is what `meta dev` runs, what `cargo xtask live` checks against,
+# and what the vertical slice was verified against.
 
 services:
   core:

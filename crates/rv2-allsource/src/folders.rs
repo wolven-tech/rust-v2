@@ -57,13 +57,14 @@ impl EventFolder for PostFolder {
         let Some(decoded) = decode_or_warn(event) else {
             return false;
         };
+        let occurred_at = decoded.occurred_at();
         match decoded {
             DomainEvent::PostCreated {
                 id,
                 author_id,
                 title,
                 content,
-                occurred_at,
+                ..
             } => {
                 // Idempotent: a replayed `created` re-establishes exactly the
                 // same state rather than accumulating.
@@ -77,12 +78,7 @@ impl EventFolder for PostFolder {
                 });
                 true
             }
-            DomainEvent::PostEdited {
-                occurred_at,
-                title,
-                content,
-                ..
-            } => {
+            DomainEvent::PostEdited { title, content, .. } => {
                 if let Some(post) = self.inner.as_mut() {
                     if let Some(t) = title {
                         post.title = t;
@@ -127,13 +123,14 @@ impl EventFolder for UserFolder {
         let Some(decoded) = decode_or_warn(event) else {
             return false;
         };
+        let occurred_at = decoded.occurred_at();
         match decoded {
             DomainEvent::UserRegistered {
                 id,
                 email,
-                occurred_at,
                 full_name,
                 avatar_url,
+                ..
             } => {
                 self.inner = Some(UserView {
                     id,
@@ -146,7 +143,6 @@ impl EventFolder for UserFolder {
                 true
             }
             DomainEvent::UserProfileUpdated {
-                occurred_at,
                 full_name,
                 avatar_url,
                 ..

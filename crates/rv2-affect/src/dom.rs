@@ -1,4 +1,6 @@
-//! Helpers shared by the ports.
+//! Helpers shared by the ports, and by `rv2-kit`, which builds on this crate.
+//!
+//! Public only so `rv2-kit` can share one copy; not part of the component API.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -6,14 +8,14 @@ static NEXT_ID: AtomicUsize = AtomicUsize::new(1);
 
 /// A process-unique number for DOM ids. The React originals use `useId`;
 /// call this inside `use_hook` so a component keeps its id across renders.
-pub(crate) fn next_id() -> usize {
+pub fn next_id() -> usize {
     NEXT_ID.fetch_add(1, Ordering::Relaxed)
 }
 
 /// A JS expression that is true when the viewer has not asked for reduced
 /// motion. For `document::eval` snippets that start animations by hand; CSS
 /// animations already obey the stylesheet's own media query.
-pub(crate) fn prefers_motion_script() -> &'static str {
+pub fn prefers_motion_script() -> &'static str {
     "!window.matchMedia('(prefers-reduced-motion: reduce)').matches"
 }
 
@@ -23,7 +25,7 @@ pub(crate) fn prefers_motion_script() -> &'static str {
 
 /// Writes `text` to the clipboard. Fire-and-forget: a refusal (no focus, no
 /// permission) is silent, as in the originals.
-pub(crate) fn copy_to_clipboard(text: &str) {
+pub fn copy_to_clipboard(text: &str) {
     #[cfg(target_arch = "wasm32")]
     web::copy_to_clipboard(text);
     #[cfg(not(target_arch = "wasm32"))]
@@ -33,7 +35,7 @@ pub(crate) fn copy_to_clipboard(text: &str) {
 /// Resolves after `ms` milliseconds through the browser's `setTimeout`
 /// (`rv2-affect` has no timer crate: no tokio, no gloo); with no browser
 /// (SSR, tests) it resolves at once.
-pub(crate) async fn sleep(ms: u32) {
+pub async fn sleep(ms: u32) {
     #[cfg(target_arch = "wasm32")]
     web::sleep(ms).await;
     #[cfg(not(target_arch = "wasm32"))]
@@ -71,7 +73,7 @@ mod web {
 }
 
 /// Joins the component's base class with the caller's layout class.
-pub(crate) fn class_list(base: &str, extra: &str) -> String {
+pub fn class_list(base: &str, extra: &str) -> String {
     if extra.is_empty() {
         base.to_string()
     } else {

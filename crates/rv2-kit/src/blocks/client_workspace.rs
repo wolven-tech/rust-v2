@@ -183,13 +183,7 @@ pub fn mention_matches(items: &[TimelineItem], draft: &str) -> Option<Vec<Refere
     )
 }
 
-/// The first letter of a name, upper-cased, for a round mark.
-pub fn initial_of(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_default()
-}
+pub use crate::internal::text::initial_of;
 
 /// `just now`, `4 min ago`, `3 h ago`, `2 days ago`.
 pub fn relative_age(age_ms: u64) -> String {

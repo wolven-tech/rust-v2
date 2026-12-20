@@ -9,7 +9,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep};
 use crate::popover::{
     Align, Placement, Side, listen, listen_js, placed_style, refresh, release_js,
 };

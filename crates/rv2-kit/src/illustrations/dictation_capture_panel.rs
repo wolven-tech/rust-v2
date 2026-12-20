@@ -17,7 +17,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, next_id, prefers_motion_script};
+use crate::internal::{KIT_CSS, class_list, next_id};
 use crate::motion::glow_floor_backdrop::{GlowIntensity, intensity_opacity};
 
 const CSS: Asset = asset!("/assets/dictation-capture-panel.css");
@@ -124,11 +124,7 @@ pub fn DictationCapturePanel(
     let mut motion = use_signal(|| true);
     use_hook(move || {
         spawn(async move {
-            let allowed = document::eval(&format!("return {};", prefers_motion_script()))
-                .await
-                .ok()
-                .and_then(|v| v.as_bool())
-                .unwrap_or(true);
+            let allowed = crate::internal::motion_allowed(true);
             motion.set(allowed);
         });
     });

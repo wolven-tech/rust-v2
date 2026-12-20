@@ -16,7 +16,7 @@
 use dioxus::prelude::*;
 use rv2_affect::button::{Button, ButtonSize, ButtonVariant};
 
-use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id};
+use crate::internal::{KIT_CSS, class_list, focus_after_frame, focus_id_quiet, next_id};
 
 const CSS: Asset = asset!("/assets/expandable-panel-strip.css");
 
@@ -83,9 +83,7 @@ fn tile_id(strip: &str, index: usize) -> String {
 }
 
 fn focus_tile(id: &str) {
-    document::eval(&format!(
-        "document.getElementById({id:?})?.focus({{ preventScroll: true }});"
-    ));
+    focus_id_quiet(id);
 }
 
 #[component]

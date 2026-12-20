@@ -21,7 +21,7 @@
 
 use dioxus::prelude::*;
 
-use crate::components::agent_context_map::focus_on_mount;
+use crate::internal::focus_on_mount;
 use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id};
 
 const CSS: Asset = asset!("/assets/quota-load-scheduler.css");

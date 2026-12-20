@@ -1,5 +1,4 @@
-#[path = "../src/collection_art.rs"]
-mod art;
+use xtask::collection_art as art;
 #[test]
 fn reviewed_images_cover_the_catalog_and_empty_release_is_refused() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

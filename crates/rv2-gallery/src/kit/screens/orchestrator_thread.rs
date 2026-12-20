@@ -1,5 +1,5 @@
 use crate::kit::screens::tool;
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::html::FileData;
 use dioxus::prelude::*;
 use rv2_kit::screens::orchestrator_thread::{
@@ -140,8 +140,7 @@ fn seed_attachments() -> Vec<Attachment> {
 fn run_upload(mut attachments: Signal<Vec<Attachment>>, id: String) {
     spawn(async move {
         for step in 1..=5u8 {
-            let tick = "await new Promise((resolve) => setTimeout(resolve, 400)); return true;";
-            if document::eval(tick).await.is_err() {
+            if !crate::tick(400).await {
                 return;
             }
             let state = if step == 5 {
@@ -232,7 +231,7 @@ fn streaming_thread(streaming: bool) -> Vec<ThreadMessage> {
 
 #[component]
 pub fn OrchestratorThreadDemo() -> Element {
-    let now = gallery_now();
+    let now = NOW_MS;
     let mut messages = use_signal(main_thread);
     let mut decisions = use_signal(main_decisions);
     let mut attachments = use_signal(seed_attachments);

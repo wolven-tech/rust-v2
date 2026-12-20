@@ -1,6 +1,9 @@
 # document::eval calls still in each kit file. A count may only fall:
 # call the DOM through web-sys instead (crates/rv2-kit/src/internal.rs),
 # then lower the line, or remove it at 0. See tooling/xtask/src/kit_eval.rs.
+apps/web/src/head.rs 1
+apps/web/src/library/page.rs 1
+apps/web/src/library/sidebar.rs 7
 crates/rv2-affect/src/avatar.rs 1
 crates/rv2-affect/src/blocks/logo_marquee.rs 1
 crates/rv2-affect/src/blocks/testimonial_wall.rs 1
@@ -56,6 +59,15 @@ crates/rv2-affect/src/toggle_group.rs 1
 crates/rv2-affect/src/tool_call_card.rs 2
 crates/rv2-affect/src/tooltip.rs 4
 crates/rv2-affect/src/tree_view.rs 3
+crates/rv2-gallery/src/kit/agents/time_allocation_strip.rs 1
+crates/rv2-gallery/src/kit/blocks/integration_catalog.rs 1
+crates/rv2-gallery/src/kit/blocks/run_tree_inspector.rs 1
+crates/rv2-gallery/src/kit/components/context_folding_meter.rs 1
+crates/rv2-gallery/src/kit/components/interruptible_answer_stream.rs 1
+crates/rv2-gallery/src/kit/components/job_transit_bar.rs 1
+crates/rv2-gallery/src/kit/screens/delegated_run_chat.rs 1
+crates/rv2-gallery/src/kit/screens/orchestrator_thread.rs 1
+crates/rv2-gallery/src/kit/screens/prompt_test_board.rs 1
 crates/rv2-kit/src/agents/agent_clash_map.rs 2
 crates/rv2-kit/src/agents/co_editing_presence.rs 3
 crates/rv2-kit/src/agents/editable_step_plan.rs 3

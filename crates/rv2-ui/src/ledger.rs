@@ -303,8 +303,6 @@ pub enum Dated {
     Captured,
     /// When the source was last read and still said this.
     Checked,
-    /// When the source itself was published.
-    Published,
 }
 
 impl Dated {
@@ -312,7 +310,6 @@ impl Dated {
         match self {
             Self::Captured => "Captured",
             Self::Checked => "Checked",
-            Self::Published => "Published",
         }
     }
 }

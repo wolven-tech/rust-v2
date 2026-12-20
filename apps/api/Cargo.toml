@@ -32,9 +32,9 @@ allsource-auth = ["dep:better-auth-allsource"]
 test-faults = []
 
 [dependencies]
-# D5: allframe supplies resilience / rate-limit / health primitives as a
-# LIBRARY. We do not adopt its `App` server — see the deviation note in
-# `main.rs` and OQ-8.
+# D5: allframe is used as a LIBRARY, for `resilience::KeyedRateLimiter` only.
+# We do not adopt its `App` server — see the deviation note in `lib.rs` and
+# OQ-8.
 allframe.workspace = true
 allsource.workspace = true
 axum.workspace = true

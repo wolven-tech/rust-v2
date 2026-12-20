@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 use rv2_kit::components::live_voice_call_card::{
     Agent, CallPhase, Latency, Levels, LiveVoiceCallCard, SettingsItem, SettingsSection, Turn,
@@ -98,7 +98,7 @@ fn demo_settings(mut last: Signal<String>) -> Vec<SettingsSection> {
 
 #[component]
 pub fn LiveVoiceCallCardDemo() -> Element {
-    let now = gallery_now();
+    let now = NOW_MS;
     let mut paused = use_signal(|| false);
     let mut last = use_signal(String::new);
     let last_action = last();

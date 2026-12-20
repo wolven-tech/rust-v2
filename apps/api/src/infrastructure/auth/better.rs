@@ -78,13 +78,12 @@ async fn adapter(config: &ServerConfig) -> ApiAuthDb {
     // The adapter sends no tenant unless told, and Core answers a tenant-less
     // read with an empty 200: every user would vanish. Same tenant as
     // `rv2_allsource::AllSource`, so auth and domain events stay together.
-    let tenant = std::env::var("ALLSOURCE_TENANT_ID").unwrap_or_else(|_| "default".to_string());
     let adapter = better_auth_allsource::AllsourceAuthAdapter::new(
         &config.allsource_core_url,
         &config.allsource_query_url,
         &config.allsource_api_key,
     )
-    .with_tenant_id(tenant);
+    .with_tenant_id(config.allsource_tenant_id.clone());
 
     // Until this has run, a user written before 0.15 is found only by an
     // exact-case match on `email`. A failure costs that, not the boot: sign-in
@@ -192,6 +191,7 @@ mod tests {
             bind_addr: "127.0.0.1:0".into(),
             allsource_core_url: "http://localhost:3900".into(),
             allsource_query_url: "http://localhost:3900".into(),
+            allsource_tenant_id: "default".into(),
             allsource_api_key: "ask_test".into(),
             jwt_secret: "test-secret-key-that-is-at-least-32-characters-long".into(),
             auth_base_url: "http://localhost:4400/auth".into(),

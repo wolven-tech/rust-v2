@@ -3,7 +3,7 @@ use rv2_kit::screens::delegated_run_chat::{
     Agent, Answer, Block, BlockTone, Chat, DelegatedRunChat, SKIP_ANSWER, Step, StepState,
 };
 
-const TICK_MS: u64 = 1400;
+const TICK_MS: u32 = 1400;
 
 fn step(label: &str, state: StepState) -> Step {
     Step {
@@ -147,13 +147,6 @@ fn chats() -> Vec<Chat> {
     ]
 }
 
-async fn pause(ms: u64) {
-    let _ = document::eval(&format!(
-        "await new Promise((resolve) => setTimeout(resolve, {ms})); return true;"
-    ))
-    .await;
-}
-
 /// A sample run: send a goal and the team works through it, stopping at a block that
 /// asks for the portal account. Answering it resumes the run.
 #[component]
@@ -169,14 +162,14 @@ pub fn DelegatedRunChatDemo() -> Element {
                     empty.set(false);
                     stage.set(1);
                     spawn(async move {
-                        pause(TICK_MS).await;
+                        crate::tick(TICK_MS).await;
                         stage.set(2);
                     });
                 },
                 on_resolve: move |(_agent, _block, _answer): (String, String, String)| {
                     stage.set(3);
                     spawn(async move {
-                        pause(TICK_MS).await;
+                        crate::tick(TICK_MS).await;
                         stage.set(4);
                     });
                 },

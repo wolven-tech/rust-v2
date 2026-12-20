@@ -11,18 +11,17 @@
 //!   Needs admin on the repository.
 
 use std::collections::BTreeSet;
-use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::Command;
+use std::time::Duration;
 
 use serde_json::Value;
+
+use crate::{Fallible, process};
 
 pub const POLICY: &str = ".github/branch-protection.json";
 const BRANCH: &str = "main";
 const GH_DEADLINE: Duration = Duration::from_secs(30);
-
-type Fallible = Result<(), Box<dyn std::error::Error>>;
 
 pub fn run(root: &Path, apply: bool) -> Fallible {
     let policy: Value = serde_json::from_str(&std::fs::read_to_string(root.join(POLICY))?)?;
@@ -123,55 +122,12 @@ pub fn drift(policy: &Value, live: Option<&Value>) -> Vec<String> {
 
 /// `gh` with a deadline. A wedged network call is killed and reaped rather than
 /// waited on.
-fn gh(args: &[&str]) -> Result<String, Box<dyn std::error::Error>> {
-    let mut child = Command::new("gh")
-        .args(args)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| {
-            format!("could not run gh ({e}); install the GitHub CLI and `gh auth login`")
-        })?;
-
-    // Drained on threads: a child blocked on a full pipe never exits.
-    let drain = |pipe: Option<Box<dyn Read + Send>>| {
-        std::thread::spawn(move || {
-            let mut text = String::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_string(&mut text);
-            }
-            text
-        })
-    };
-    let stdout = drain(
-        child
-            .stdout
-            .take()
-            .map(|p| Box::new(p) as Box<dyn Read + Send>),
-    );
-    let stderr = drain(
-        child
-            .stderr
-            .take()
-            .map(|p| Box::new(p) as Box<dyn Read + Send>),
-    );
-
-    let started = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait()? {
-            break status;
-        }
-        if started.elapsed() > GH_DEADLINE {
-            child.kill()?;
-            child.wait()?;
-            return Err(format!("`gh {}` took over {GH_DEADLINE:?}", args.join(" ")).into());
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    };
-
-    let stdout = stdout.join().unwrap_or_default();
-    let stderr = stderr.join().unwrap_or_default();
-    if !status.success() {
+fn gh(args: &[&str]) -> Fallible<String> {
+    let output = process::output_with_deadline(Command::new("gh").args(args), GH_DEADLINE)
+        .map_err(|e| format!("{e}; install the GitHub CLI and `gh auth login`"))?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if !output.status.success() {
         return Err(format!(
             "`gh {}` failed: {} {}",
             args.join(" "),
@@ -180,5 +136,5 @@ fn gh(args: &[&str]) -> Result<String, Box<dyn std::error::Error>> {
         )
         .into());
     }
-    Ok(stdout)
+    Ok(stdout.into_owned())
 }

@@ -12,7 +12,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id};
+use crate::dom::{class_list, next_id};
 use crate::segmented_control::js_string;
 
 const CSS: Asset = asset!("/assets/time-picker.css");

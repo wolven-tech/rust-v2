@@ -149,6 +149,7 @@ async fn harness_with(
         bind_addr: addr.to_string(),
         allsource_core_url: core.to_string(),
         allsource_query_url: core.to_string(),
+        allsource_tenant_id: "default".into(),
         allsource_api_key: "ask_test".into(),
         jwt_secret: "test-secret-key-that-is-at-least-32-characters-long".into(),
         auth_base_url: format!("{base}/auth"),

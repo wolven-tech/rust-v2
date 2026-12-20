@@ -1,10 +1,10 @@
 //! Helpers shared by the kit's components.
 
-#![allow(dead_code)] // Each helper is used by some components, not all.
-
-use std::sync::atomic::{AtomicUsize, Ordering};
-
 use dioxus::prelude::*;
+
+pub(crate) use rv2_affect::dom::{
+    class_list, copy_to_clipboard, next_id, prefers_motion_script, sleep,
+};
 
 // The path is explicit because tests/internal_helpers.rs includes this file by
 // `#[path]`, where a bare `mod text;` would look for src/text.rs.
@@ -14,41 +14,12 @@ pub(crate) mod text;
 /// The token sheet every component links before its own stylesheet.
 pub(crate) const KIT_CSS: Asset = asset!("/assets/kit.css");
 
-static NEXT_ID: AtomicUsize = AtomicUsize::new(1);
-
-/// A process-unique number for DOM ids; call inside `use_hook`.
-pub(crate) fn next_id() -> usize {
-    NEXT_ID.fetch_add(1, Ordering::Relaxed)
-}
-
-/// JS expression, true unless the viewer asked for reduced motion.
-pub(crate) fn prefers_motion_script() -> &'static str {
-    "!window.matchMedia('(prefers-reduced-motion: reduce)').matches"
-}
-
 // The browser helpers below call the DOM through web-sys rather than
 // `document::eval`. An eval'd string needs `script-src 'unsafe-eval'`, so under a
 // strict content security policy (`'self' 'wasm-unsafe-eval'`, which a desktop
 // shell such as Tauri wants) every kit component that slept, read the clock or
 // measured itself died with an `EvalError`. Off wasm (SSR, tests) there is no
 // DOM: each helper does what the eval did there, which was to fail silently.
-
-/// Fire-and-forget clipboard write; a refusal is silent.
-pub(crate) fn copy_to_clipboard(text: &str) {
-    #[cfg(target_arch = "wasm32")]
-    web::copy_to_clipboard(text);
-    #[cfg(not(target_arch = "wasm32"))]
-    let _ = text;
-}
-
-/// Resolves after `ms` through the browser's `setTimeout`; with no renderer
-/// attached (SSR, tests) it resolves at once.
-pub(crate) async fn sleep(ms: u32) {
-    #[cfg(target_arch = "wasm32")]
-    web::sleep(ms).await;
-    #[cfg(not(target_arch = "wasm32"))]
-    let _ = ms;
-}
 
 /// The current time in epoch milliseconds for time-based components.
 ///
@@ -139,6 +110,24 @@ pub(crate) fn focus_id_quiet(id: &str) {
     web::focus_id_quiet(id);
     #[cfg(not(target_arch = "wasm32"))]
     let _ = id;
+}
+
+/// Focuses the element with `id` on the next animation frame, once the form or
+/// list that holds it has rendered. Scrolls it into view.
+pub(crate) fn focus_next_frame(id: &str) {
+    #[cfg(target_arch = "wasm32")]
+    web::focus_next_frame(id);
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = id;
+}
+
+/// Focuses the element with `id` 16 ms from now, after the next render: the
+/// element may be one the triggering event has just created or moved.
+pub(crate) fn focus_after_render(id: String) {
+    spawn(async move {
+        sleep(16).await;
+        focus_id(&id);
+    });
 }
 
 /// Moves focus into a dialog panel when it mounts; the panel is `tabindex="-1"`.
@@ -328,33 +317,6 @@ mod web {
         strip.set_scroll_left(strip.scroll_left().saturating_add(delta.round() as i32));
     }
 
-    pub(super) fn copy_to_clipboard(text: &str) {
-        let Some(window) = web_sys::window() else {
-            return;
-        };
-        let promise = window.navigator().clipboard().write_text(text);
-        wasm_bindgen_futures::spawn_local(async move {
-            let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
-        });
-    }
-
-    pub(super) async fn sleep(ms: u32) {
-        let promise = js_sys::Promise::new(&mut |resolve, _reject| {
-            let scheduled = web_sys::window().and_then(|window| {
-                window
-                    .set_timeout_with_callback_and_timeout_and_arguments_0(
-                        &resolve,
-                        i32::try_from(ms).unwrap_or(i32::MAX),
-                    )
-                    .ok()
-            });
-            if scheduled.is_none() {
-                let _ = resolve.call0(&wasm_bindgen::JsValue::NULL);
-            }
-        });
-        let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
-    }
-
     async fn next_frame() {
         let promise = js_sys::Promise::new(&mut |resolve, _reject| {
             let scheduled =
@@ -436,6 +398,16 @@ mod web {
                 let options = web_sys::FocusOptions::new();
                 options.set_prevent_scroll(true);
                 let _ = element.focus_with_options(&options);
+            }
+        });
+    }
+
+    pub(super) fn focus_next_frame(id: &str) {
+        let id = id.to_string();
+        wasm_bindgen_futures::spawn_local(async move {
+            next_frame().await;
+            if let Some(element) = html_element(&id) {
+                let _ = element.focus();
             }
         });
     }
@@ -762,13 +734,4 @@ pub(crate) fn keep_in_gutter(id: &str) {
     web::keep_in_gutter(id);
     #[cfg(not(target_arch = "wasm32"))]
     let _ = id;
-}
-
-/// Joins a component's base class with the caller's layout class.
-pub(crate) fn class_list(base: &str, extra: &str) -> String {
-    if extra.is_empty() {
-        base.to_string()
-    } else {
-        format!("{base} {extra}")
-    }
 }

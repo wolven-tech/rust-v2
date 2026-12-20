@@ -5,7 +5,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id};
+use crate::dom::{class_list, next_id};
 use crate::pagination::group_digits;
 
 const CSS: Asset = asset!("/assets/profile-menu.css");

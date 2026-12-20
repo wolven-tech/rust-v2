@@ -16,9 +16,9 @@ not verify are in [§10 Open Questions](#102-open-questions), never patched over
 |---|---|---|---|
 | D1 | Repo strategy | **Fresh repo `rust-v2`**, seeded by copying `tooling/meta` + docs from rust-v1 | rust-v1's git history is 90% TypeScript that never lands in v2; an in-place migration means a months-long broken `main`. |
 | D2 | Rust edition / toolchain | **edition 2024**, `rust-toolchain.toml` channel `1.100.1` (pinned); MSRV `rust-version = "1.89"` in `[workspace.package]` | MSRV is the highest `rust-version` in the resolved dependency graph: `allframe` and `uuid` 1.89, `dioxus` 1.83; 2024 needs 1.85. `.clippy.toml` `msrv` matches it. |
-| D3 | AllSource access | **Official `allsource` crate v0.23.0 from crates.io** (`CoreClient` + `QueryClient` + `ProjectionWorker`) | An official typed client exists now; getformlab hand-rolled one because it predates it (pins `allframe` 0.1.12). Do not re-hand-roll. |
+| D3 | AllSource access | **Official `allsource` crate 0.31.1 from crates.io** (`CoreClient` + `QueryClient` + `ProjectionWorker`), against Core 0.31.2. **Was:** 0.23.0 when this record was written. | An official typed client exists now; getformlab hand-rolled one because it predates it (pins `allframe` 0.1.12). Do not re-hand-roll. |
 | D4 | Deployment mode | **Remote Core** — `CoreClient` → `:3900`, `QueryClient` → `:3902`, both URLs from env | User decision. `allsource-core` (embedded, longhand's mode) is **not** a rust-v2 dependency. |
-| D5 | `allframe` role | `allframe 0.1.28` for router / health / openapi / resilience / rate-limit **only**. Not `cqrs-allsource`. | The `allsource` SDK owns event I/O; layering allframe's CQRS on top would give two competing event abstractions. |
+| D5 | `allframe` role | `allframe 0.1.29` for router / health / openapi / resilience / rate-limit **only**. Not `cqrs-allsource`. | The `allsource` SDK owns event I/O; layering allframe's CQRS on top would give two competing event abstractions. |
 | D6 | API shape | **`apps/api` stays a separate Axum service.** Dioxus apps are clients over REST. Server functions are **not** used for business endpoints. | better-auth mounts its own Axum router (OAuth callbacks, cookie scoping); allframe already owns routing; a stable REST+OpenAPI contract survives a future Tauri/mobile client. |
 | D7 | `apps/app` (dashboard) | **Dioxus 0.7.10 web CSR SPA** (`features = ["web","router"]`), no `fullstack`, no SSR; `cargo xtask stage-app` validates compiled public site/API identity and noindex policy | Authenticated dashboard — SEO irrelevant; keeps the crate 100% `wasm32` and out of `dioxus-server` while preventing localhost production links. |
 | D8 | `apps/web` (marketing) | **Dioxus 0.7.10 fullstack in SSG mode**, built with `dx build --package web --platform web --release --ssg --fullstack true`, validated by `cargo xtask stage-web`, and deployed as static files | Marketing pages need crawlable HTML. SSG uses the server binary at *build* time only — nothing extra to run in prod. |
@@ -29,11 +29,11 @@ not verify are in [§10 Open Questions](#102-open-questions), never patched over
 | D13 | Domain time | Every payload carries its own `occurred_at`. **Never** read domain time from the envelope timestamp. | AllSource assigns `timestamp` server-side at ingest, so migrated/backdated events would all read as "now". |
 | D14 | Projection trait | Use the SDK's `allsource::EventFolder` for fold-on-read and `allsource::ProjectionWorker` for continuous folding. Do **not** define a bespoke `Projection` trait. | Both are verified in the SDK source; the worker already does WS subscribe, checkpoint, dedup, reconnect. |
 | D15 | Read-model rebuild | Rebuild = **rename the worker's durable consumer id** (`.name("posts_v2")`), run old + new in parallel, cut reads, delete old state | Core keys the cursor server-side by consumer id, so a new id replays from zero. No manual cursor surgery. |
-| D16 | Client HTTP from WASM | `gloo-net 0.7` with `RequestCredentials::Include`; **not** `reqwest` | getformlab's proven `wasm32` path; `reqwest` on wasm drags a much larger tree into the bundle. |
+| D16 | Client HTTP from WASM | `gloo-net 0.8` with `RequestCredentials::Include`; **not** `reqwest` | getformlab's proven `wasm32` path; `reqwest` on wasm drags a much larger tree into the bundle. |
 | D17 | Session transport | HttpOnly cookie issued by better-auth on `apps/api`; Dioxus sends `credentials: include`; Axum validates per-request | Matches `getformlab:apps/api/src/infrastructure/auth/middleware.rs`, which accepts cookie *or* `Bearer`. |
 | D18 | OAuth | Google, via `better_auth::plugins::oauth::OAuthPlugin`, callback landing on `apps/api`, signed pending-origin cookie (`__Host-rv2_oauth_pending`). Linking to an existing account by email only when both sides report the email verified; otherwise refused and undone. Password accounts stay unlinked until email verification ships. | getformlab's ADR-006 pattern is the reference. Design: `docs/plans/2026-11-26-google-sign-in-design.md`. Setup: `docs/guides/google-sign-in-setup.md`. |
 | D19 | Not event-sourced | Rate-limit counters, session-validation cache, blob/media bytes, full-text/analytics indexes, and **uniqueness constraints** | AllSource has no unique index and no cross-entity transaction. Stated honestly in [§9](#9-what-is-not-event-sourced). |
-| D20 | TS packages | `logger`→`tracing`; `kv`→allframe `rate-limit`; `email`→`tera`; `react-query`→`use_resource`; `ui`→`rv2-ui` (Dioxus); `analytics`→PostHog JS snippet + AllSource events; `jobs`→**deleted** | Detail and per-package reasoning in [§8.4](#84-fate-of-the-typescript-support-packages). |
+| D20 | TS packages | `logger`→`tracing`; `kv`→allframe `rate-limit`; `email`→removed 2026-12-16, returns with verification mail; `react-query`→`use_resource`; `ui`→`rv2-ui` (Dioxus); `analytics`→PostHog JS snippet + AllSource events; `jobs`→**deleted** | Detail and per-package reasoning in [§8.4](#84-fate-of-the-typescript-support-packages). |
 
 ---
 
@@ -87,6 +87,9 @@ rust-v2/
 
 ### 1.2 Root `Cargo.toml`
 
+The layout as planned, with versions kept current. The member list and auth dependencies have
+since moved; the root `Cargo.toml` is authoritative.
+
 ```toml
 [workspace]
 resolver = "3"
@@ -105,14 +108,14 @@ license = "MIT"
 
 [workspace.dependencies]
 # ── AllSource ───────────────────────────────────────────────────────────────
-allsource      = { version = "0.23.0", default-features = false, features = ["rustls", "projection-worker"] }
-allframe       = { version = "0.1.28", default-features = false, features = ["router", "health", "openapi", "resilience", "rate-limit"] }
+allsource      = { version = "0.31.1", default-features = false, features = ["rustls", "projection-worker"] }
+allframe       = { version = "0.1.29", default-features = false, features = ["router", "health", "openapi", "resilience", "rate-limit"] }
 allframe-core  = { version = "0.1.28", default-features = false }
 
 # ── Auth ────────────────────────────────────────────────────────────────────
 better-auth            = { version = "0.10.0", features = ["axum"] }
 better-auth-core       = { version = "0.10.0" }
-better-auth-allsource  = { path = "crates/better-auth-allsource", default-features = false, features = ["rustls"] }
+better-auth-allsource  = { version = "0.15.4", default-features = false, features = ["rustls"] }
 
 # ── Server ──────────────────────────────────────────────────────────────────
 axum       = { version = "0.8", features = ["macros"] }
@@ -124,7 +127,7 @@ reqwest    = { version = "0.13", default-features = false, features = ["json", "
 
 # ── Frontend ────────────────────────────────────────────────────────────────
 dioxus   = { version = "0.7.10" }             # per-app features; see §6
-gloo-net = { version = "0.7", default-features = false, features = ["http", "json"] }
+gloo-net = { version = "0.8", default-features = false, features = ["http", "json"] }
 
 # ── Shared, WASM-safe ───────────────────────────────────────────────────────
 serde      = { version = "1", features = ["derive"] }
@@ -265,7 +268,7 @@ Ports preserve rust-v1's allocation (`apps/web` 4401 → `package.json:"next dev
            ┌───────────────┼────────────────┐
            ▼               ▼                ▼
    ┌──────────────┐  ┌────────────┐  ┌───────────────┐
-   │ rv2-domain   │  │rv2-api-types│ │ rv2-allsource │──▶ allsource 0.23 (SDK)
+   │ rv2-domain   │  │rv2-api-types│ │ rv2-allsource │──▶ allsource 0.31 (SDK)
    └──────┬───────┘  └──────┬─────┘  └───────┬───────┘
           │                 │                │
           │        ┌────────┴────────┐       │   ┌──────────────────────┐
@@ -619,7 +622,8 @@ service writes to the same streams.
 
 ### 4.1 The trait — use the SDK's, don't write one
 
-`allsource 0.23.0` ships the trait (`all-source:sdks/rust/src/fold.rs`, verified this session):
+`allsource 0.23.0` ships the trait (`all-source:sdks/rust/src/fold.rs`, verified this session; still
+there at 0.31.1):
 
 ```rust
 pub trait EventFolder: Default {
@@ -1201,23 +1205,42 @@ Route params use `:name`. Auth gating is a `use_effect` inside `AppShell` that r
 WASM-safe, `gloo-net`-based, one function per endpoint, all sharing a base URL read from a
 build-time env var.
 
+The shape, abridged. `crates/rv2-client/src/lib.rs` is authoritative where the two differ.
+
 ```rust
 // crates/rv2-client/src/lib.rs
-use gloo_net::http::Request;
-use rv2_api_types::{PostView, CreatePostRequest};
+use gloo_net::http::{Request, RequestBuilder};
+use rv2_api_types::{CreatePostRequest, ErrorResponse, ListPostsQuery, PostView};
 
-pub async fn list_posts() -> Result<Vec<PostView>, ApiError> {
-    Request::get(&format!("{}/posts", api_base()))
-        .credentials(web_sys::RequestCredentials::Include)   // session cookie rides along
-        .send().await?
-        .json().await
-        .map_err(Into::into)
+fn authed(builder: RequestBuilder) -> RequestBuilder {
+    builder.credentials(web_sys::RequestCredentials::Include)   // session cookie rides along
+}
+
+/// Every call goes through here: a non-2xx is an `ApiError::Api` built from the
+/// `ErrorResponse` body, never a decode of an error body as a success.
+async fn send<T: serde::de::DeserializeOwned>(request: Request) -> Result<T, ApiError> {
+    let response = request.send().await?;
+    let status = response.status();
+    let text = response.text().await.map_err(|e| ApiError::Decode(e.to_string()))?;
+    if !(200..300).contains(&status) {
+        let (code, message) = serde_json::from_str::<ErrorResponse>(&text)
+            .map_or_else(|_| ("unexpected_response".into(), text.clone()), |e| (e.code, e.message));
+        return Err(ApiError::Api { status, code, message });
+    }
+    serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))
+}
+
+/// One page; the server clamps `limit`. A caller wanting every post pages until a
+/// short page comes back.
+pub async fn list_posts(query: &ListPostsQuery) -> Result<Vec<PostView>, ApiError> {
+    let url = format!("{}/posts", api_base());
+    send(authed(Request::get(&url).query(query_pairs(query))).build()?).await
 }
 
 pub async fn create_post(req: &CreatePostRequest) -> Result<PostView, ApiError> { … }
 ```
 
-`gloo-net 0.7` verified on crates.io this session. Chosen over `reqwest`'s wasm backend
+`gloo-net 0.7` verified on crates.io this session (the workspace is on 0.8 now). Chosen over `reqwest`'s wasm backend
 because it is a thin `fetch` wrapper — materially smaller bundle — and because it is the path
 getformlab's WASM frontends already run in production.
 
@@ -1371,11 +1394,13 @@ fail at the introducing commit. Additionally: keep the seed slice **small**. Fiv
 two entities is deliberately less than we could model. Add events after the read paths are
 proven, not before.
 
-**R3 — The vendored `better-auth-allsource` becomes an unmaintained fork.**
-1,911 lines of security-relevant code with no upstream sync.
-*Mitigation:* the weekly index-check job (§5.1), a `PROVENANCE.md` recording exactly what was
-copied, and a hard rule that the vendored crate takes **bug-for-bug ports only**, never new
-features. If we need behaviour it does not have, that behaviour goes in `apps/api`.
+**R3 — A vendored auth crate becomes an unmaintained fork.**
+**Retired 2026-12-17 for `better-auth-allsource`**, which now comes from crates.io (0.15.4, D9).
+The risk moved to `vendor/better-auth`, a patch of `better-auth` 0.10 applied through
+`[patch.crates-io]`: security-relevant code with no upstream sync and no weekly job watching it.
+*Mitigation:* `vendor/better-auth/PROVENANCE.md` records exactly what was changed, and the patch
+takes **bug-for-bug ports only**, never new features. If we need behaviour it does not have,
+that behaviour goes in `apps/api`. The patch is dropped once upstream carries the fix.
 
 **R4 — Authorization moves from the database to the application.**
 There is no database-level row security to fall back on. In rust-v2 an
@@ -1441,7 +1466,8 @@ them or route around them, and must not invent an answer.
   relying on it.**
 - **OQ-3 — password-hash import (moot).** Whether legacy password hashes are
   exportable with the service role, and whether better-auth 0.10 can be given a custom verifier
-  for them. Assumed **no** (D21). If yes, the cutover becomes materially less disruptive.
+  for them. Assumed **no**; the predecessor database and its one-shot migration were removed
+  (980593d), so no cutover depends on the answer.
 - **OQ-4 — AllSource operational ownership.** Self-hosted (docker-compose / Fly / K8s via the
   repo's Helm charts) or the hosted `api.all-source.xyz`? This changes backup/DR, the
   `CoreClient` vs `QueryClient` split (the SDK is explicit that "Core should never be on public
@@ -1758,6 +1784,9 @@ because cargo forbids a member from overriding an inherited
   unsound `lru` via `dioxus-server`). Each is listed with what it is, why it is
   reachable, the real risk, and what removes it. Without that file someone drops
   the flag and the next *real* vulnerability sails through.
+  **Superseded 2026-12-19:** `cargo deny check advisories` in `cargo xtask ci lint` is the
+  advisory check, with its ignores in `deny.toml`; `cargo audit` and `.cargo/audit.toml` are
+  deleted.
 - **The "no predecessor" CI check is now a bare grep.** Nothing in the
   workspace legitimately names the previous stack any more, so the check needs
   no exclusions — the earlier version carried several.
@@ -1825,7 +1854,7 @@ GET /api/v1/events/query?entity_id=probe:rw-test                    -> {"events"
 GET /api/v1/events/query?entity_id=probe:rw-test&tenant_id=default  -> {"events":[{...}]}
 ```
 
-`allsource::QueryEventsParams` (v0.23.0) has **no `tenant_id` field**, so the SDK cannot send it.
+`allsource::QueryEventsParams` (v0.23.0, re-checked at v0.31.1) has **no `tenant_id` field**, so the SDK cannot send it.
 `tenant_id` appears on the response type and in test fixtures only. A `QueryClient` aimed at
 Core therefore reads nothing, forever, with no error anywhere.
 

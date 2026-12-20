@@ -1,5 +1,5 @@
 use crate::kit::blocks::MIN;
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -10,7 +10,7 @@ pub fn TimelineItem() -> Element {
     use rv2_kit::blocks::agent_timeline_overview::*;
     let mut filter = use_signal(StatusFilter::default);
     let mut spot = use_signal(|| None::<String>);
-    let now = gallery_now();
+    let now = NOW_MS;
     let mut window = use_signal(|| None::<(u64, u64)>);
     let (from, to) = window().unwrap_or((now - 30 * MIN, now));
     let agent = |id: &str, name: &str, model: &str, status: AgentStatus| TimelineAgent {

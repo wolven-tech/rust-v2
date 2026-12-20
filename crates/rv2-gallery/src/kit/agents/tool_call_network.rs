@@ -1,4 +1,4 @@
-use crate::kit::{Item, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -7,7 +7,7 @@ pub fn ToolCallNetworkDemo() -> Element {
         Condition, Entity, Exchange, ExchangeResult, NodeRole, ToolCallNetwork,
     };
     let mut last = use_signal(String::new);
-    let now = gallery_now();
+    let now = NOW_MS;
     let ent = |id: &str,
                name: &str,
                role: NodeRole,

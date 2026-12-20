@@ -48,7 +48,9 @@ pub struct AppState {
 pub enum Coordination {
     /// AllSource Core. Single-use claims and audit events are shared by every instance.
     Shared,
-    /// This process only. Safe for one instance and for tests; not across instances.
+    /// This process only. Safe for one instance and for tests; not across
+    /// instances, so only compiled with the `test-faults` feature.
+    #[cfg(feature = "test-faults")]
     Local,
 }
 
@@ -85,7 +87,8 @@ impl AppState {
 
 /// Build the whole application state from configuration.
 ///
-/// The posts projection worker is not started; see the note in the body.
+/// The posts projection worker starts in the background, off the boot path;
+/// see the note in the body.
 ///
 /// # Errors
 ///
@@ -93,15 +96,24 @@ impl AppState {
 /// an auth stack that will not build. Both are configuration errors, so failing
 /// at boot is correct.
 pub async fn build_state(config: &ServerConfig) -> Result<AppState, String> {
-    build_state_with(config, Coordination::Shared).await
+    build_state_inner(config, Coordination::Shared).await
 }
 
-/// [`build_state`] with the coordination mode chosen by the caller.
+/// [`build_state`] with the coordination mode chosen by the caller. Only
+/// compiled with the `test-faults` feature: a serving build always shares.
 ///
 /// # Errors
 ///
 /// As [`build_state`].
+#[cfg(feature = "test-faults")]
 pub async fn build_state_with(
+    config: &ServerConfig,
+    coordination: Coordination,
+) -> Result<AppState, String> {
+    build_state_inner(config, coordination).await
+}
+
+async fn build_state_inner(
     config: &ServerConfig,
     coordination: Coordination,
 ) -> Result<AppState, String> {
@@ -109,6 +121,7 @@ pub async fn build_state_with(
         &config.allsource_core_url,
         &config.allsource_query_url,
         &config.allsource_api_key,
+        &config.allsource_tenant_id,
     )
     .map_err(|e| format!("could not construct AllSource clients: {e}"))?;
 

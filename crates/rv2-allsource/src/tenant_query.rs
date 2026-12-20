@@ -8,10 +8,9 @@
 //! from "this entity has no events".
 //!
 //! The SDK cannot send the parameter: `allsource::QueryEventsParams` has no
-//! `tenant_id` field. **Re-checked at v0.24.0 and still true** — that bump
-//! added `order` and `payload_filter` to the struct and no tenant. So this
-//! module is not deletable yet; check again on the next SDK bump, because the
-//! day it gains one is the day this file goes away.
+//! `tenant_id` field. **Re-checked at v0.31.1 and still true.** So this module
+//! is not deletable yet; check again on the next SDK bump, because the day it
+//! gains one is the day this file goes away.
 //!
 //! The Query Service derives the tenant from the API key, so SDK reads work
 //! through the gateway — but a `QueryClient` aimed at Core silently reads
@@ -30,9 +29,6 @@
 
 use allsource::{Event, EventFolder};
 use serde::Deserialize;
-
-/// Core's default tenant. Overridable for multi-tenant deployments.
-pub const DEFAULT_TENANT: &str = "default";
 
 /// How many events one tenant-scoped read asks Core for.
 pub const READ_LIMIT: usize = 10_000;

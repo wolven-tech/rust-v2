@@ -10,7 +10,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/thinking-loader.css");
 const DEFAULT_PHASES: [&str; 4] = [

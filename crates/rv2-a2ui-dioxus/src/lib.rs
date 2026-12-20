@@ -68,6 +68,12 @@ fn NodeView(
     let data = surface.data();
     let text = |value: &Dyn<String>| value.resolve(data);
     let maybe = |value: &Option<Dyn<String>>| value.as_ref().map(|v| v.resolve(data));
+    let error_for = |id: &str| {
+        field_error
+            .as_ref()
+            .filter(|(field, _)| field == id)
+            .map(|(_, message)| message.clone())
+    };
     let kids = |ids: &[String]| {
         rsx! {
             for child in ids.iter().cloned() {
@@ -164,15 +170,14 @@ fn NodeView(
             help,
             input_type,
         } => {
-            let current = Dyn::<String>::Bound(value.clone()).resolve(data);
-            let path = value.path().to_owned();
+            let (current, path) = bound(value, data);
             let target = surface_id.clone();
             rsx! {
                 rv2_ui::TextField {
                     id: field_id(&surface_id, &id),
                     label: text(label),
                     value: current,
-                    error: field_error.as_ref().filter(|(field,_)| field==&id).map(|(_,msg)|msg.clone()),
+                    error: error_for(&id),
                     placeholder: maybe(placeholder).unwrap_or_default(),
                     help: maybe(help),
                     r#type: input_type.wire(),
@@ -187,15 +192,14 @@ fn NodeView(
             suffix,
             help,
         } => {
-            let current = Dyn::<String>::Bound(value.clone()).resolve(data);
-            let path = value.path().to_owned();
+            let (current, path) = bound(value, data);
             let target = surface_id.clone();
             rsx! {
                 rv2_ui::UnitField {
                     id: field_id(&surface_id, &id),
                     label: text(label),
                     value: current,
-                    error: field_error.as_ref().filter(|(field,_)| field==&id).map(|(_,msg)|msg.clone()),
+                    error: error_for(&id),
                     prefix: maybe(prefix),
                     suffix: maybe(suffix),
                     help: maybe(help),
@@ -254,9 +258,18 @@ fn edit_field(
     }
 }
 
-/// An HTML id for a field's label to point at. Component ids are any string;
-/// an id with a space would break the `for` association.
-fn field_id(surface_id: &str, id: &str) -> String {
+/// A bound field's current text and the data-model path it writes to.
+fn bound(value: &rv2_a2ui::Binding, data: &Value) -> (String, String) {
+    (
+        Dyn::<String>::Bound(value.clone()).resolve(data),
+        value.path().to_owned(),
+    )
+}
+
+/// The HTML id of a field's input, which its label points at and a host
+/// can look up. Component ids are any string; an id with a space would break
+/// the `for` association.
+pub fn field_id(surface_id: &str, id: &str) -> String {
     format!("a2ui-{surface_id}-{id}")
         .chars()
         .map(|c| {

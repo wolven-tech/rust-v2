@@ -1,8 +1,8 @@
 # Something has to watch the pins, because this repository has a lot of them.
 #
 # The toolchain is pinned in rust-toolchain.toml, `allsource` is pinned to an
-# exact version, and deny.toml carries three dated RUSTSEC ignores that are only
-# correct until the crate that pulls each one moves. None of that drifts loudly:
+# exact version, and deny.toml carries RUSTSEC ignores that are only correct
+# until the crate that pulls each one moves. None of that drifts loudly:
 # it drifts by staying exactly the same while the world moves, and the first
 # signal is an advisory nobody has looked at in six months.
 

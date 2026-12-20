@@ -296,12 +296,6 @@ pub enum BadgeFill {
     /// A plain label.
     #[default]
     Default,
-    /// The thing labelled passes the reader's filter. Spent on nothing else.
-    Takeable,
-    /// The emphatic one of a pair, said with fill rather than a hue.
-    Strong,
-    /// The quiet one of the same pair: present, not asserted.
-    Quiet,
     /// A count beside a heading or tab: the parent's text colour at low
     /// strength, so it re-tints with whatever it sits in.
     Tint,
@@ -311,9 +305,6 @@ impl BadgeFill {
     fn classes(self) -> &'static str {
         match self {
             BadgeFill::Default => "bg-raised text-ink",
-            BadgeFill::Takeable => "bg-takeable-soft text-takeable-ink",
-            BadgeFill::Strong => "bg-rule text-ink",
-            BadgeFill::Quiet => "bg-surface text-ink",
             BadgeFill::Tint => "bg-current/12 text-current tabular-nums",
         }
     }
@@ -404,13 +395,7 @@ mod tests {
 
     #[test]
     fn every_badge_fill_has_distinct_classes() {
-        let all = [
-            BadgeFill::Default,
-            BadgeFill::Takeable,
-            BadgeFill::Strong,
-            BadgeFill::Quiet,
-            BadgeFill::Tint,
-        ];
+        let all = [BadgeFill::Default, BadgeFill::Tint];
         for (i, a) in all.iter().enumerate() {
             for b in &all[i + 1..] {
                 assert_ne!(a.classes(), b.classes(), "{a:?} and {b:?} look identical");

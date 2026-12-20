@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # `apps/api` — the only server process in rust-v2.
 #
 # The repository had no container build at all, which meant it went from `git
@@ -37,7 +38,18 @@ COPY . .
 
 # `--locked` so the image can never resolve a different dependency set than the
 # one the gate checked.
-RUN cargo build --release --locked -p api --features allsource-auth
+#
+# `COPY . .` invalidates this layer on any source change, so the registry, the
+# toolchain rust-toolchain.toml makes rustup fetch, and `target/` live in
+# BuildKit cache mounts: a rebuild recompiles what changed, not every
+# dependency. A cache mount is not part of the layer, so the binary is copied
+# out of `target/` inside the same RUN.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/usr/local/rustup \
+    --mount=type=cache,target=/build/target \
+    cargo build --release --locked -p api --features allsource-auth \
+ && cp target/release/api /usr/local/bin/api
 
 # ── runtime ──────────────────────────────────────────────────────────────────
 FROM debian:bookworm-slim AS runtime
@@ -53,7 +65,7 @@ RUN apt-get update \
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin api
 USER api
 
-COPY --from=builder /build/target/release/api /usr/local/bin/api
+COPY --from=builder /usr/local/bin/api /usr/local/bin/api
 
 ENV HOST=0.0.0.0 \
     PORT=4400 \

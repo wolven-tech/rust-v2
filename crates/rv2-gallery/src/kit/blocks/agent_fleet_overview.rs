@@ -1,5 +1,5 @@
 use crate::kit::blocks::MIN;
-use crate::kit::{Item, NOW_MS, gallery_now};
+use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
@@ -175,7 +175,7 @@ pub fn FleetItem() -> Element {
                 inbox_items: inbox_sig(),
                 activity: activity,
                 last_seen_at: NOW_MS - 120 * MIN,
-                now_at: gallery_now(),
+                now_at: NOW_MS,
                 heading_text: "Mission control",
                 since_label: "Since 9:10 AM · 2h",
                 range_labels: ("9:10 AM".to_string(), "Now".to_string()),
