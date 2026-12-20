@@ -1,0 +1,41 @@
+# Copy to fly.api.toml for apps/api. Public pages and the app shell are on
+# Cloudflare (deploy/cloudflare/); this is the only public Fly service.
+app = "replace-with-product-api"
+primary_region = "lhr"
+kill_signal = "SIGTERM"
+kill_timeout = "20s"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "4400"
+  LOG_FORMAT = "json"
+  # Flycast, not .internal: only traffic through the Fly proxy wakes a
+  # suspended Core. An .internal address reaches a stopped Machine never.
+  ALLSOURCE_CORE_URL = "http://replace-with-product-core.flycast:3900"
+  ALLSOURCE_QUERY_URL = "http://replace-with-product-core.flycast:3900"
+  TRUSTED_PROXY_HOPS = "1"
+
+[http_service]
+  internal_port = 4400
+  force_https = true
+  # Scale to zero. Keep a warm floor only when the bet records a measured
+  # reason (checkout, webhook or submission reliability) in its own repo.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "512mb"

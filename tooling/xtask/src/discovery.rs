@@ -4,6 +4,7 @@
 //! repository: public origins, crawl controls, a complete sitemap, a concise
 //! fact record, and executable-script policy chosen explicitly per product.
 
+use crate::ssg_template::{canonical_count, page_needs_render};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -21,6 +22,7 @@ const STAGED_OUTPUT: &str = ".fly-artifacts/web";
 pub const CLOUDFLARE_OUTPUT: &str = ".cloudflare-artifacts/web";
 const APP_DX_OUTPUT: &str = "target/dx/app/release/web/public";
 const APP_STAGED_OUTPUT: &str = ".fly-artifacts/app";
+const CLOUDFLARE_APP_OUTPUT: &str = ".cloudflare-artifacts/app";
 
 /// The page both static profiles serve for an unknown path. The router's
 /// catch-all renders it; staging requests this path, which no real route takes.
@@ -102,9 +104,17 @@ impl DiscoveryConfig {
 }
 
 pub fn stage_app() -> Fallible {
+    stage_app_at(APP_STAGED_OUTPUT)
+}
+
+pub fn stage_app_cloudflare() -> Fallible {
+    stage_app_at(CLOUDFLARE_APP_OUTPUT)
+}
+
+fn stage_app_at(output: &str) -> Fallible {
     let root = workspace_root()?;
     let source = root.join(APP_DX_OUTPUT);
-    let destination = root.join(APP_STAGED_OUTPUT);
+    let destination = root.join(output);
     if !source.join("index.html").is_file() {
         return Err(format!(
             "missing Dioxus app output at {}\n         run documented `dx build --package app ...` command first",
@@ -369,10 +379,29 @@ fn complete_ssg(public: &Path) -> Fallible {
             .join(route.trim_start_matches('/'))
             .join("index.html")
     };
+    // `clear_cache(false)` keeps pages from earlier builds, so a route reset in
+    // this pass still has a page, rendered with the old `PUBLIC_*` values. A
+    // page older than this server is treated as missing, and so is one without
+    // exactly one canonical link: the unrendered template, or a page rendered
+    // inside another.
+    let built = fs::metadata(&server)?.modified()?;
     let missing: Vec<&String> = routes
         .iter()
-        .filter(|route| !page(route).is_file())
+        .filter(|route| {
+            page_needs_render(
+                fs::metadata(page(route))
+                    .and_then(|meta| meta.modified())
+                    .ok(),
+                built,
+                fs::read_to_string(page(route)).ok().as_deref(),
+            )
+        })
         .collect();
+    for route in &missing {
+        if page(route).is_file() {
+            fs::remove_file(page(route))?;
+        }
+    }
     for route in &missing {
         curl(deadline, &["-o", "/dev/null", &format!("{origin}{route}")])?;
     }
@@ -396,8 +425,12 @@ fn complete_ssg(public: &Path) -> Fallible {
     let root = workspace_root()?;
     let root = root.to_string_lossy();
     for route in &missing {
-        if fs::read_to_string(page(route))?.contains(root.as_ref()) {
+        let html = fs::read_to_string(page(route))?;
+        if html.contains(root.as_ref()) {
             return Err(format!("{route} was rendered with source-path asset links").into());
+        }
+        if canonical_count(&html) != 1 {
+            return Err(format!("{route} was rendered inside another page's template").into());
         }
     }
     if !missing.is_empty() {
@@ -754,10 +787,47 @@ pub fn strip_runtime(html: &str) -> Fallible<String> {
     }
     let without_plain = replace_exact_scripts(html, "<script>", |_| String::new());
     let without_modules = replace_module_scripts(&without_plain, String::new);
-    if without_modules.contains("<script>") || without_modules.contains("type=\"module\"") {
+    // The staged release drops the runtime bundle, so a preload left behind costs
+    // every page view a 404 and a console warning.
+    let without_preloads = remove_script_preloads(&without_modules);
+    if without_preloads.contains("<script>")
+        || without_preloads.contains("type=\"module\"")
+        || has_script_preload(&without_preloads)
+    {
         return Err("static release still contains executable Dioxus runtime".into());
     }
-    Ok(without_modules)
+    Ok(without_preloads)
+}
+
+fn remove_script_preloads(html: &str) -> String {
+    let mut output = String::with_capacity(html.len());
+    let mut remaining = html;
+    while let Some(start) = remaining.find("<link") {
+        let Some(len) = remaining[start..].find('>') else {
+            break;
+        };
+        let tag = &remaining[start..start + len + 1];
+        output.push_str(&remaining[..start]);
+        if !is_script_preload(tag) {
+            output.push_str(tag);
+        }
+        remaining = &remaining[start + len + 1..];
+    }
+    output.push_str(remaining);
+    output
+}
+
+fn has_script_preload(html: &str) -> bool {
+    html.match_indices("<link").any(|(start, _)| {
+        html[start..]
+            .find('>')
+            .is_some_and(|len| is_script_preload(&html[start..start + len + 1]))
+    })
+}
+
+fn is_script_preload(tag: &str) -> bool {
+    tag.contains("rel=\"modulepreload\"")
+        || (tag.contains("rel=\"preload\"") && tag.contains("as=\"script\""))
 }
 
 pub fn externalize_runtime(html: &str, assets: &mut BTreeMap<String, String>) -> String {

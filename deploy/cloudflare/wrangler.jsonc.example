@@ -1,0 +1,24 @@
+// Public site (apps/web SSG) as an assets-only Worker. Copy to
+// .cloudflare-artifacts/wrangler.jsonc, set name and account_id, and point
+// `directory` at ./web. `cargo xtask prepare-cloudflare web` rejects any key
+// not listed here, a Worker script (`main`) included.
+{
+  "$schema": "https://unpkg.com/wrangler@4.131.2/config-schema.json",
+  "name": "replace-with-worker-name",
+  "account_id": "replace-with-account-id",
+  // Pinned: a moving date changes runtime behaviour without a code change.
+  "compatibility_date": "2026-12-01",
+  // Production traffic reaches the Worker only through its custom domain or
+  // route (docs/runbooks/cloudflare-deploy.md, step 4).
+  "workers_dev": false,
+  // `wrangler versions upload` prints a preview URL for each version.
+  "preview_urls": true,
+  "assets": {
+    "directory": "../../.cloudflare-artifacts/web",
+    "html_handling": "drop-trailing-slash",
+    // A missing route returns the staged noindex 404.html with status 404,
+    // never the home page with 200.
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true }
+}

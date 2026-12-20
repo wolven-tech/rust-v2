@@ -3,6 +3,7 @@
 
 pub mod actions;
 pub mod cloudflare;
+pub mod cloudflare_assets;
 pub mod cloudflare_receipt;
 pub mod collection;
 pub mod collection_art;
@@ -17,6 +18,7 @@ pub mod kit_scan;
 pub mod live;
 pub mod process;
 pub mod protection;
+pub mod ssg_template;
 pub mod styles;
 pub mod walk;
 

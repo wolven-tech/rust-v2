@@ -1,0 +1,28 @@
+// Dashboard shell (apps/app CSR) as static assets plus a Worker that only sees
+// /assets/*. Copy to .cloudflare-artifacts/wrangler.app.jsonc, set name and
+// account_id, point `directory` at ./app and `main` at
+// ../deploy/cloudflare/app-assets-worker.js (it must stay a tracked file). The
+// API stays on its own origin (PUBLIC_API_URL, compiled into the WASM).
+{
+  "$schema": "https://unpkg.com/wrangler@4.131.2/config-schema.json",
+  "name": "replace-with-worker-name",
+  "account_id": "replace-with-account-id",
+  "main": "app-assets-worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": true,
+  "assets": {
+    "directory": "../../.cloudflare-artifacts/app",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    // Client-side routes (/dashboard, /login) serve index.html. `_headers`
+    // marks every such response `private, no-store`.
+    "not_found_handling": "single-page-application",
+    // SPA mode alone answers a missing /assets/*.js with 200 index.html; the
+    // Worker turns that miss into a 404. Every other path stays a free asset hit.
+    "run_worker_first": ["/assets/*"]
+  },
+  // Invocation logs would persist every /assets/* URL, query string included,
+  // with request metadata; the Worker logs nothing itself.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}
