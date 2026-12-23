@@ -1,6 +1,8 @@
 //! Opt-in static asset profile for Cloudflare Workers.
 
 use crate::discovery::DX_OUTPUT;
+use crate::release_html::without_html_comments;
+use crate::walk::{self, Kind};
 use crate::{
     Fallible,
     cloudflare_assets::{Surface, check_redirects, headers, load_static_config},
@@ -240,7 +242,7 @@ pub fn stage(surface: Option<&str>) -> Fallible {
             let expected_routes: Vec<String> =
                 serde_json::from_slice(&fs::read(root.join(expected_file))?)?;
             let source = root.join(DX_OUTPUT);
-            collect_html(&source, &source, &mut BTreeSet::new())?;
+            collect_html(&source)?;
             // Staging renders the router's not-found page as `404.html`, which
             // Wrangler's `not_found_handling = "404-page"` serves.
             crate::discovery::stage_cloudflare()?;
@@ -265,8 +267,7 @@ pub fn write_headers(bundle: &Path, surface: Surface) -> Fallible {
     if let Ok(redirects) = fs::read_to_string(bundle.join("_redirects")) {
         check_redirects(&redirects)?;
     }
-    let mut files = BTreeSet::new();
-    collect_files(bundle, bundle, &mut files)?;
+    let files = collect_files(bundle)?;
     let paths = files
         .iter()
         .map(|file| {
@@ -280,8 +281,7 @@ pub fn write_headers(bundle: &Path, surface: Surface) -> Fallible {
 }
 
 pub fn bundle_digest(bundle: &Path) -> Fallible<String> {
-    let mut files = BTreeSet::new();
-    collect_files(bundle, bundle, &mut files)?;
+    let files = collect_files(bundle)?;
     let mut hash = Sha256::new();
     for file in files {
         let name = file.to_str().ok_or("non-UTF-8 bundle path")?.as_bytes();
@@ -294,35 +294,29 @@ pub fn bundle_digest(bundle: &Path) -> Fallible<String> {
     Ok(hex_bytes(&hash.finalize()))
 }
 
-fn collect_files(
-    root: &Path,
-    directory: &Path,
-    files: &mut BTreeSet<std::path::PathBuf>,
-) -> Fallible {
-    for entry in fs::read_dir(directory)? {
-        let entry = entry?;
-        let path = entry.path();
-        let ty = entry.file_type()?;
-        if ty.is_symlink() {
-            return Err("symlinks are not allowed in a static bundle".into());
-        }
-        if ty.is_dir() {
-            collect_files(root, &path, files)?;
-        } else if ty.is_file() {
-            files.insert(path.strip_prefix(root)?.to_path_buf());
-        } else {
-            return Err("non-file in static bundle".into());
+/// Every regular file in a static bundle, relative to it and sorted: the
+/// digest hashes them in this order, so the order is part of the record. A
+/// symlink or special file fails the bundle.
+fn collect_files(bundle: &Path) -> Fallible<BTreeSet<std::path::PathBuf>> {
+    let mut files = BTreeSet::new();
+    for entry in walk::entries(bundle)? {
+        match entry.kind {
+            Kind::Dir => {}
+            Kind::File => {
+                files.insert(entry.relative);
+            }
+            Kind::Symlink => return Err("symlinks are not allowed in a static bundle".into()),
+            Kind::Other => return Err("non-file in static bundle".into()),
         }
     }
-    Ok(())
+    Ok(files)
 }
 
 pub fn verify_bundle(bundle: &Path, required_routes: &[String]) -> Fallible {
     let manifest: Value = serde_json::from_slice(&fs::read(bundle.join("route-manifest.json"))?)?;
     let origin = manifest["origin"].as_str().ok_or("missing origin")?;
     let routes = manifest["routes"].as_array().ok_or("missing routes")?;
-    let mut actual_files = BTreeSet::new();
-    collect_html(bundle, bundle, &mut actual_files)?;
+    let actual_files = collect_html(bundle)?;
     let mut expected = BTreeSet::new();
     let mut expected_files = BTreeSet::new();
     for route in routes {
@@ -355,17 +349,13 @@ pub fn verify_bundle(bundle: &Path, required_routes: &[String]) -> Fallible {
         let file = if target.is_file() { target } else { flat };
         let html = fs::read_to_string(&file)?;
         expected_files.insert(file.strip_prefix(bundle)?.to_path_buf());
-        let url = if route == "/" {
-            format!("{origin}/")
-        } else {
-            format!("{origin}{route}")
-        };
+        let url = format!("{origin}{route}");
         let head = html
             .split_once("<head>")
             .and_then(|(_, rest)| rest.split_once("</head>"))
             .map(|(head, _)| head)
             .ok_or("missing HTML head")?;
-        let head = without_comments(head)?;
+        let head = without_html_comments(head)?;
         let canonical = head
             .split("<link ")
             .skip(1)
@@ -385,13 +375,7 @@ pub fn verify_bundle(bundle: &Path, required_routes: &[String]) -> Fallible {
     }
     let required: BTreeSet<String> = required_routes
         .iter()
-        .map(|route| {
-            if route == "/" {
-                format!("{origin}/")
-            } else {
-                format!("{origin}{route}")
-            }
-        })
+        .map(|route| format!("{origin}{route}"))
         .collect();
     if required.len() != required_routes.len() || required != expected {
         return Err("staged routes and product route manifest differ".into());
@@ -399,7 +383,7 @@ pub fn verify_bundle(bundle: &Path, required_routes: &[String]) -> Fallible {
     if actual_files != expected_files {
         return Err("HTML files and route manifest differ".into());
     }
-    let sitemap = without_comments(&fs::read_to_string(bundle.join("sitemap.xml"))?)?;
+    let sitemap = without_html_comments(&fs::read_to_string(bundle.join("sitemap.xml"))?)?;
     if !sitemap.contains("<urlset ") || !sitemap.contains("</urlset>") {
         return Err("invalid sitemap root".into());
     }
@@ -416,34 +400,17 @@ pub fn verify_bundle(bundle: &Path, required_routes: &[String]) -> Fallible {
     Ok(())
 }
 
-fn collect_html(
-    root: &Path,
-    directory: &Path,
-    files: &mut BTreeSet<std::path::PathBuf>,
-) -> Fallible {
-    for entry in fs::read_dir(directory)? {
-        let entry = entry?;
-        let path = entry.path();
-        let ty = entry.file_type()?;
-        if ty.is_symlink() {
-            return Err("symlinks are not allowed in a static bundle".into());
-        }
-        if ty.is_dir() {
-            collect_html(root, &path, files)?;
-        } else if ty.is_file()
-            && path
-                .extension()
+/// Every HTML page in a static bundle except the root `404.html`, which is
+/// served for unknown paths rather than routed.
+fn collect_html(bundle: &Path) -> Fallible<BTreeSet<std::path::PathBuf>> {
+    Ok(collect_files(bundle)?
+        .into_iter()
+        .filter(|file| {
+            file.extension()
                 .is_some_and(|extension| extension == "html")
-        {
-            let relative = path.strip_prefix(root)?;
-            if relative != Path::new("404.html") {
-                files.insert(relative.to_path_buf());
-            }
-        } else if !ty.is_file() {
-            return Err("non-file in static bundle".into());
-        }
-    }
-    Ok(())
+        })
+        .filter(|file| file != Path::new("404.html"))
+        .collect())
 }
 
 fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
@@ -454,14 +421,4 @@ fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
             .split_once('"')
             .map(|(value, _)| value)
     })
-}
-
-fn without_comments(mut html: &str) -> Fallible<String> {
-    let mut result = String::new();
-    while let Some((before, rest)) = html.split_once("<!--") {
-        result.push_str(before);
-        html = rest.split_once("-->").ok_or("unclosed HTML comment")?.1;
-    }
-    result.push_str(html);
-    Ok(result)
 }

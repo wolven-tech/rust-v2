@@ -21,7 +21,7 @@ pushes it up, removing dependencies pulls it down.
 **Gate.** A proposal is only eligible to be kept if all of these hold:
 `cargo build --workspace`, `cargo test --workspace`,
 `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
-`cargo fmt --all -- --check`, `cargo audit --deny warnings`, the
+`cargo fmt --all -- --check`, `cargo deny check` (advisories, bans, licenses, sources), the
 `wasm32-unknown-unknown` cross-compile, and `apps/web` still compiles as the
 coverage fixture. A smaller bundle that drops coverage is a discard, not a win.
 

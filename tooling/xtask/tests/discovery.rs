@@ -3,10 +3,13 @@ use std::fs;
 use std::path::Path;
 
 use xtask::discovery::{
-    broken_internal_links, externalize_runtime, indexnow_key, parse_public_asset_url,
-    parse_public_origin, prune_unreferenced_assets, reject_template_placeholders, replace_title,
-    route_for_html, ssr_template, strip_runtime,
+    broken_internal_links, indexnow_key, parse_public_asset_url, parse_public_origin,
+    prune_unreferenced_assets, route_for_html,
 };
+use xtask::release_html::{
+    externalize_runtime, reject_template_placeholders, replace_title, strip_runtime,
+};
+use xtask::ssg_render::ssr_template;
 
 const STATIC_HTML: &str = r#"<html><head><link rel="preload" as="script" href="/./assets/web-dxhf02a44a94c26288f.js" crossorigin><link rel="modulepreload" href="/assets/main.js"><link rel="preload" as="style" href="/assets/tailwind.css"><link rel="stylesheet" href="/assets/tailwind.css"/><script type="application/ld+json">{}</script></head><body><main>Copy</main><script>window.__hydrate = true;</script><script type="module">import init from '/assets/main.js'; init();</script></body></html>"#;
 
@@ -120,6 +123,12 @@ fn template_placeholder_in_comment_is_not_rendered_leak() {
 }
 
 #[test]
+fn an_unclosed_comment_fails_the_placeholder_scan_instead_of_hiding_the_rest() {
+    let html = "<main>Ready</main><!-- never closed {script}";
+    assert!(reject_template_placeholders(Path::new("index.html"), html).is_err());
+}
+
+#[test]
 fn asset_pruning_keeps_only_transitively_reachable_generation() {
     let root =
         std::env::temp_dir().join(format!("rust-v2-asset-prune-test-{}", std::process::id()));
@@ -177,6 +186,28 @@ fn an_internal_link_to_no_staged_route_or_file_is_reported() {
         ["about/index.html: /sitemap.xml?x", "index.html: /missing"]
     );
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_page_with_an_unclosed_comment_fails_the_link_check_instead_of_hiding_its_links() {
+    let root = std::env::temp_dir().join(format!(
+        "rust-v2-link-check-unclosed-test-{}",
+        std::process::id()
+    ));
+    if root.exists() {
+        fs::remove_dir_all(&root).unwrap();
+    }
+    fs::create_dir_all(&root).unwrap();
+    fs::write(
+        root.join("index.html"),
+        r#"<a href="/">home</a><!-- unclosed <a href="/missing">gone</a>"#,
+    )
+    .unwrap();
+
+    let result = broken_internal_links(&root, &["/".to_string()]);
+
+    fs::remove_dir_all(root).unwrap();
+    assert!(result.is_err());
 }
 
 /// The shape `dx build --ssg` leaves at `public/index.html`: the template with

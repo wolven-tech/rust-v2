@@ -44,3 +44,35 @@ pub(crate) fn copy_text(text: &str) {
         let _ = window.navigator().clipboard().write_text(text);
     }
 }
+
+/// A DOM event listener that removes itself when dropped, so a component that
+/// holds one until unmount leaves nothing attached behind it.
+pub(crate) struct Listener {
+    target: web_sys::EventTarget,
+    kind: &'static str,
+    callback: wasm_bindgen::closure::Closure<dyn FnMut(web_sys::Event)>,
+}
+
+pub(crate) fn listen(
+    target: web_sys::EventTarget,
+    kind: &'static str,
+    handler: impl FnMut(web_sys::Event) + 'static,
+) -> Option<Listener> {
+    let callback = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(handler);
+    target
+        .add_event_listener_with_callback(kind, callback.as_ref().unchecked_ref())
+        .ok()?;
+    Some(Listener {
+        target,
+        kind,
+        callback,
+    })
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        let _ = self
+            .target
+            .remove_event_listener_with_callback(self.kind, self.callback.as_ref().unchecked_ref());
+    }
+}

@@ -37,8 +37,8 @@ table{width:100%;table-layout:fixed}button{font:inherit;min-height:44px;cursor:p
 <figure><img width="390" loading="lazy" src="assets/a2ui-collection/390-light.png" alt="Light mobile view with 12 copies and a result of 24 sheets"><figcaption>390 × 844, light · 2026-12-05 12:55:02 UTC · Chrome 158.0.8127.108, isolated profile · PID 5120 · window 1311340838</figcaption></figure>
 <figure><img width="1280" loading="lazy" src="assets/a2ui-collection/1280-dark.png" alt="Dark desktop view with component list next to the same calculation"><figcaption>1280 × 844, dark · 2026-12-05 12:55:08 UTC · Chrome 158.0.8127.108, isolated profile · PID 5120 · window 1311340844</figcaption></figure>
 <h2>Repeat the browser checks</h2>
-<p>Follow the <a href="../../.github/workflows/collection.yml">release and Chrome workflow</a>. Set PLAYWRIGHT_MODULE to the installed Playwright package and AXE_PATH to axe.min.js. The test requires Google Chrome.</p>
-<pre>node apps/web/tests/collection.browser.cjs</pre><p><strong>Pass</strong> · Six rows of 13 entries and exit code 0.</p>
+<p>Run <code>cargo xtask collection</code> (<a href="../../tooling/xtask/src/collection.rs">tooling/xtask/src/collection.rs</a>). It builds the release, installs pinned playwright-core and axe-core, sets PLAYWRIGHT_MODULE and AXE_PATH, and runs <code>apps/web/tests/collection.browser.cjs</code>. The test requires Google Chrome.</p>
+<pre>cargo xtask collection</pre><p><strong>Pass</strong> · Six rows of 13 entries and exit code 0.</p>
 <ol>
 <li>Open the kit and follow A2UI collection. Enter 12, tab to Calculate sheets and press Enter. Expand Wire messages. <strong>Pass</strong> · The panel shows 24 and the request carries 12.</li>
 <li>Change 12 to 13 and back. The previous result must stay cleared until resubmission. Try 0, then correct it. <strong>Pass</strong> · Correction restores the answer and Reset restores 10.</li>

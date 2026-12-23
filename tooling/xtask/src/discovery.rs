@@ -4,30 +4,28 @@
 //! repository: public origins, crawl controls, a complete sitemap, a concise
 //! fact record, and executable-script policy chosen explicitly per product.
 
-use crate::ssg_template::{canonical_count, page_needs_render};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write as _,
     fs,
-    path::Path,
-    process::{Command, Stdio},
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
-use crate::{Fallible, process, walk, workspace_root};
+use crate::cloudflare_assets::Surface;
+use crate::curl::{curl, curl_raw};
+use crate::release_html::{
+    externalize_runtime, reject_template_placeholders, replace_title, strip_runtime,
+    without_html_comments,
+};
+use crate::ssg_render::{NOT_FOUND_PAGE, complete_ssg};
+use crate::{Fallible, walk, workspace_root};
 
 pub const DX_OUTPUT: &str = "target/dx/web/release/web/public";
 const STAGED_OUTPUT: &str = ".fly-artifacts/web";
-pub const CLOUDFLARE_OUTPUT: &str = ".cloudflare-artifacts/web";
 const APP_DX_OUTPUT: &str = "target/dx/app/release/web/public";
 const APP_STAGED_OUTPUT: &str = ".fly-artifacts/app";
-const CLOUDFLARE_APP_OUTPUT: &str = ".cloudflare-artifacts/app";
-
-/// The page both static profiles serve for an unknown path. The router's
-/// catch-all renders it; staging requests this path, which no real route takes.
-const NOT_FOUND_PATH: &str = "/__not-found";
-const NOT_FOUND_PAGE: &str = "404.html";
 
 /// Origins a release bundle must never reference.
 const FORBIDDEN_ORIGINS: [&str; 3] = ["localhost", "127.0.0.1", "example.invalid"];
@@ -108,7 +106,7 @@ pub fn stage_app() -> Fallible {
 }
 
 pub fn stage_app_cloudflare() -> Fallible {
-    stage_app_at(CLOUDFLARE_APP_OUTPUT)
+    stage_app_at(Surface::App.output())
 }
 
 fn stage_app_at(output: &str) -> Fallible {
@@ -196,7 +194,7 @@ pub fn stage_with(config: &DiscoveryConfig) -> Fallible {
 }
 
 pub fn stage_cloudflare() -> Fallible {
-    stage_at(CLOUDFLARE_OUTPUT, &DiscoveryConfig::from_env()?)
+    stage_at(Surface::Web.output(), &DiscoveryConfig::from_env()?)
 }
 
 fn stage_at(output: &str, config: &DiscoveryConfig) -> Fallible {
@@ -226,58 +224,18 @@ fn stage_at(output: &str, config: &DiscoveryConfig) -> Fallible {
     let assets = destination.join("assets");
     fs::create_dir_all(&assets)?;
     let mut runtime_assets = BTreeMap::new();
-    let mut routes = Vec::new();
-
-    let not_found = destination.join(NOT_FOUND_PAGE);
-    for path in html_files {
-        let original = fs::read_to_string(&path)?;
-        if path == not_found {
-            // Served for unknown paths, not a route: no discovery record, no
-            // sitemap entry, but the same runtime policy and origin checks.
-            let transformed = match config.runtime {
-                Runtime::Static => strip_runtime(&original)?,
-                Runtime::Hydrate => externalize_runtime(&original, &mut runtime_assets),
-            };
-            assert_release_page(&path, &transformed, config)?;
-            if !transformed.contains("noindex") {
-                return Err(format!("{} has no noindex meta", path.display()).into());
-            }
-            fs::write(&path, transformed)?;
-            continue;
-        }
-        if !original.contains("application/ld+json") {
-            return Err(format!("{} has no JSON-LD discovery record", path.display()).into());
-        }
-
-        let transformed = match config.runtime {
-            Runtime::Static => strip_runtime(&original)?,
-            Runtime::Hydrate => externalize_runtime(&original, &mut runtime_assets),
-        };
-        assert_release_html(&path, &transformed, config)?;
-        fs::write(&path, transformed)?;
-        routes.push(route_for_html(&destination, &path)?);
-    }
+    let routes = stage_pages(&destination, html_files, config, &mut runtime_assets)?;
 
     if config.runtime == Runtime::Static {
         remove_script_assets(&assets)?;
     }
-
     for (name, source) in runtime_assets {
         fs::write(assets.join(name), source)?;
     }
     prune_unreferenced_assets(&destination)?;
     crate::collection_art::stage(&root, &destination)?;
 
-    routes.sort();
-    routes.dedup();
-    if !routes.iter().any(|route| route == "/") {
-        return Err("SSG output has no root route".into());
-    }
-    let home = fs::read_to_string(destination.join("index.html"))?;
-    if !home.contains(&config.product_summary) {
-        return Err("root HTML does not contain PUBLIC_PRODUCT_SUMMARY".into());
-    }
-
+    check_routes(&destination, config, &routes)?;
     write_discovery_files(&destination, config, &routes)?;
     let broken = broken_internal_links(&destination, &routes)?;
     if !broken.is_empty() {
@@ -287,7 +245,7 @@ fn stage_at(output: &str, config: &DiscoveryConfig) -> Fallible {
         )
         .into());
     }
-    if output == CLOUDFLARE_OUTPUT {
+    if output == Surface::Web.output() {
         fs::write(
             destination.join("route-manifest.json"),
             serde_json::to_vec_pretty(&serde_json::json!({
@@ -305,265 +263,57 @@ fn stage_at(output: &str, config: &DiscoveryConfig) -> Fallible {
     Ok(())
 }
 
-/// Renders every static route the SSG pass left out of `public`.
-///
-/// `dx build --ssg` requests all ~290 routes at once. macOS caps a listen
-/// backlog at 128 (`kern.ipc.somaxconn`): 136 requests were reset, dx still
-/// printed "SSG complete", and the site staged without those pages. The
-/// server's incremental renderer writes each page it renders into `public`, so
-/// requesting the missing routes one at a time completes the output. A route
-/// still missing afterwards fails the stage.
-///
-/// The same server renders the not-found page into `404.html`. The whole
-/// operation shares one deadline, so ~290 serial requests cannot run past the
-/// step ceiling.
-///
-/// The server reads `public/index.html` as its template once, at start, and the
-/// SSG pass has already overwritten that file with the rendered home page. It
-/// starts from [`ssr_template`] of it instead; otherwise every page rendered
-/// here carries the home page's `<head>` tags (a second canonical URL) and its
-/// whole body after its own.
-fn complete_ssg(public: &Path) -> Fallible {
-    let deadline = Instant::now() + process::step_deadline();
-    let server = public
-        .parent()
-        .ok_or("SSG output has no parent directory")?
-        .join("server");
-    if !server.is_file() {
-        return Err(format!("missing SSG server at {}", server.display()).into());
-    }
-    let port = std::net::TcpListener::bind("127.0.0.1:0")?
-        .local_addr()?
-        .port();
-    let origin = format!("http://127.0.0.1:{port}");
-    let home = public.join("index.html");
-    let rendered = fs::read_to_string(&home)?;
-    fs::write(&home, ssr_template(&rendered)?)?;
-    let restore = RestoreOnDrop(&home, rendered);
-    let mut child = crate::process::Background::spawn(
-        Command::new(&server)
-            // `cargo xtask` is `cargo run`, which sets CARGO_MANIFEST_DIR; the
-            // server reads it as "not bundled" and links assets by source path.
-            .env_remove("CARGO_MANIFEST_DIR")
-            .env("IP", "127.0.0.1")
-            .env("PORT", port.to_string())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null()),
-    )?;
-    let started = Instant::now();
-    while std::net::TcpStream::connect(("127.0.0.1", port)).is_err() {
-        if child.exited() {
-            return Err("the SSG server exited before it listened".into());
+/// Applies the runtime policy to every staged page and checks it, collecting
+/// inline scripts moved out under `hydrate` into `runtime_assets`. Returns the
+/// routes, sorted and unique.
+fn stage_pages(
+    destination: &Path,
+    html_files: Vec<PathBuf>,
+    config: &DiscoveryConfig,
+    runtime_assets: &mut BTreeMap<String, String>,
+) -> Fallible<Vec<String>> {
+    let not_found = destination.join(NOT_FOUND_PAGE);
+    let mut routes = Vec::new();
+    for path in html_files {
+        let original = fs::read_to_string(&path)?;
+        let is_route = path != not_found;
+        if is_route && !original.contains("application/ld+json") {
+            return Err(format!("{} has no JSON-LD discovery record", path.display()).into());
         }
-        if started.elapsed() > Duration::from_secs(30) {
-            return Err("the SSG server did not listen within 30s".into());
+        let transformed = match config.runtime {
+            Runtime::Static => strip_runtime(&original)?,
+            Runtime::Hydrate => externalize_runtime(&original, runtime_assets),
+        };
+        if is_route {
+            assert_release_html(&path, &transformed, config)?;
+        } else {
+            // Served for unknown paths, not a route: no discovery record, no
+            // sitemap entry, but the same runtime policy and origin checks.
+            assert_release_page(&path, &transformed, config)?;
+            if !transformed.contains("noindex") {
+                return Err(format!("{} has no noindex meta", path.display()).into());
+            }
         }
-        std::thread::sleep(Duration::from_millis(100));
+        fs::write(&path, transformed)?;
+        if is_route {
+            routes.push(route_for_html(destination, &path)?);
+        }
     }
-    drop(restore);
+    routes.sort();
+    routes.dedup();
+    Ok(routes)
+}
 
-    let routes: Vec<String> = serde_json::from_slice(&curl(
-        deadline,
-        &[
-            "-X",
-            "POST",
-            "-H",
-            "content-type: application/json",
-            "-d",
-            "{}",
-            &format!("{origin}/api/static_routes"),
-        ],
-    )?)?;
-    let page = |route: &str| {
-        public
-            .join(route.trim_start_matches('/'))
-            .join("index.html")
-    };
-    // `clear_cache(false)` keeps pages from earlier builds, so a route reset in
-    // this pass still has a page, rendered with the old `PUBLIC_*` values. A
-    // page older than this server is treated as missing, and so is one without
-    // exactly one canonical link: the unrendered template, or a page rendered
-    // inside another.
-    let built = fs::metadata(&server)?.modified()?;
-    let missing: Vec<&String> = routes
-        .iter()
-        .filter(|route| {
-            page_needs_render(
-                fs::metadata(page(route))
-                    .and_then(|meta| meta.modified())
-                    .ok(),
-                built,
-                fs::read_to_string(page(route)).ok().as_deref(),
-            )
-        })
-        .collect();
-    for route in &missing {
-        if page(route).is_file() {
-            fs::remove_file(page(route))?;
-        }
+/// The staged routes include the root, and the root carries the product summary.
+fn check_routes(destination: &Path, config: &DiscoveryConfig, routes: &[String]) -> Fallible {
+    if !routes.iter().any(|route| route == "/") {
+        return Err("SSG output has no root route".into());
     }
-    for route in &missing {
-        curl(deadline, &["-o", "/dev/null", &format!("{origin}{route}")])?;
-    }
-    render_not_found(&origin, public, deadline)?;
-    drop(child);
-
-    let unrendered: Vec<&str> = missing
-        .iter()
-        .filter(|route| !page(route).is_file())
-        .map(|route| route.as_str())
-        .collect();
-    if !unrendered.is_empty() {
-        return Err(format!(
-            "{} of {} static routes have no page after a second render: {}",
-            unrendered.len(),
-            routes.len(),
-            unrendered.join(", ")
-        )
-        .into());
-    }
-    let root = workspace_root()?;
-    let root = root.to_string_lossy();
-    for route in &missing {
-        let html = fs::read_to_string(page(route))?;
-        if html.contains(root.as_ref()) {
-            return Err(format!("{route} was rendered with source-path asset links").into());
-        }
-        if canonical_count(&html) != 1 {
-            return Err(format!("{route} was rendered inside another page's template").into());
-        }
-    }
-    if !missing.is_empty() {
-        println!(
-            "rendered {} of {} static routes the SSG pass missed",
-            missing.len(),
-            routes.len()
-        );
+    let home = fs::read_to_string(destination.join("index.html"))?;
+    if !home.contains(&config.product_summary) {
+        return Err("root HTML does not contain PUBLIC_PRODUCT_SUMMARY".into());
     }
     Ok(())
-}
-
-/// Ends the template's own `<head>`; a rendered page's head tags follow it.
-/// `apps/web/index.html` carries it.
-pub const HEAD_END: &str = "<!-- page head -->";
-
-/// The SSR template a rendered page was made from: the page's `<head>` tags
-/// after [`HEAD_END`] and everything it rendered inside `#main`, up to and
-/// including its hydration data, removed. A page that was never rendered (no
-/// hydration data) is already a template and comes back unchanged.
-pub fn ssr_template(rendered: &str) -> Fallible<String> {
-    const DATA: &str = "window.initial_dioxus_hydration_data=";
-    let Some(data) = rendered.find(DATA) else {
-        return Ok(rendered.to_string());
-    };
-    let head_start = rendered
-        .find(HEAD_END)
-        .ok_or("the rendered page has no head marker; apps/web/index.html must keep it")?
-        + HEAD_END.len();
-    let head_end = head_start
-        + rendered[head_start..]
-            .find("</head>")
-            .ok_or("no </head> after the head marker")?;
-    let main = rendered
-        .find(r#"id="main""#)
-        .ok_or(r#"no id="main" element"#)?;
-    let body_start = main + rendered[main..].find('>').ok_or("unclosed #main tag")? + 1;
-    let body_end = data
-        + rendered[data..]
-            .find("</script>")
-            .ok_or("unclosed hydration data script")?
-        + "</script>".len();
-    if !(head_end < body_start && body_start <= data) {
-        return Err("the rendered page's head and #main are out of order".into());
-    }
-    Ok(format!(
-        "{}{}{}",
-        &rendered[..head_start],
-        &rendered[head_end..body_start],
-        &rendered[body_end..]
-    ))
-}
-
-/// Writes the rendered home page back, however `complete_ssg` leaves.
-struct RestoreOnDrop<'a>(&'a Path, String);
-
-impl Drop for RestoreOnDrop<'_> {
-    fn drop(&mut self) {
-        let _ = fs::write(self.0, &self.1);
-    }
-}
-
-/// The not-found page, requested from the running SSG server and written as
-/// [`NOT_FOUND_PAGE`]. The catch-all route answers it like any page, so the
-/// check is on the body: it must be the `noindex` NotFound page, not a route
-/// that happens to match.
-fn render_not_found(origin: &str, public: &Path, deadline: Instant) -> Fallible {
-    let page = public.join(NOT_FOUND_PAGE);
-    let page_arg = page.to_string_lossy();
-    let output = curl_raw(
-        deadline,
-        &[
-            "-sS",
-            "-o",
-            &page_arg,
-            "-w",
-            "%{http_code}",
-            &format!("{origin}{NOT_FOUND_PATH}"),
-        ],
-    )?;
-    let status = String::from_utf8_lossy(&output.stdout);
-    if !output.status.success() || status != "200" {
-        return Err(format!("{NOT_FOUND_PATH} answered HTTP {status}, not 200").into());
-    }
-    if !fs::read_to_string(&page)?.contains(r#"<meta name="robots" content="noindex""#) {
-        return Err(format!(
-            "{NOT_FOUND_PATH} is not the noindex NotFound page; the router needs a catch-all NotFound route"
-        )
-        .into());
-    }
-    // The incremental renderer may cache the request as a page of its own;
-    // it is not a route.
-    let cached = public.join(NOT_FOUND_PATH.trim_start_matches('/'));
-    if cached.exists() {
-        fs::remove_dir_all(cached)?;
-    }
-    Ok(())
-}
-
-/// `curl` with the time left before `deadline` as its own limit, owned by
-/// xtask like every child.
-fn curl_raw(deadline: Instant, args: &[&str]) -> Fallible<std::process::Output> {
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    if remaining.is_zero() {
-        return Err(format!(
-            "over the {}s deadline before `curl {}`",
-            process::step_deadline().as_secs(),
-            args.last().copied().unwrap_or_default()
-        )
-        .into());
-    }
-    let max_time = remaining.as_secs().clamp(1, 30).to_string();
-    Ok(process::output_with_deadline(
-        Command::new("curl")
-            .args(["--max-time", &max_time])
-            .args(args),
-        remaining + Duration::from_secs(1),
-    )?)
-}
-
-fn curl(deadline: Instant, args: &[&str]) -> Fallible<Vec<u8>> {
-    let mut full = vec!["-sS", "--fail"];
-    full.extend_from_slice(args);
-    let output = curl_raw(deadline, &full)?;
-    if !output.status.success() {
-        return Err(format!(
-            "curl {} failed: {}",
-            args.last().copied().unwrap_or_default(),
-            String::from_utf8_lossy(&output.stderr).trim()
-        )
-        .into());
-    }
-    Ok(output.stdout)
 }
 
 pub fn notify_indexnow() -> Fallible {
@@ -686,42 +436,19 @@ fn validate_google_file(value: &str) -> Fallible<String> {
     Ok(value.to_string())
 }
 
+/// `source` recreated under `destination`, empty directories included. A
+/// symlink to a file is copied as that file; one to a directory fails.
 fn copy_tree(source: &Path, destination: &Path) -> Fallible {
     fs::create_dir_all(destination)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let target = destination.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_tree(&entry.path(), &target)?;
+    for entry in walk::entries(source)? {
+        let target = destination.join(&entry.relative);
+        if entry.kind == walk::Kind::Dir {
+            fs::create_dir_all(target)?;
         } else {
-            fs::copy(entry.path(), target)?;
+            fs::copy(source.join(&entry.relative), target)?;
         }
     }
     Ok(())
-}
-
-pub fn replace_title(html: &str, title: &str) -> Fallible<String> {
-    let Some(start) = html.find("<title>") else {
-        return Err("app HTML has no title element".into());
-    };
-    let body = &html[start + "<title>".len()..];
-    let Some(end) = body.find("</title>") else {
-        return Err("app HTML has an unclosed title element".into());
-    };
-    let mut output = String::with_capacity(html.len() + title.len());
-    output.push_str(&html[..start + "<title>".len()]);
-    output.push_str(&html_escape(title));
-    output.push_str(&body[end..]);
-    Ok(output)
-}
-
-fn html_escape(value: &str) -> String {
-    value
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
 }
 
 fn remove_script_assets(assets: &Path) -> Fallible {
@@ -778,128 +505,6 @@ fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
     !needle.is_empty() && memchr::memmem::find(haystack, needle).is_some()
 }
 
-pub fn strip_runtime(html: &str) -> Fallible<String> {
-    if has_client_handler(html) {
-        return Err(
-            "static discovery runtime selected, but SSG HTML contains a client event handler"
-                .into(),
-        );
-    }
-    let without_plain = replace_exact_scripts(html, "<script>", |_| String::new());
-    let without_modules = replace_module_scripts(&without_plain, String::new);
-    // The staged release drops the runtime bundle, so a preload left behind costs
-    // every page view a 404 and a console warning.
-    let without_preloads = remove_script_preloads(&without_modules);
-    if without_preloads.contains("<script>")
-        || without_preloads.contains("type=\"module\"")
-        || has_script_preload(&without_preloads)
-    {
-        return Err("static release still contains executable Dioxus runtime".into());
-    }
-    Ok(without_preloads)
-}
-
-fn remove_script_preloads(html: &str) -> String {
-    let mut output = String::with_capacity(html.len());
-    let mut remaining = html;
-    while let Some(start) = remaining.find("<link") {
-        let Some(len) = remaining[start..].find('>') else {
-            break;
-        };
-        let tag = &remaining[start..start + len + 1];
-        output.push_str(&remaining[..start]);
-        if !is_script_preload(tag) {
-            output.push_str(tag);
-        }
-        remaining = &remaining[start + len + 1..];
-    }
-    output.push_str(remaining);
-    output
-}
-
-fn has_script_preload(html: &str) -> bool {
-    html.match_indices("<link").any(|(start, _)| {
-        html[start..]
-            .find('>')
-            .is_some_and(|len| is_script_preload(&html[start..start + len + 1]))
-    })
-}
-
-fn is_script_preload(tag: &str) -> bool {
-    tag.contains("rel=\"modulepreload\"")
-        || (tag.contains("rel=\"preload\"") && tag.contains("as=\"script\""))
-}
-
-pub fn externalize_runtime(html: &str, assets: &mut BTreeMap<String, String>) -> String {
-    replace_exact_scripts(html, "<script>", |source| {
-        let name = format!("runtime-inline-{}.js", short_hash(source.as_bytes()));
-        assets
-            .entry(name.clone())
-            .or_insert_with(|| source.to_string());
-        format!("<script src=\"/assets/{name}\"></script>")
-    })
-}
-
-fn replace_exact_scripts(
-    html: &str,
-    opening: &str,
-    mut replacement: impl FnMut(&str) -> String,
-) -> String {
-    let mut output = String::with_capacity(html.len());
-    let mut remaining = html;
-    while let Some(start) = remaining.find(opening) {
-        output.push_str(&remaining[..start]);
-        let body = &remaining[start + opening.len()..];
-        let Some(end) = body.find("</script>") else {
-            output.push_str(&remaining[start..]);
-            return output;
-        };
-        output.push_str(&replacement(&body[..end]));
-        remaining = &body[end + "</script>".len()..];
-    }
-    output.push_str(remaining);
-    output
-}
-
-fn replace_module_scripts(html: &str, replacement: impl Fn() -> String) -> String {
-    let marker = "<script type=\"module\"";
-    let mut output = String::with_capacity(html.len());
-    let mut remaining = html;
-    while let Some(start) = remaining.find(marker) {
-        output.push_str(&remaining[..start]);
-        let Some(tag_end) = remaining[start..].find('>') else {
-            output.push_str(&remaining[start..]);
-            return output;
-        };
-        let body = &remaining[start + tag_end + 1..];
-        let Some(end) = body.find("</script>") else {
-            output.push_str(&remaining[start..]);
-            return output;
-        };
-        output.push_str(&replacement());
-        remaining = &body[end + "</script>".len()..];
-    }
-    output.push_str(remaining);
-    output
-}
-
-fn has_client_handler(html: &str) -> bool {
-    let mut remaining = html;
-    let marker = "data-node-hydration=\"";
-    while let Some(start) = remaining.find(marker) {
-        let value = &remaining[start + marker.len()..];
-        if let Some(end) = value.find('"') {
-            if value[..end].contains(':') {
-                return true;
-            }
-            remaining = &value[end + 1..];
-        } else {
-            break;
-        }
-    }
-    false
-}
-
 /// No starter name left in a product's release.
 fn assert_not_starter(path: &Path, html: &str, product_name: &str) -> Fallible {
     if product_name != STARTER_NAME && html.contains(STARTER_NAME) {
@@ -945,40 +550,6 @@ fn assert_release_html(path: &Path, html: &str, config: &DiscoveryConfig) -> Fal
     Ok(())
 }
 
-pub fn reject_template_placeholders(path: &Path, html: &str) -> Fallible {
-    let rendered = without_html_comments(html);
-    for placeholder in [
-        "{app_title}",
-        "{style_include}",
-        "{script}",
-        "{script_include}",
-    ] {
-        if rendered.contains(placeholder) {
-            return Err(format!(
-                "{} contains unresolved template placeholder `{placeholder}`",
-                path.display()
-            )
-            .into());
-        }
-    }
-    Ok(())
-}
-
-fn without_html_comments(html: &str) -> String {
-    let mut output = String::with_capacity(html.len());
-    let mut remaining = html;
-    while let Some(start) = remaining.find("<!--") {
-        output.push_str(&remaining[..start]);
-        let comment = &remaining[start + "<!--".len()..];
-        let Some(end) = comment.find("-->") else {
-            return output;
-        };
-        remaining = &comment[end + "-->".len()..];
-    }
-    output.push_str(remaining);
-    output
-}
-
 pub fn route_for_html(root: &Path, path: &Path) -> Fallible<String> {
     let relative = path.strip_prefix(root)?;
     if relative == Path::new("index.html") {
@@ -1009,11 +580,7 @@ fn write_discovery_files(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
     for route in routes {
-        let url = if route == "/" {
-            format!("{}/", config.site_url)
-        } else {
-            format!("{}{}", config.site_url, route)
-        };
+        let url = format!("{}{route}", config.site_url);
         writeln!(
             sitemap,
             "  <url><loc>{}</loc><lastmod>{}</lastmod></url>",
@@ -1049,7 +616,7 @@ pub fn broken_internal_links(destination: &Path, routes: &[String]) -> Fallible<
     let routes: BTreeSet<&str> = routes.iter().map(String::as_str).collect();
     let mut broken = BTreeSet::new();
     for page in walk::files(destination, Some("html"))? {
-        let html = without_html_comments(&fs::read_to_string(&page)?);
+        let html = without_html_comments(&fs::read_to_string(&page)?)?;
         for href in html.split("href=\"").skip(1) {
             let Some((href, _)) = href.split_once('"') else {
                 continue;
@@ -1081,7 +648,7 @@ pub fn indexnow_key(site_url: &str) -> String {
     short_hash(site_url.as_bytes())
 }
 
-fn short_hash(input: &[u8]) -> String {
+pub(crate) fn short_hash(input: &[u8]) -> String {
     crate::cloudflare::hex_bytes(&Sha256::digest(input)[..16])
 }
 
