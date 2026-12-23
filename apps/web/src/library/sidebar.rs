@@ -4,6 +4,9 @@
 //! The server renders the defaults (every group open, rail expanded), so the
 //! links are in the HTML whatever the viewer's storage says.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use rv2_gallery::registry::{Entry, Group};
 use wasm_bindgen::JsCast;
@@ -16,45 +19,95 @@ use crate::router::{Route, component_href};
 
 const STORAGE_KEY: &str = "rv2-library";
 
-/// Installed once per page: the ⌘K, Ctrl+K and `/` shortcuts, and the focus trap
-/// and Escape for the mobile drawer. Plain DOM code, so no Rust callback is needed.
-const SHORTCUTS: &str = r#"
-(function () {
-  if (window.__rv2Library) { return; }
-  window.__rv2Library = true;
-  function typing(el) {
-    return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
-  }
-  document.addEventListener('keydown', function (e) {
-    var search = document.getElementById('lib-search');
-    if (!search) { return; }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault(); search.focus(); search.select(); return;
+fn typing(target: Option<web_sys::EventTarget>) -> bool {
+    let Some(el) = target.and_then(|target| target.dyn_into::<web_sys::Element>().ok()) else {
+        return false;
+    };
+    matches!(el.tag_name().as_str(), "INPUT" | "TEXTAREA")
+        || el
+            .dyn_ref::<web_sys::HtmlElement>()
+            .is_some_and(|el| el.is_content_editable())
+}
+
+fn focus_element(el: &web_sys::Element) {
+    if let Some(el) = el.dyn_ref::<web_sys::HtmlElement>() {
+        let _ = el.focus();
     }
-    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !typing(e.target)) {
-      e.preventDefault(); search.focus(); return;
+}
+
+/// Page-wide keys: ⌘K, Ctrl+K and `/` focus the search; with the mobile drawer
+/// open, Escape closes it and Tab cycles inside it.
+fn shortcut(event: web_sys::Event) {
+    let Some(event) = event.dyn_ref::<web_sys::KeyboardEvent>() else {
+        return;
+    };
+    let Some(search) =
+        dom::element("lib-search").and_then(|el| el.dyn_into::<web_sys::HtmlInputElement>().ok())
+    else {
+        return;
+    };
+    let key = event.key();
+    let command = event.meta_key() || event.ctrl_key();
+    if command && key.to_lowercase() == "k" {
+        event.prevent_default();
+        let _ = search.focus();
+        search.select();
+        return;
     }
-    var root = document.querySelector('.lib');
-    if (!root || root.getAttribute('data-drawer') !== 'open') { return; }
-    if (e.key === 'Escape') {
-      if (document.activeElement === search && search.value) { return; }
-      e.preventDefault();
-      var close = document.getElementById('lib-drawer-close');
-      if (close) { close.click(); }
-      return;
+    if key == "/" && !command && !typing(event.target()) {
+        event.prevent_default();
+        let _ = search.focus();
+        return;
     }
-    if (e.key === 'Tab') {
-      var side = root.querySelector('.lib-side');
-      var stops = Array.prototype.slice.call(side.querySelectorAll('a[href], button, input'));
-      if (stops.length === 0) { return; }
-      var first = stops[0];
-      var last = stops[stops.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    let Some(document) = dom::document() else {
+        return;
+    };
+    let Some(root) = document.query_selector(".lib").ok().flatten() else {
+        return;
+    };
+    if root.get_attribute("data-drawer").as_deref() != Some("open") {
+        return;
     }
-  });
-})();
-"#;
+    let active = document.active_element();
+    if key == "Escape" {
+        // A first Escape in a filled search clears the query (handle_key), not the drawer.
+        if active.as_ref() == Some(search.as_ref()) && !search.value().is_empty() {
+            return;
+        }
+        event.prevent_default();
+        if let Some(close) = dom::element("lib-drawer-close")
+            .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
+        {
+            close.click();
+        }
+        return;
+    }
+    if key == "Tab" {
+        let Some(side) = root.query_selector(".lib-side").ok().flatten() else {
+            return;
+        };
+        let Ok(stops) = side.query_selector_all("a[href], button, input") else {
+            return;
+        };
+        let count = stops.length();
+        let (Some(first), Some(last)) = (stops.item(0), stops.item(count.saturating_sub(1))) else {
+            return;
+        };
+        let (Ok(first), Ok(last)) = (
+            first.dyn_into::<web_sys::Element>(),
+            last.dyn_into::<web_sys::Element>(),
+        ) else {
+            return;
+        };
+        if event.shift_key() && active.as_ref() == Some(&first) {
+            event.prevent_default();
+            focus_element(&last);
+        } else if !event.shift_key() && active.as_ref() == Some(&last) {
+            event.prevent_default();
+            focus_element(&first);
+        }
+    }
+}
 
 /// One item as the sidebar draws it.
 struct ItemView {
@@ -171,6 +224,15 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
     let mut highlight = use_signal(|| 0usize);
     let mut closed = use_signal(Vec::<Group>::new);
     let mut loaded = use_signal(|| false);
+    // Filled by an effect, so the SSG build never touches the DOM; emptied on
+    // unmount, which removes the listener.
+    let keys = use_hook(|| Rc::new(RefCell::new(None::<dom::Listener>)));
+    {
+        let keys = keys.clone();
+        use_drop(move || {
+            keys.borrow_mut().take();
+        });
+    }
 
     // Client only: the viewer's saved state replaces the server's defaults once read.
     use_effect(move || {
@@ -206,7 +268,12 @@ pub fn Sidebar(active: Option<String>, drawer: Signal<bool>, collapsed: Signal<b
     });
 
     use_effect(move || {
-        let _ = document::eval(SHORTCUTS);
+        let mut slot = keys.borrow_mut();
+        if slot.is_none() {
+            *slot = dom::document()
+                .and_then(|document| dom::listen(document.into(), "keydown", shortcut));
+        }
+        drop(slot);
         if let Some(scroller) = dom::element("lib-results")
             && let Ok(Some(current)) = scroller.query_selector("[aria-current=\"page\"]")
         {

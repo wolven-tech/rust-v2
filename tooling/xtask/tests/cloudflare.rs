@@ -125,6 +125,33 @@ fn an_article_missing_from_both_bundle_and_sitemap_is_still_detected() {
 }
 
 #[test]
+fn an_unclosed_comment_in_a_head_fails_verification() {
+    let fixture = Fixture::new();
+    fs::write(
+        fixture.0.join("index.html"),
+        r#"<head><link rel="canonical" href="https://product.test/"><!-- never closed</head>"#,
+    )
+    .unwrap();
+    assert!(cloudflare::verify_bundle(&fixture.0, &routes()).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlink_in_the_bundle_fails_the_digest() {
+    let fixture = Fixture::new();
+    std::os::unix::fs::symlink(fixture.0.join("index.html"), fixture.0.join("alias.html")).unwrap();
+    assert!(cloudflare::bundle_digest(&fixture.0).is_err());
+}
+
+#[test]
+fn empty_directories_do_not_change_the_bundle_digest() {
+    let fixture = Fixture::new();
+    let original = cloudflare::bundle_digest(&fixture.0).unwrap();
+    fs::create_dir_all(fixture.0.join("assets/empty")).unwrap();
+    assert_eq!(original, cloudflare::bundle_digest(&fixture.0).unwrap());
+}
+
+#[test]
 fn bundle_digest_changes_when_content_or_path_changes() {
     let fixture = Fixture::new();
     let original = cloudflare::bundle_digest(&fixture.0).unwrap();

@@ -80,5 +80,5 @@ Review rounds are listed under the design they reviewed.
 
 - [A2UI collection](reports/2026-12-05-a2ui-collection.md) — what shipped and the evidence for it (2026-12-05).
 - [Stack cleanup audit](reports/2026-12-16-stack-cleanup-audit.md) — dead code, hygiene and stack upgrades, with the owner's decisions (2026-12-16).
-- [Cleanup round 2 audit](reports/2026-12-19-cleanup-round-2.md) — dead code, execution, templating and doc drift left after the stack cleanup, with the owner's decisions (2026-12-19).
+- [Cleanup round 2 audit](reports/2026-12-19-cleanup-round-2.md) — dead code, execution, templating and doc drift left after the stack cleanup, with the owner's decisions (2026-12-19) and each finding's status on `main` (2026-12-23).
 - [Cloudflare hosting](reports/2026-12-19-cloudflare-hosting.md) — pricing, portfolio findings and the decision to serve public surfaces from Cloudflare (2026-12-19).

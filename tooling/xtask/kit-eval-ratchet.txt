@@ -2,7 +2,6 @@
 # call the DOM through web-sys instead (crates/rv2-kit/src/internal.rs),
 # then lower the line, or remove it at 0. See tooling/xtask/src/kit_eval.rs.
 apps/web/src/head.rs 1
-apps/web/src/library/sidebar.rs 1
 crates/rv2-affect/src/avatar.rs 1
 crates/rv2-affect/src/blocks/logo_marquee.rs 1
 crates/rv2-affect/src/blocks/testimonial_wall.rs 1

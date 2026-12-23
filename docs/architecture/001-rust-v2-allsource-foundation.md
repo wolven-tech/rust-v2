@@ -16,10 +16,10 @@ not verify are in [§10 Open Questions](#102-open-questions), never patched over
 |---|---|---|---|
 | D1 | Repo strategy | **Fresh repo `rust-v2`**, seeded by copying `tooling/meta` + docs from rust-v1 | rust-v1's git history is 90% TypeScript that never lands in v2; an in-place migration means a months-long broken `main`. |
 | D2 | Rust edition / toolchain | **edition 2024**, `rust-toolchain.toml` channel `1.100.1` (pinned); MSRV `rust-version = "1.89"` in `[workspace.package]` | MSRV is the highest `rust-version` in the resolved dependency graph: `allframe` and `uuid` 1.89, `dioxus` 1.83; 2024 needs 1.85. `.clippy.toml` `msrv` matches it. |
-| D3 | AllSource access | **Official `allsource` crate 0.31.1 from crates.io** (`CoreClient` + `QueryClient` + `ProjectionWorker`), against Core 0.31.2. **Was:** 0.23.0 when this record was written. | An official typed client exists now; getformlab hand-rolled one because it predates it (pins `allframe` 0.1.12). Do not re-hand-roll. |
-| D4 | Deployment mode | **Remote Core** — `CoreClient` → `:3900`, `QueryClient` → `:3902`, both URLs from env | User decision. `allsource-core` (embedded, longhand's mode) is **not** a rust-v2 dependency. |
-| D5 | `allframe` role | `allframe 0.1.29` for router / health / openapi / resilience / rate-limit **only**. Not `cqrs-allsource`. | The `allsource` SDK owns event I/O; layering allframe's CQRS on top would give two competing event abstractions. |
-| D6 | API shape | **`apps/api` stays a separate Axum service.** Dioxus apps are clients over REST. Server functions are **not** used for business endpoints. | better-auth mounts its own Axum router (OAuth callbacks, cookie scoping); allframe already owns routing; a stable REST+OpenAPI contract survives a future Tauri/mobile client. |
+| D3 | AllSource access | **Official `allsource` crate 0.31.1 from crates.io** (`CoreClient` + `ProjectionWorker` + `EventFolder`), against Core 0.31.2. Reads go through `rv2-allsource`'s `TenantReader`, because the SDK's `QueryClient` cannot send `tenant_id` and Core answers a tenant-less query with an empty 200. **Was:** 0.23.0, with `QueryClient` for reads, when this record was written. | An official typed client exists now; getformlab hand-rolled one because it predates it (pins `allframe` 0.1.12). Do not re-hand-roll. |
+| D4 | Deployment mode | **Remote Core** — `CoreClient` → `:3900`, tenant-scoped reads (`TenantReader`) → Query Service `:3902` (or Core in a single-node dev stack), both URLs from env. **Was:** `QueryClient` → `:3902`. | User decision. `allsource-core` (embedded, longhand's mode) is **not** a rust-v2 dependency. |
+| D5 | `allframe` role | `allframe 0.1.29` with the `resilience` feature **only**, used as a library for `KeyedRateLimiter` (C.2-e). Router, health and OpenAPI are plain axum and a hand-written document. Not `cqrs-allsource`. **Was:** router / health / openapi / resilience / rate-limit. | The `allsource` SDK owns event I/O; layering allframe's CQRS on top would give two competing event abstractions. |
+| D6 | API shape | **`apps/api` stays a separate Axum service.** Dioxus apps are clients over REST. Server functions are **not** used for business endpoints. | better-auth mounts its own Axum router (OAuth callbacks, cookie scoping); axum already owns routing; a stable REST+OpenAPI contract survives a future Tauri/mobile client. |
 | D7 | `apps/app` (dashboard) | **Dioxus 0.7.10 web CSR SPA** (`features = ["web","router"]`), no `fullstack`, no SSR; `cargo xtask stage-app` validates compiled public site/API identity and noindex policy | Authenticated dashboard — SEO irrelevant; keeps the crate 100% `wasm32` and out of `dioxus-server` while preventing localhost production links. |
 | D8 | `apps/web` (marketing) | **Dioxus 0.7.10 fullstack in SSG mode**, built with `dx build --package web --platform web --release --ssg --fullstack true`, validated by `cargo xtask stage-web`, and deployed as static files | Marketing pages need crawlable HTML. SSG uses the server binary at *build* time only — nothing extra to run in prod. |
 | D9 | `better-auth-allsource` | **crates.io `0.15.4`** (`default-features = false`, `rustls`), with `.with_tenant_id(ALLSOURCE_TENANT_ID)` and `backfill_normalized_emails()` at boot. **Was:** vendored from getformlab until upstream required `better-auth-core 0.10`. | 0.15 needs `better-auth-core ^0.10`, matching `better-auth 0.10.0`. Verified 2026-12-17 against Core 0.31.2: `cargo xtask live` auth tests pass, and a pre-0.15 mixed-case user is backfilled and signs in with either case. The vendoring rationale is in [§5.1](#51-the-better-auth-allsource-port). |
@@ -33,7 +33,7 @@ not verify are in [§10 Open Questions](#102-open-questions), never patched over
 | D17 | Session transport | HttpOnly cookie issued by better-auth on `apps/api`; Dioxus sends `credentials: include`; Axum validates per-request | Matches `getformlab:apps/api/src/infrastructure/auth/middleware.rs`, which accepts cookie *or* `Bearer`. |
 | D18 | OAuth | Google, via `better_auth::plugins::oauth::OAuthPlugin`, callback landing on `apps/api`, signed pending-origin cookie (`__Host-rv2_oauth_pending`). Linking to an existing account by email only when both sides report the email verified; otherwise refused and undone. Password accounts stay unlinked until email verification ships. | getformlab's ADR-006 pattern is the reference. Design: `docs/plans/2026-11-26-google-sign-in-design.md`. Setup: `docs/guides/google-sign-in-setup.md`. |
 | D19 | Not event-sourced | Rate-limit counters, session-validation cache, blob/media bytes, full-text/analytics indexes, and **uniqueness constraints** | AllSource has no unique index and no cross-entity transaction. Stated honestly in [§9](#9-what-is-not-event-sourced). |
-| D20 | TS packages | `logger`→`tracing`; `kv`→allframe `rate-limit`; `email`→removed 2026-12-16, returns with verification mail; `react-query`→`use_resource`; `ui`→`rv2-ui` (Dioxus); `analytics`→PostHog JS snippet + AllSource events; `jobs`→**deleted** | Detail and per-package reasoning in [§8.4](#84-fate-of-the-typescript-support-packages). |
+| D20 | TS packages | `logger`→`tracing`; `kv`→allframe `KeyedRateLimiter` (`resilience` feature); `email`→removed 2026-12-16, returns with verification mail; `react-query`→`use_resource`; `ui`→`rv2-ui` (Dioxus); `analytics`→PostHog JS snippet + AllSource events; `jobs`→**deleted** | Detail and per-package reasoning in [§8.4](#84-fate-of-the-typescript-support-packages). |
 
 ---
 
@@ -109,8 +109,7 @@ license = "MIT"
 [workspace.dependencies]
 # ── AllSource ───────────────────────────────────────────────────────────────
 allsource      = { version = "0.31.1", default-features = false, features = ["rustls", "projection-worker"] }
-allframe       = { version = "0.1.29", default-features = false, features = ["router", "health", "openapi", "resilience", "rate-limit"] }
-allframe-core  = { version = "0.1.28", default-features = false }
+allframe       = { version = "0.1.29", default-features = false, features = ["resilience"] }
 
 # ── Auth ────────────────────────────────────────────────────────────────────
 better-auth            = { version = "0.10.0", features = ["axum"] }
@@ -187,7 +186,7 @@ root = "."
 enabled = true
 command = "cargo"
 for_languages = ["rust"]
-for_tasks = ["build", "test", "fmt", "clippy", "audit", "check"]
+for_tasks = ["build", "test", "fmt", "clippy", "check"]
 
 [tools.bacon]
 enabled = true
@@ -291,8 +290,9 @@ Ports preserve rust-v1's allocation (`apps/web` 4401 → `package.json:"next dev
 > `apps/*` = 3 — and a crate may only depend on **strictly lower** layers. `apps/*` are leaves
 > and nothing depends on them.
 
-CI enforces it with `cargo tree --workspace --invert -p <app>` returning nothing, plus
-`cargo-deny`'s `bans.multiple-versions` to catch accidental duplicate trees.
+`cargo xtask ci` enforces it with `cargo tree --workspace --invert -p <app>` returning nothing.
+`cargo-deny`'s `bans.multiple-versions = "warn"` reports accidental duplicate trees without
+failing the gate.
 
 ### 2.2 The WASM boundary — the single most dangerous line in this workspace
 
@@ -707,7 +707,7 @@ impl EventFolder for PostFolder {
 
 | | Fold-on-read | Continuous (`ProjectionWorker`) |
 |---|---|---|
-| **Mechanism** | `QueryClient::query_and_fold::<F>` — one HTTP call, fold in the handler | WebSocket subscription + Core-tracked durable consumer, state held in memory |
+| **Mechanism** | `AllSource::fold_entity::<F>` (`TenantReader`, tenant-scoped) — one HTTP call, fold in the handler | WebSocket subscription + Core-tracked durable consumer, state held in memory |
 | **Cost** | O(events in *this* stream) per request | O(events since last ack) at cold start, then ~0 |
 | **Freshness** | Perfectly fresh, always | Sub-millisecond after Core broadcast (SDK README, "Performance cheatsheet") |
 | **Use when** | The query is scoped to **one** `entity_id` and the stream is bounded — a single post, a single user profile, an auth entity | The read model spans **many** entities — the post list, the user directory, dashboard counters |
@@ -1202,8 +1202,9 @@ Route params use `:name`. Auth gating is a `use_effect` inside `AppShell` that r
 
 ### 6.5 The client crate (`rv2-client`)
 
-WASM-safe, `gloo-net`-based, one function per endpoint, all sharing a base URL read from a
-build-time env var.
+WASM-safe, `gloo-net`-based, one function per endpoint the Dioxus app calls, all sharing a base
+URL read from a build-time env var. A route no view calls has no function until one does.
+**Was:** one function per endpoint.
 
 The shape, abridged. `crates/rv2-client/src/lib.rs` is authoritative where the two differ.
 
@@ -1355,7 +1356,7 @@ is a product decision, not an architectural surprise.
 
 | Workload | Why not events | Where it lives |
 |---|---|---|
-| **Rate-limit counters** | High write rate, TTL semantics, zero audit value. Writing them to an immutable log is pure cost. | In-memory via allframe `rate-limit`. |
+| **Rate-limit counters** | High write rate, TTL semantics, zero audit value. Writing them to an immutable log is pure cost. | In-memory via `allframe::resilience::KeyedRateLimiter`. |
 | **Session-validation cache** | Every authenticated request does `get_session` + `get_user_by_id` = 2 AllSource round-trips (§5.2). | Short-TTL (≤30s) in-process cache keyed by session token; AllSource stays the source of truth. Sign-out invalidates the entry directly. |
 | **Blob / media bytes** | Parquet + WAL are the wrong storage for megabytes of opaque binary. | S3-compatible object storage (`object_store`, as getformlab does). The **event stores only the key**. |
 | **Full-text search / analytics aggregates** | These are derived indexes, not facts. | AllSource's own EventQL/DataFusion (`/api/v1/analytics/*`) and tantivy/BM25 — read paths over the same events, not new streams. |
@@ -1439,8 +1440,10 @@ reqwest v0.12.28 ├── better-auth-api v0.10.0
 
 Two TLS stacks and two HTTP clients compiled into one binary: slower builds, bigger binary,
 two CVE surfaces. It **does** resolve and build.
-*Mitigation:* accept for now; `deny.toml` records it as a **known, allowed** duplicate so a
-*new* duplicate still fails CI. Revisit when `better-auth` moves to `reqwest 0.13`.
+*Mitigation:* accept for now; `deny.toml` records it as a **known, allowed** duplicate in
+`bans.skip`. Duplicates only warn (`multiple-versions = "warn"`), so a *new* duplicate shows
+in `cargo xtask ci lint` output but does not fail it. Revisit when both `better-auth-api` and
+`dioxus-fullstack` move to `reqwest 0.13`.
 (Good news from the same test: **`axum` resolves to a single version, 0.8.9**, shared by
 `allframe`, `better-auth`, and `dioxus-server`; and `tokio` is single-versioned too.)
 
@@ -1641,9 +1644,10 @@ form* and then read back out of Core as a raw event.
 
 `cargo build --workspace`, `cargo test --workspace` (155 tests),
 `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --
---check`, `cargo audit --deny warnings`, the `wasm32-unknown-unknown`
-cross-compile of all seven WASM-facing crates, and `meta doctor` / `meta build`
-/ `meta test` all pass.
+--check`, `cargo audit --deny warnings` (since replaced by `cargo deny check
+advisories`, see C.4), the `wasm32-unknown-unknown` cross-compile of all
+seven WASM-facing crates, and `meta doctor` / `meta build` / `meta test` all
+pass.
 
 ### C.2 Corrections to the design
 

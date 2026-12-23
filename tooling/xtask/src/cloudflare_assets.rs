@@ -32,7 +32,7 @@ impl Surface {
         }
     }
 
-    pub fn output(self) -> &'static str {
+    pub const fn output(self) -> &'static str {
         match self {
             Self::Web => ".cloudflare-artifacts/web",
             Self::App => ".cloudflare-artifacts/app",
