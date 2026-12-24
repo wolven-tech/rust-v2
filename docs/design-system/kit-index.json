@@ -902,6 +902,20 @@
           "docs": ""
         },
         {
+          "name": "name",
+          "ty": "Option<String>",
+          "required": false,
+          "default": "Default",
+          "docs": "The `name` attribute. See [`TextField`] for why a form needs it."
+        },
+        {
+          "name": "required",
+          "ty": "bool",
+          "required": false,
+          "default": "false",
+          "docs": ""
+        },
+        {
           "name": "error",
           "ty": "Option<String>",
           "required": false,
@@ -1237,6 +1251,20 @@
           "required": false,
           "default": "false",
           "docs": ""
+        },
+        {
+          "name": "name",
+          "ty": "Option<String>",
+          "required": false,
+          "default": "Default",
+          "docs": "The `name` attribute. A native form POST sends `name=value` only while\nthe box is checked, and nothing at all for a nameless box."
+        },
+        {
+          "name": "value",
+          "ty": "Option<String>",
+          "required": false,
+          "default": "Default",
+          "docs": "Sent with `name` when checked; browsers send `on` when it is absent."
         },
         {
           "name": "onchange",
