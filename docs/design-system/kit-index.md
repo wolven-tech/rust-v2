@@ -272,6 +272,8 @@ Pinned by tests:
 | `disabled` | `bool` | `false` |  |
 | `rows` | `u32` | `6` |  |
 | `placeholder` | `String` | `Default` |  |
+| `name` | `Option<String>` | `Default` | The `name` attribute. See [`TextField`] for why a form needs it. |
+| `required` | `bool` | `false` |  |
 | `error` | `Option<String>` | `Default` |  |
 | `oninput` | `EventHandler<FormEvent>` | required |  |
 
@@ -402,6 +404,8 @@ saying which ones are worth choosing.
 | `count` | `Option<usize>` | `Default` | How many records this option would match right now. Rendered to the right, dimmed when nought. |
 | `basis` | `Option<String>` | `Default` | Where the value came from, when it was derived rather than recorded — "headcount band, not revenue". Shown under the label and bound as the box's description, so the reader can disagree with a judgement the data did not actually make. A `title` would hide it from touch and most screen readers. |
 | `disabled` | `bool` | `false` |  |
+| `name` | `Option<String>` | `Default` | The `name` attribute. A native form POST sends `name=value` only while the box is checked, and nothing at all for a nameless box. |
+| `value` | `Option<String>` | `Default` | Sent with `name` when checked; browsers send `on` when it is absent. |
 | `onchange` | `EventHandler<bool>` | required |  |
 
 Example, `crates/rv2-ui/tests/field_contracts.rs:150`:

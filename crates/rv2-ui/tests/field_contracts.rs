@@ -164,3 +164,40 @@ fn a_derived_checkbox_shows_its_basis_and_binds_it_as_the_description() {
         "{html}"
     );
 }
+
+#[component]
+fn Posted() -> Element {
+    rsx! {
+        TextArea { id: "evidence", label: "Evidence", value: "", name: "evidence", required: true, oninput: |_| {} }
+        TextArea { id: "unnamed", label: "Unnamed", value: "", oninput: |_| {} }
+        Checkbox { label: "From the academy", checked: false, name: "from_academy", value: "1", onchange: |_| {} }
+    }
+}
+
+#[test]
+fn text_areas_and_checkboxes_carry_the_name_a_native_form_post_sends() {
+    let html = render(Posted);
+    let evidence = control(&html, "textarea", "evidence");
+    assert_eq!(attributes(evidence, "name", "evidence"), 1, "{evidence}");
+    assert!(
+        evidence
+            .split_ascii_whitespace()
+            .any(|a| a == "required" || a.starts_with("required=")),
+        "{evidence}"
+    );
+    let unnamed = control(&html, "textarea", "unnamed");
+    assert!(!unnamed.contains("name="), "{unnamed}");
+    assert!(!unnamed.contains("required"), "{unnamed}");
+    let checkbox = html
+        .split("<input")
+        .skip(1)
+        .map(|part| part.split('>').next().unwrap())
+        .find(|part| part.contains("checkbox"))
+        .expect("checkbox rendered");
+    assert_eq!(
+        attributes(checkbox, "name", "from_academy"),
+        1,
+        "{checkbox}"
+    );
+    assert_eq!(attributes(checkbox, "value", "1"), 1, "{checkbox}");
+}
