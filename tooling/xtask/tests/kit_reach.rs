@@ -227,6 +227,17 @@ fn a_script_with_inline_contents_counts_as_an_eval() {
 }
 
 #[test]
+fn a_json_ld_script_is_a_data_block_not_an_eval() {
+    let json_ld = r#"fn v(schema: String) -> Element { rsx! { document::Script { r#type: "application/ld+json", "{schema}" } } }"#;
+    assert_eq!(evals(json_ld), 0);
+    let computed = r#"fn v(kind: String) -> Element { rsx! { Script { r#type: kind, "go()" } } }"#;
+    assert_eq!(evals(computed), 1, "a computed type may be JavaScript");
+    let javascript =
+        r#"fn v() -> Element { rsx! { Script { r#type: "text/javascript", "go()" } } }"#;
+    assert_eq!(evals(javascript), 1);
+}
+
+#[test]
 fn a_document_component_url_counts_unless_it_is_an_asset_or_plain_literal() {
     let code = r#"
         const KIT_CSS: Asset = asset!("/assets/kit.css");
