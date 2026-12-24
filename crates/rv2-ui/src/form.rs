@@ -171,6 +171,10 @@ pub fn TextArea(
     #[props(default = false)] disabled: bool,
     #[props(default = 6)] rows: u32,
     #[props(default)] placeholder: String,
+    /// The `name` attribute. See [`TextField`] for why a form needs it.
+    #[props(default)]
+    name: Option<String>,
+    #[props(default = false)] required: bool,
     #[props(default)] error: Option<String>,
     oninput: EventHandler<FormEvent>,
 ) -> Element {
@@ -184,6 +188,8 @@ pub fn TextArea(
                 "aria-describedby": description,
                 "aria-invalid": invalid,
                 disabled,
+                name,
+                required,
                 class: "{FIELD_BASE}",
                 rows: "{rows}",
                 placeholder: "{placeholder}",
@@ -411,6 +417,13 @@ pub fn Checkbox(
     #[props(default)]
     basis: Option<String>,
     #[props(default = false)] disabled: bool,
+    /// The `name` attribute. A native form POST sends `name=value` only while
+    /// the box is checked, and nothing at all for a nameless box.
+    #[props(default)]
+    name: Option<String>,
+    /// Sent with `name` when checked; browsers send `on` when it is absent.
+    #[props(default)]
+    value: Option<String>,
     onchange: EventHandler<bool>,
 ) -> Element {
     let empty = count == Some(0);
@@ -425,6 +438,8 @@ pub fn Checkbox(
                     class: "h-4 w-4 rounded border-rule text-ink focus:ring-2 focus:ring-accent",
                     checked,
                     disabled,
+                    name,
+                    value,
                     aria_describedby: described_by,
                     onchange: move |event| onchange.call(event.checked()),
                 }
