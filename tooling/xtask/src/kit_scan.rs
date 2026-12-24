@@ -15,7 +15,8 @@
 //!   either and the scanner cannot read the script behind them: a
 //!   `#[wasm_bindgen(inline_js = …)]` or `#[wasm_bindgen(module = …)]`
 //!   attribute; a `Script` document component with inline contents, which
-//!   dioxus-web appends to the head as a `script` element; and a web-sys
+//!   dioxus-web appends to the head as a `script` element, unless a literal
+//!   `type` makes it a data block such as JSON-LD; and a web-sys
 //!   `create_element`/`create_element_ns` whose tag is `"script"` or not a
 //!   string literal.
 //! - `raw_html`: identifiers that write HTML from a string.
@@ -302,6 +303,30 @@ fn script_tag(args: TokenStream, index: usize) -> bool {
     }
 }
 
+/// True when a `Script` body sets `type` to a literal that makes the element a
+/// data block (`application/ld+json`, say): the browser never runs its text, so
+/// `script-src` does not apply. A computed `type` is assumed to run.
+fn data_block(body: &[TokenTree]) -> bool {
+    body.iter().enumerate().any(|(i, token)| {
+        matches!(token, TokenTree::Ident(id) if id == "r#type" || id == "type")
+            && lone_colon(body, i + 1)
+            && match body.get(i + 2) {
+                Some(TokenTree::Literal(lit)) => {
+                    string_value(&lit.to_string()).is_some_and(|kind| {
+                        let kind = kind.trim().to_ascii_lowercase();
+                        !(kind.is_empty()
+                            || ["module", "importmap", "speculationrules"].contains(&kind.as_str())
+                            || ["javascript", "ecmascript", "jscript", "livescript"]
+                                .iter()
+                                .any(|js| kind.contains(js)))
+                    })
+                }
+                _ => false,
+            }
+            && !matches!(body.get(i + 3), Some(t) if !matches!(t, TokenTree::Punct(p) if p.as_char() == ','))
+    })
+}
+
 /// A literal URL whose scheme runs script or inlines a document.
 fn scheme_literal(value: &[&TokenTree]) -> bool {
     match value {
@@ -482,6 +507,7 @@ impl Walk<'_> {
     /// `href` and `src` on a document component, and a `Script`'s inline contents.
     fn document_body(&mut self, component: &str, body: TokenStream) {
         let tokens: Vec<TokenTree> = body.into_iter().collect();
+        let runs = component == "Script" && !data_block(&tokens);
         let mut i = 0;
         while i < tokens.len() {
             let name = match &tokens[i] {
@@ -492,7 +518,7 @@ impl Walk<'_> {
             let attribute = name.is_some() && lone_colon(&tokens, i + 1);
             if !attribute {
                 // Anything that is not `name: value` is a child: the script's text.
-                if component == "Script" && !punct(tokens.get(i), ',') {
+                if runs && !punct(tokens.get(i), ',') {
                     self.scan.evals += 1;
                     return;
                 }

@@ -71,7 +71,7 @@ pub fn SingleRunStatusCardDemo() -> Element {
                 run_phase: RunPhase::Standby,
                 phase_label: Some("Starting".to_string()),
                 worker_identity: WorkerIdentity { display_label: "Build agent".into(), role_label: Some("Builder".into()), mark: None },
-                clock_ms: Some(gallery_now()),
+                clock_ms: Some(NOW_MS),
                 read_only: true,
             }
         }

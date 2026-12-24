@@ -762,6 +762,19 @@
   grid-template-columns: 19% minmax(0, 1fr);
 }
 
+/* `bare` drops the sidebar and `read_only` the palette and settings panel; a
+   column kept for an absent child puts the board in the 170px or 19% track. */
+.kit-ac:not(:has(> .kit-ac__side)),
+.kit-ac__body:not(:has(> .kit-ac__palette, > .kit-ac__config)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A bare canvas is an island sized by its host; the 640px floor would push the
+   minimap and zoom controls under the host's clip. */
+.kit-ac:not(:has(> .kit-ac__side)) {
+  min-height: 0;
+}
+
 .kit-ac__runclose {
   margin-left: 4px;
 }
