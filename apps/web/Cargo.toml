@@ -27,7 +27,10 @@ web = ["dioxus/web"]
 
 [dependencies]
 dioxus = { workspace = true, features = ["fullstack", "launch", "lib", "router"] }
+rv2-affect.workspace = true
 rv2-gallery.workspace = true
+rv2-kit.workspace = true
+rv2-shadcn.workspace = true
 rv2-ui.workspace = true
 rv2-a2ui.workspace = true
 rv2-a2ui-dioxus.workspace = true

@@ -16,6 +16,7 @@ members = [
   "crates/rv2-gallery",
   "crates/rv2-jobs",
   "crates/rv2-kit",
+  "crates/rv2-shadcn",
   "crates/rv2-shared",
   "crates/rv2-ui",
   "tooling/isa",
@@ -200,6 +201,7 @@ rv2-gallery = { path = "crates/rv2-gallery" }
 rv2-jobs = { path = "crates/rv2-jobs" }
 rv2-shared = { path = "crates/rv2-shared" }
 rv2-affect = { path = "crates/rv2-affect" }
+rv2-shadcn = { path = "crates/rv2-shadcn" }
 rv2-kit = { path = "crates/rv2-kit" }
 rv2-ui = { path = "crates/rv2-ui" }
 

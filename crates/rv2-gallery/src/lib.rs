@@ -9,6 +9,7 @@
 pub mod affect;
 pub mod kit;
 pub mod registry;
+pub mod shadcn;
 
 /// The rv2 register bridge the demos need to pick up their colours. Re-exported so
 /// a host that only depends on this crate can mount it.

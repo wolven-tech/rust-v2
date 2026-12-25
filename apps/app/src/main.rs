@@ -19,6 +19,8 @@ fn App() -> Element {
         document::Meta { name: "robots", content: "noindex,nofollow,noarchive" }
         document::Link { rel: "icon", r#type: "image/svg+xml", href: FAVICON }
         document::Link { rel: "stylesheet", href: TAILWIND }
+        rv2_affect::Rv2Theme {}
+        rv2_shadcn::ShadcnTheme {}
         Router::<Route> {}
     }
 }

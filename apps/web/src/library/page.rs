@@ -43,16 +43,14 @@ fn Preview(item: Item, dark: bool, phone: bool) -> Element {
 }
 
 fn source_label(entry: &Entry) -> &'static str {
-    match entry.source {
-        Source::Kit => "rv2-kit",
-        Source::Affect => "rv2-affect",
-    }
+    entry.source.label()
 }
 
 fn import_line(entry: &Entry) -> String {
     match entry.source {
         Source::Kit => format!("use {}::{};", entry.module_path, entry.name),
         Source::Affect => format!("use {};", entry.module_path),
+        Source::Shadcn => format!("use {}::{};", entry.module_path, entry.name),
     }
 }
 
@@ -109,8 +107,11 @@ fn Details(item: Item) -> Element {
                     dd {
                         if let Some(spec) = entry.spec {
                             code { "{spec}" }
-                        } else {
-                            Text { tone: Tone::Muted, "None. rv2-affect ports the affectUI components." }
+                        } else if let Some(provenance) = entry.source.provenance() {
+                            Text { tone: Tone::Muted, "None. {provenance}" }
+                            if let Some(upstream) = entry.upstream_path() {
+                                code { "{upstream}" }
+                            }
                         }
                     }
                 }
@@ -145,10 +146,12 @@ pub fn ComponentDetail(slug: String) -> Element {
     let next = all.get(position + 1).copied();
     let nearby = neighbours(&all, entry);
     let heading = format!("{} | Component library | {PUBLIC_PRODUCT_NAME}", entry.name);
-    let width_label = if phone() {
-        "Phone, 390px"
-    } else {
-        "Full width"
+    // rv2-shadcn's responsive classes are viewport media queries, so a
+    // 390 px stage narrows the block but leaves its breakpoints on the window.
+    let width_label = match (phone(), entry.source) {
+        (true, Source::Shadcn) => "Phone width only: breakpoints follow the window",
+        (true, _) => "Phone, 390px",
+        (false, _) => "Full width",
     };
 
     rsx! {

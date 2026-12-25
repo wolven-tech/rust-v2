@@ -1,0 +1,82 @@
+/* shadcn's semantic variables pointed at rv2's registers (ADR 006, theme
+ * bridge). Each keeps shadcn's neutral value as its fallback, AF4's rule: a
+ * `var()` naming a register the app never emitted would otherwise be invalid
+ * rather than fall back.
+ *
+ * rv2's registers are light-only, so the dark block sets shadcn's dark
+ * neutrals directly. Declared on [data-theme] too, so a theme set on a subtree
+ * re-resolves the variables there. */
+:root,
+[data-theme] {
+  --sh-radius: 0.625rem;
+
+  --sh-color-background: var(--color-surface, oklch(1 0 0));
+  --sh-color-foreground: var(--color-ink, oklch(0.145 0 0));
+  --sh-color-card: var(--color-surface, oklch(1 0 0));
+  --sh-color-card-foreground: var(--color-ink, oklch(0.145 0 0));
+  --sh-color-popover: var(--color-surface, oklch(1 0 0));
+  --sh-color-popover-foreground: var(--color-ink, oklch(0.145 0 0));
+  --sh-color-primary: var(--color-ink, oklch(0.205 0 0));
+  --sh-color-primary-foreground: var(--color-on-ink, oklch(0.985 0 0));
+  --sh-color-secondary: var(--color-raised, oklch(0.97 0 0));
+  --sh-color-secondary-foreground: var(--color-ink, oklch(0.205 0 0));
+  --sh-color-muted: var(--color-raised, oklch(0.97 0 0));
+  --sh-color-muted-foreground: var(--color-ink-muted, oklch(0.556 0 0));
+  --sh-color-accent: var(--color-raised, oklch(0.97 0 0));
+  --sh-color-accent-foreground: var(--color-ink, oklch(0.205 0 0));
+  --sh-color-destructive: var(--color-fault, oklch(0.577 0.245 27.325));
+  --sh-color-success: var(--color-takeable, oklch(0.696 0.17 162.48));
+  --sh-color-overlay: oklch(0 0 0);
+  --sh-color-border: var(--color-rule-soft, oklch(0.922 0 0));
+  --sh-color-input: var(--color-rule-soft, oklch(0.922 0 0));
+  --sh-color-ring: var(--color-accent, oklch(0.708 0 0));
+  --sh-color-chart-1: oklch(0.646 0.222 41.116);
+  --sh-color-chart-2: oklch(0.6 0.118 184.704);
+  --sh-color-chart-3: oklch(0.398 0.07 227.392);
+  --sh-color-chart-4: oklch(0.828 0.189 84.429);
+  --sh-color-chart-5: oklch(0.769 0.188 70.08);
+  --sh-color-sidebar: var(--color-ground, oklch(0.985 0 0));
+  --sh-color-sidebar-foreground: var(--color-ink, oklch(0.145 0 0));
+  --sh-color-sidebar-primary: var(--color-ink, oklch(0.205 0 0));
+  --sh-color-sidebar-primary-foreground: var(--color-on-ink, oklch(0.985 0 0));
+  --sh-color-sidebar-accent: var(--color-raised, oklch(0.97 0 0));
+  --sh-color-sidebar-accent-foreground: var(--color-ink, oklch(0.205 0 0));
+  --sh-color-sidebar-border: var(--color-rule-soft, oklch(0.922 0 0));
+  --sh-color-sidebar-ring: var(--color-accent, oklch(0.708 0 0));
+}
+
+.dark,
+[data-theme="dark"] {
+  --sh-color-background: oklch(0.145 0 0);
+  --sh-color-foreground: oklch(0.985 0 0);
+  --sh-color-card: oklch(0.205 0 0);
+  --sh-color-card-foreground: oklch(0.985 0 0);
+  --sh-color-popover: oklch(0.205 0 0);
+  --sh-color-popover-foreground: oklch(0.985 0 0);
+  --sh-color-primary: oklch(0.922 0 0);
+  --sh-color-primary-foreground: oklch(0.205 0 0);
+  --sh-color-secondary: oklch(0.269 0 0);
+  --sh-color-secondary-foreground: oklch(0.985 0 0);
+  --sh-color-muted: oklch(0.269 0 0);
+  --sh-color-muted-foreground: oklch(0.708 0 0);
+  --sh-color-accent: oklch(0.269 0 0);
+  --sh-color-accent-foreground: oklch(0.985 0 0);
+  --sh-color-destructive: oklch(0.704 0.191 22.216);
+  --sh-color-success: oklch(0.765 0.177 163.223);
+  --sh-color-border: oklch(1 0 0 / 10%);
+  --sh-color-input: oklch(1 0 0 / 15%);
+  --sh-color-ring: oklch(0.556 0 0);
+  --sh-color-chart-1: oklch(0.488 0.243 264.376);
+  --sh-color-chart-2: oklch(0.696 0.17 162.48);
+  --sh-color-chart-3: oklch(0.769 0.188 70.08);
+  --sh-color-chart-4: oklch(0.627 0.265 303.9);
+  --sh-color-chart-5: oklch(0.645 0.246 16.439);
+  --sh-color-sidebar: oklch(0.205 0 0);
+  --sh-color-sidebar-foreground: oklch(0.985 0 0);
+  --sh-color-sidebar-primary: oklch(0.488 0.243 264.376);
+  --sh-color-sidebar-primary-foreground: oklch(0.985 0 0);
+  --sh-color-sidebar-accent: oklch(0.269 0 0);
+  --sh-color-sidebar-accent-foreground: oklch(0.985 0 0);
+  --sh-color-sidebar-border: oklch(1 0 0 / 10%);
+  --sh-color-sidebar-ring: oklch(0.556 0 0);
+}

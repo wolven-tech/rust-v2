@@ -783,47 +783,50 @@ pub fn WorkspaceFrame(
                         }
                     }
 
-                    div { class: "kit-frame__account",
-                        button {
-                            id: "{frame_id}-account",
-                            r#type: "button",
-                            class: "kit-frame__account-btn",
-                            "aria-haspopup": "menu",
-                            "aria-expanded": account_open().to_string(),
-                            "aria-label": "Account menu for {account_name}",
-                            onclick: move |_| account_open.set(!account_open()),
-                            span { class: "kit-frame__avatar", aria_hidden: "true",
-                                if let Some(url) = account.as_ref().and_then(|a| a.avatar_url.clone()) {
-                                    img { src: "{url}", alt: "" }
-                                } else {
-                                    "{account_initial}"
-                                }
-                            }
-                            span { class: "kit-frame__label", "{account_name}" }
-                        }
-                        if account_open() {
-                            div { class: "kit-frame__menu", role: "menu", aria_label: "Account",
-                                if let Some(acc) = account.clone() {
-                                    div { class: "kit-frame__menu-head",
-                                        span { class: "kit-frame__menu-name", "{acc.name}" }
-                                        if let Some(email) = acc.email.clone() {
-                                            span { class: "kit-frame__menu-email", "{email}" }
-                                        }
+                    // Without an account there is nothing to show or open.
+                    if account.is_some() {
+                        div { class: "kit-frame__account",
+                            button {
+                                id: "{frame_id}-account",
+                                r#type: "button",
+                                class: "kit-frame__account-btn",
+                                "aria-haspopup": "menu",
+                                "aria-expanded": account_open().to_string(),
+                                "aria-label": "Account menu for {account_name}",
+                                onclick: move |_| account_open.set(!account_open()),
+                                span { class: "kit-frame__avatar", aria_hidden: "true",
+                                    if let Some(url) = account.as_ref().and_then(|a| a.avatar_url.clone()) {
+                                        img { src: "{url}", alt: "" }
+                                    } else {
+                                        "{account_initial}"
                                     }
                                 }
-                                for entry in ["Language", "Theme", "Connected services", "Preferences", "Installed apps", "Release notes", "Help", "Sign out"] {
-                                    button {
-                                        key: "{entry}",
-                                        r#type: "button",
-                                        role: "menuitem",
-                                        class: "kit-frame__menu-item",
-                                        onclick: move |_| {
-                                            account_open.set(false);
-                                            if let Some(h) = &on_navigate {
-                                                h.call(entry.to_string());
+                                span { class: "kit-frame__label", "{account_name}" }
+                            }
+                            if account_open() {
+                                div { class: "kit-frame__menu", role: "menu", aria_label: "Account",
+                                    if let Some(acc) = account.clone() {
+                                        div { class: "kit-frame__menu-head",
+                                            span { class: "kit-frame__menu-name", "{acc.name}" }
+                                            if let Some(email) = acc.email.clone() {
+                                                span { class: "kit-frame__menu-email", "{email}" }
                                             }
-                                        },
-                                        "{entry}"
+                                        }
+                                    }
+                                    for entry in ["Language", "Theme", "Connected services", "Preferences", "Installed apps", "Release notes", "Help", "Sign out"] {
+                                        button {
+                                            key: "{entry}",
+                                            r#type: "button",
+                                            role: "menuitem",
+                                            class: "kit-frame__menu-item",
+                                            onclick: move |_| {
+                                                account_open.set(false);
+                                                if let Some(h) = &on_navigate {
+                                                    h.call(entry.to_string());
+                                                }
+                                            },
+                                            "{entry}"
+                                        }
                                     }
                                 }
                             }

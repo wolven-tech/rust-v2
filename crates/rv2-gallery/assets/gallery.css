@@ -79,3 +79,7 @@
 .gl-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid #0000000f; font-size: 12px; opacity: 0.8; }
 .gl[data-theme="dark"] .gl-foot { border-color: #ffffff14; }
 @media (max-width: 480px) { .gl-stage { padding: 16px 12px; } .gl-card { padding: 16px; gap: 20px; } }
+.gl-page { position: relative; height: 640px; overflow: auto; border-radius: 8px; transform: translateZ(0); box-shadow: 0 0 0 1px #0000000d; }
+.gl[data-theme="dark"] .gl-page { box-shadow: 0 0 0 1px #ffffff14; }
+/* A full-page block's root is min-h-svh; inside the frame, fill the frame instead. */
+.gl-page > div { min-height: 100%; }

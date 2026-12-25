@@ -23,10 +23,11 @@ pub const RATCHET: &str = "tooling/xtask/kit-eval-ratchet.txt";
 
 /// The crates the apps render from, and the marketing app and gallery that
 /// eval directly; each is scanned under `src/`.
-pub const CRATES: [&str; 5] = [
+pub const CRATES: [&str; 6] = [
     "crates/rv2-ui",
     "crates/rv2-affect",
     "crates/rv2-kit",
+    "crates/rv2-shadcn",
     "crates/rv2-gallery",
     "apps/web",
 ];

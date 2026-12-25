@@ -1,0 +1,10 @@
+# Root components that no row of docs/design-system/equivalents.md names, per
+# crate. A count may only fall: add the root to a row, then lower the line.
+# The target is 0 for every crate; each crate's page under
+# docs/design-system/library/ lists its unmapped roots. rv2-ui counts only
+# instructions, not the motion showcase (UI9).
+# See tooling/isa/src/equivalents.rs and docs/architecture/006-rv2-shadcn-and-library-index.md.
+rv2-affect 24
+rv2-kit 185
+rv2-shadcn 0
+rv2-ui 43
