@@ -124,15 +124,10 @@ client-side routing.
 | `disabled` | `bool` | `false` | Renders the link with no `href`. `pointer-events: none` alone, which is what the hand-written version did, stops a mouse and nothing else: the link stays in the tab order and Enter still follows it. An anchor without an `href` is not focusable and cannot be followed at all, which is what "disabled" has to mean. |
 | `children` | `Element` | — |  |
 
-Example, `apps/app/src/views.rs:393`:
+Example, `apps/web/src/pages/home.rs:60`:
 
 ```rust
-LinkButton {
-    href: format!("{}/auth/oauth/google/start?return_to=/", rv2_client::api_base()),
-    variant: Variant::Outline,
-    class: "w-full",
-    "Continue with Google"
-}
+LinkButton { href: "/#pricing", size: Size::Large, "Get started" }
 ```
 
 Pinned by tests:
@@ -185,7 +180,7 @@ The arrow is `aria-hidden` — it is decoration, and a screen reader reading
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/page.rs:138`:
+Example, `apps/web/src/library/page.rs:139`:
 
 ```rust
 ArrowLink { href: index, "Back to the library" }
@@ -275,7 +270,7 @@ Pinned by tests:
 | `error` | `Option<String>` | `Default` |  |
 | `oninput` | `EventHandler<FormEvent>` | required |  |
 
-Example, `apps/app/src/views.rs:208`:
+Example, `apps/app/src/views.rs:295`:
 
 ```rust
 TextArea {
@@ -470,7 +465,7 @@ the cheapest navigation a marketing site has, and it needs no router.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/pages/about.rs:19`:
+Example, `apps/web/src/pages/about.rs:21`:
 
 ```rust
 Section {
@@ -509,22 +504,27 @@ padding — never for its width, which is what [`Width`] is for.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/app/src/views.rs:87`:
+Example, `apps/app/src/runway.rs:84`:
 
 ```rust
-Container {
-    if let Some(message) = sign_out_error() {
-        ErrorBanner { message: "Sign-out failed, so you are still signed in: {message}" }
-    }
-    match &*bootstrap.read() {
-        Some(Err(error)) => rsx! {
-            ErrorBanner {
-                message: "Could not reach the API: {error}",
-                onretry: move |_| bootstrap.restart(),
-            }
-        },
-        _ => rsx! { Outlet::<Route> {} },
-    }
+Container { class: "py-6",
+PageHeader {
+title: "Runway",
+subtitle: "An A2UI surface: apps/api places the components, this page renders them from the rv2 catalog.",
+}
+if let Some(message) = error() {
+ErrorBanner { message }
+}
+match &*opening.read() {
+Some(Err(failure)) if failure.is_unauthenticated() => rsx! { SessionExpired {} },
+Some(Err(failure)) => rsx! {
+ErrorBanner {
+message: failure.to_string(),
+onretry: move |_| opening.restart(),
+}
+},
+_ => rsx! { A2uiSurface { surfaces, surface_id: SURFACE, on_action } },
+}
 }
 ```
 
@@ -591,7 +591,7 @@ Horizontal rule.
 |---|---|---|---|
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/pages/about.rs:37`:
+Example, `apps/web/src/pages/about.rs:58`:
 
 ```rust
 Divider {}
@@ -614,7 +614,7 @@ the same place.
 |---|---|---|---|
 | `items` | `Vec<QandA>` | required |  |
 
-Example, `apps/web/src/pages/home.rs:142`:
+Example, `apps/web/src/pages/home.rs:201`:
 
 ```rust
 Faq {
@@ -712,10 +712,10 @@ to `<h3>` would put a meaningless entry in the document outline.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:43`:
+Example, `apps/web/src/library/index.rs:60`:
 
 ```rust
-Eyebrow { "rv2-kit and rv2-affect" }
+Eyebrow { "{crates}" }
 ```
 
 
@@ -729,7 +729,7 @@ Eyebrow { "rv2-kit and rv2-affect" }
 | `subtitle` | `Option<String>` | `Default` |  |
 | `actions` | `Option<Element>` | `Default` |  |
 
-Example, `apps/app/src/runway.rs:66`:
+Example, `apps/app/src/runway.rs:85`:
 
 ```rust
 PageHeader {
@@ -858,7 +858,7 @@ the most common way a list UI lies to the user.
 | `description` | `Option<String>` | `Default` |  |
 | `action` | `Option<Element>` | `Default` |  |
 
-Example, `apps/app/src/views.rs:232`:
+Example, `apps/app/src/views.rs:319`:
 
 ```rust
 EmptyState {
@@ -876,7 +876,7 @@ EmptyState {
 |---|---|---|---|
 | `lines` | `u32` | `3` |  |
 
-Example, `apps/app/src/views.rs:223`:
+Example, `apps/app/src/views.rs:310`:
 
 ```rust
 Skeleton { lines: 4 }
@@ -892,7 +892,7 @@ Skeleton { lines: 4 }
 | `message` | `String` | required |  |
 | `onretry` | `Option<EventHandler<MouseEvent>>` | `Default` |  |
 
-Example, `apps/app/src/runway.rs:71`:
+Example, `apps/app/src/runway.rs:90`:
 
 ```rust
 ErrorBanner { message }
@@ -922,10 +922,11 @@ navigation outside this component.
 | `menu_label` | `String` | `"Menu".to_string()` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/app/src/views.rs:74`:
+Example, `apps/app/src/views.rs:88`:
 
 ```rust
 ProductHeader {
+    class: "h-(--rv2-app-header-h)",
     brand: PUBLIC_PRODUCT_NAME,
     brand_href: PUBLIC_SITE_URL,
     brand_subtitle: "Application",
@@ -958,7 +959,7 @@ Compact route, policy, or article index.
 | `current` | `Option<String>` | `Default` |  |
 | `class` | `String` | `Default` |  |
 
-Example, `apps/web/src/pages/about.rs:27`:
+Example, `apps/web/src/pages/about.rs:29`:
 
 ```rust
 NavigationRail {
@@ -1062,7 +1063,7 @@ belongs here.
 | `media` | `Option<Element>` | `Default` | Illustration or screenshot, rendered beside the copy on wide screens. |
 | `level` | `u8` | `1` | The headline's heading level; 1 unless the page has its own `h1`. |
 
-Example, `apps/web/src/pages/home.rs:32`:
+Example, `apps/web/src/pages/home.rs:54`:
 
 ```rust
 Hero {
@@ -1073,6 +1074,24 @@ Hero {
     actions: rsx! {
         LinkButton { href: "/#pricing", size: Size::Large, "Get started" }
         ArrowLink { href: "/#how-it-works", "See how it works" }
+    },
+    media: rsx! {
+        IntegrationArcFlow {
+            label: "AllSource at the centre of every app in the workspace",
+            hub: Hub {
+                title: "AllSource".to_string(),
+                subtitle: "The event log".to_string(),
+            },
+            integrations: WRITES_TO
+                .iter()
+                .map(|(id, label)| Integration {
+                    id: (*id).to_string(),
+                    label: (*label).to_string(),
+                    status: IntegrationStatus::Live,
+                    logo: None,
+                })
+                .collect::<Vec<_>>(),
+        }
     },
 }
 ```
@@ -1091,7 +1110,7 @@ Numbered card in a feature grid.
 | `step` | `Option<u8>` | `Default` |  |
 | `action` | `Option<Element>` | `Default` | Trailing link, e.g. an `ArrowLink`. |
 
-Example, `apps/web/src/pages/home.rs:63`:
+Example, `apps/web/src/pages/home.rs:122`:
 
 ```rust
 FeatureCard {
@@ -1119,7 +1138,7 @@ a step is inserted.
 |---|---|---|---|
 | `steps` | `Vec<Step>` | required |  |
 
-Example, `apps/web/src/pages/home.rs:49`:
+Example, `apps/web/src/pages/home.rs:108`:
 
 ```rust
 StepList {
@@ -1179,7 +1198,7 @@ One-off or subscription price block.
 | `action` | `Option<Element>` | `Default` |  |
 | `note` | `Option<String>` | `Default` |  |
 
-Example, `apps/web/src/pages/home.rs:113`:
+Example, `apps/web/src/pages/home.rs:172`:
 
 ```rust
 PricingCard {
@@ -1447,7 +1466,7 @@ toggles.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:49`:
+Example, `apps/web/src/library/index.rs:66`:
 
 ```rust
 ChipGroup { label: "Filter by group", class: "lib-chips",
@@ -1487,7 +1506,7 @@ colour alone.
 | `onclick` | `Option<EventHandler<MouseEvent>>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/index.rs:50`:
+Example, `apps/web/src/library/index.rs:67`:
 
 ```rust
 Chip {

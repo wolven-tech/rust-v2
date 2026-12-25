@@ -1,0 +1,72 @@
+/* Tailwind source for rv2-shadcn's own stylesheet (ADR 006, styling).
+ *
+ * Compiled by `cargo xtask styles` into `shadcn.css`, which `ShadcnTheme`
+ * links. `prefix(sh)` gives every utility and theme variable an `sh` prefix
+ * (`sh:bg-primary`, `--sh-color-primary`), so nothing here can collide with an
+ * app's own Tailwind build or with rv2-ui's `--color-accent`. Only this crate's
+ * sources are scanned: an app never names the crate in its own `@source`.
+ *
+ * Preflight is not here: it compiles from `base-input.css` into
+ * `shadcn-base.css`, linked only by `ShadcnTheme { base: true }`, so an rv2
+ * app with its own Tailwind build does not load it twice. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(sh);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../src";
+
+/* `sh:dark:` follows rv2's theme attribute, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* shadcn's neutral values, the fallbacks when no rv2 register is set. The
+ * bridge below re-points each at an rv2 register. */
+@theme {
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.145 0 0);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.145 0 0);
+  --color-popover: oklch(1 0 0);
+  --color-popover-foreground: oklch(0.145 0 0);
+  --color-primary: oklch(0.205 0 0);
+  --color-primary-foreground: oklch(0.985 0 0);
+  --color-secondary: oklch(0.97 0 0);
+  --color-secondary-foreground: oklch(0.205 0 0);
+  --color-muted: oklch(0.97 0 0);
+  --color-muted-foreground: oklch(0.556 0 0);
+  --color-accent: oklch(0.97 0 0);
+  --color-accent-foreground: oklch(0.205 0 0);
+  --color-destructive: oklch(0.577 0.245 27.325);
+  --color-success: oklch(0.696 0.17 162.48);
+  --color-overlay: oklch(0 0 0);
+  --color-border: oklch(0.922 0 0);
+  --color-input: oklch(0.922 0 0);
+  --color-ring: oklch(0.708 0 0);
+  --color-chart-1: oklch(0.646 0.222 41.116);
+  --color-chart-2: oklch(0.6 0.118 184.704);
+  --color-chart-3: oklch(0.398 0.07 227.392);
+  --color-chart-4: oklch(0.828 0.189 84.429);
+  --color-chart-5: oklch(0.769 0.188 70.08);
+  --color-sidebar: oklch(0.985 0 0);
+  --color-sidebar-foreground: oklch(0.145 0 0);
+  --color-sidebar-primary: oklch(0.205 0 0);
+  --color-sidebar-primary-foreground: oklch(0.985 0 0);
+  --color-sidebar-accent: oklch(0.97 0 0);
+  --color-sidebar-accent-foreground: oklch(0.205 0 0);
+  --color-sidebar-border: oklch(0.922 0 0);
+  --color-sidebar-ring: oklch(0.708 0 0);
+
+  --radius-sm: calc(var(--sh-radius) - 4px);
+  --radius-md: calc(var(--sh-radius) - 2px);
+  --radius-lg: var(--sh-radius);
+  --radius-xl: calc(var(--sh-radius) + 4px);
+  --radius-2xl: calc(var(--sh-radius) + 8px);
+
+  --animate-accordion-down: sh-accordion-down 0.2s ease-out;
+  --animate-accordion-up: sh-accordion-up 0.2s ease-out;
+  --animate-caret-blink: sh-caret-blink 1.25s ease-out infinite;
+}
+
+/* After @theme and unlayered, so the bridge wins over the defaults above. */
+@import "./rv2-bridge.css";
+@import "./animate.css";
+@import "./utilities.css";

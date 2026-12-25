@@ -1,6 +1,6 @@
 [package]
 name = "rv2-gallery"
-description = "Live preview gallery for rv2-kit and rv2-affect: one demo per item, and the registry the public site browses. WASM-safe, opt-in."
+description = "Live preview gallery for rv2-kit, rv2-affect and rv2-shadcn: one demo per item, and the registry the public site browses. WASM-safe, opt-in."
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
@@ -14,4 +14,5 @@ workspace = true
 dioxus = { workspace = true, default-features = false, features = ["lib", "mounted"] }
 rv2-affect.workspace = true
 rv2-kit.workspace = true
+rv2-shadcn.workspace = true
 serde_json.workspace = true

@@ -1,0 +1,48 @@
+[package]
+name = "rv2-shadcn"
+description = "Dioxus port of shadcn/ui's MIT new-york-v4 registry, pinned at shadcn-ui/ui b37b8de86abf8da35698ac8a0249118959330ed6. WASM-safe (layer 2), opt-in, ships its own compiled sh:-prefixed stylesheet."
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# Same renderer-agnostic set as rv2-ui: the apps choose `web` / `fullstack`.
+dioxus = { workspace = true, default-features = false, features = ["lib", "mounted"] }
+# Only for the pure placement functions `popover::{place, flip_side}` and their types.
+rv2-affect.workspace = true
+
+# Browser calls go through web-sys, never `document::eval` (ADR 006): the crate
+# holds no line in tooling/xtask/kit-eval-ratchet.txt. `Location` is needed by
+# dioxus-web 0.7.10 and not enabled by it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+futures-channel.workspace = true
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = [
+  "AddEventListenerOptions",
+  "Document",
+  "DomRect",
+  "Element",
+  "Event",
+  "EventTarget",
+  "HtmlDialogElement",
+  "HtmlDocument",
+  "HtmlElement",
+  "KeyboardEvent",
+  "Location",
+  "MediaQueryList",
+  "MediaQueryListEvent",
+  "MouseEvent",
+  "Node",
+  "PointerEvent",
+  "ScrollBehavior",
+  "ScrollToOptions",
+  "Window",
+] }
+
+[dev-dependencies]
+dioxus-ssr.workspace = true

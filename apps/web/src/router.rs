@@ -19,16 +19,22 @@ pub(crate) enum Route {
     Home {},
     #[route("/about")]
     About {},
+    // isa-compose-ok: gallery the motion showcase is the kit's own demo
     #[route("/motion")]
     Motion {},
+    // isa-compose-ok: gallery the rv2-ui instruction set, shown as itself
     #[route("/kit")]
     Kit {},
+    // isa-compose-ok: gallery the public A2UI collection
     #[route("/a2ui")]
     Collection {},
+    // isa-compose-ok: gallery the component library index
     #[route("/components")]
     ComponentsIndex {},
+    // isa-compose-ok: gallery one component library item
     #[route("/components/:slug")]
     ComponentDetail { slug: String },
+    // isa-compose-ok: not-found the fallback for every unknown path
     #[route("/:..segments")]
     NotFound { segments: Vec<String> },
 }
@@ -59,6 +65,8 @@ async fn static_routes() -> Result<Vec<String>, ServerFnError> {
 pub(crate) fn App() -> Element {
     rsx! {
         document::Stylesheet { href: TAILWIND }
+        rv2_affect::Rv2Theme {}
+        rv2_shadcn::ShadcnTheme {}
         Router::<Route> {}
     }
 }

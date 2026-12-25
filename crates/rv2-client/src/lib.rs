@@ -197,6 +197,13 @@ struct SignInRequest<'a> {
     password: &'a str,
 }
 
+#[derive(serde::Serialize)]
+struct SignUpRequest<'a> {
+    name: &'a str,
+    email: &'a str,
+    password: &'a str,
+}
+
 /// `POST /auth/sign-in/email`.
 ///
 /// On success better-auth sets the **HttpOnly session cookie**; that is the
@@ -228,6 +235,24 @@ struct SignInRequest<'a> {
 pub async fn sign_in(email: &str, password: &str) -> Result<(), ApiError> {
     let url = format!("{}/auth/sign-in/email", api_base());
     let body = SignInRequest { email, password };
+    discard_body(authed(Request::post(&url)).json(&body)?).await
+}
+
+/// `POST /auth/sign-up/email`: creates the account and, like sign-in, sets the
+/// HttpOnly session cookie, so the caller is signed in when it returns.
+///
+/// # Errors
+///
+/// [`ApiError`]; an address already registered or a password under the
+/// minimum length surface as `Api { status: 4xx, .. }` with better-auth's
+/// message.
+pub async fn sign_up(name: &str, email: &str, password: &str) -> Result<(), ApiError> {
+    let url = format!("{}/auth/sign-up/email", api_base());
+    let body = SignUpRequest {
+        name,
+        email,
+        password,
+    };
     discard_body(authed(Request::post(&url)).json(&body)?).await
 }
 

@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 pub const MARKDOWN: &str = "docs/design-system/kit-index.md";
 pub const JSON: &str = "docs/design-system/kit-index.json";
 pub const KIT_SRC: &str = "crates/rv2-ui/src";
+pub const KIT_CRATE: &str = "rv2-ui";
 const KIT_TESTS: &str = "crates/rv2-ui/tests";
 const ISA_DOC: &str = "docs/architecture/003-ui-semantic-isa.md";
 /// Searched before any other app source, so an example comes from the page
@@ -60,6 +61,31 @@ pub struct Component {
     /// A2UI catalog. A catalog entry is a consumer under UI8.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub a2ui: Option<Vec<Prop>>,
+    /// `rv2-ui`, `rv2-kit`, `rv2-shadcn` or `rv2-affect` (006).
+    #[serde(default)]
+    pub crate_name: String,
+    /// 1 to 4 in that order: the lower tier is the default answer.
+    #[serde(default)]
+    pub tier: u8,
+    /// `<crate>::<module path>::<Name>`, unique across crates.
+    #[serde(default)]
+    pub key: String,
+    /// The Rust import path.
+    #[serde(default)]
+    pub path: String,
+    /// The key of the module's root component when this one is a part.
+    #[serde(default)]
+    pub root: Option<String>,
+    /// From the gallery entry for the component's module.
+    #[serde(default)]
+    pub group: Option<String>,
+    #[serde(default)]
+    pub slug: Option<String>,
+    #[serde(default)]
+    pub spec: Option<String>,
+    /// Keys of the other components in its equivalents row.
+    #[serde(default)]
+    pub alternatives: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
@@ -91,6 +117,8 @@ pub struct Guarantee {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct TypeDoc {
     pub name: String,
+    #[serde(default)]
+    pub crate_name: String,
     pub module: String,
     /// `enum`, `struct` or `fn`.
     pub kind: String,
@@ -186,6 +214,21 @@ pub fn build(root: &Path, mode: Mode) -> Fallible<Index> {
 
     order(&intents, &mut components);
     types.sort_by(|a, b| a.name.cmp(&b.name));
+    let at_root = root_exports(&root.join(KIT_SRC).join("lib.rs"));
+    for component in &mut components {
+        component.crate_name = KIT_CRATE.to_string();
+        component.tier = 1;
+        component.key = format!("{KIT_CRATE}::{}::{}", component.module, component.name);
+        component.path = if at_root.contains(&component.name) {
+            format!("rv2_ui::{}", component.name)
+        } else {
+            format!("rv2_ui::{}::{}", component.module, component.name)
+        };
+    }
+    crate::library::assign_roots(&mut components);
+    for ty in &mut types {
+        ty.crate_name = KIT_CRATE.to_string();
+    }
     let index = Index {
         intents,
         components,
@@ -206,7 +249,37 @@ pub fn build(root: &Path, mode: Mode) -> Fallible<Index> {
     Ok(index)
 }
 
-fn sorted_rust_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+/// The names `lib.rs` re-exports at the crate root, so `rv2_ui::Button`
+/// imports without its module.
+fn root_exports(lib: &Path) -> HashSet<String> {
+    fn names(tree: &syn::UseTree, into: &mut HashSet<String>) {
+        match tree {
+            syn::UseTree::Path(path) => names(&path.tree, into),
+            syn::UseTree::Name(name) => {
+                into.insert(name.ident.to_string());
+            }
+            syn::UseTree::Rename(rename) => {
+                into.insert(rename.rename.to_string());
+            }
+            syn::UseTree::Group(group) => group.items.iter().for_each(|t| names(t, into)),
+            syn::UseTree::Glob(_) => {}
+        }
+    }
+    let mut out = HashSet::new();
+    let Ok(file) = std::fs::read_to_string(lib).map(|t| syn::parse_file(&t)) else {
+        return out;
+    };
+    for item in file.map(|f| f.items).unwrap_or_default() {
+        if let syn::Item::Use(used) = item
+            && matches!(used.vis, syn::Visibility::Public(_))
+        {
+            names(&used.tree, &mut out);
+        }
+    }
+    out
+}
+
+pub(crate) fn sorted_rust_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut files = Vec::new();
     crate::isa::rust_files(dir, &mut files)?;
     files.sort();
@@ -231,7 +304,7 @@ fn order(intents: &[Intent], components: &mut [Component]) {
     components.sort_by(|a, b| (rank(a), &a.module, &a.name).cmp(&(rank(b), &b.module, &b.name)));
 }
 
-fn read_items(
+pub(crate) fn read_items(
     module: &str,
     items: &[syn::Item],
     components: &mut Vec<Component>,
@@ -245,6 +318,7 @@ fn read_items(
             }
             syn::Item::Fn(f) if public(&f.vis) => types.push(TypeDoc {
                 name: f.sig.ident.to_string(),
+                crate_name: String::new(),
                 module: module.to_string(),
                 kind: "fn".to_string(),
                 docs: docs(&f.attrs),
@@ -253,6 +327,7 @@ fn read_items(
             }),
             syn::Item::Enum(e) if public(&e.vis) => types.push(TypeDoc {
                 name: e.ident.to_string(),
+                crate_name: String::new(),
                 module: module.to_string(),
                 kind: "enum".to_string(),
                 docs: docs(&e.attrs),
@@ -272,6 +347,7 @@ fn read_items(
             }),
             syn::Item::Struct(s) if public(&s.vis) => types.push(TypeDoc {
                 name: s.ident.to_string(),
+                crate_name: String::new(),
                 module: module.to_string(),
                 kind: "struct".to_string(),
                 docs: docs(&s.attrs),
@@ -328,7 +404,7 @@ fn read_items(
     }
 }
 
-fn component(module: &str, f: &syn::ItemFn) -> Component {
+pub(crate) fn component(module: &str, f: &syn::ItemFn) -> Component {
     let props = f
         .sig
         .inputs
@@ -365,6 +441,15 @@ fn component(module: &str, f: &syn::ItemFn) -> Component {
         example: None,
         guarantees: Vec::new(),
         a2ui: None,
+        crate_name: String::new(),
+        tier: 0,
+        key: String::new(),
+        path: String::new(),
+        root: None,
+        group: None,
+        slug: None,
+        spec: None,
+        alternatives: Vec::new(),
     }
 }
 
@@ -393,11 +478,11 @@ fn props_default(attr: &syn::Attribute) -> Option<String> {
     }
 }
 
-fn has_attr(attrs: &[syn::Attribute], name: &str) -> bool {
+pub fn has_attr(attrs: &[syn::Attribute], name: &str) -> bool {
     attrs.iter().any(|a| a.path().is_ident(name))
 }
 
-fn docs(attrs: &[syn::Attribute]) -> String {
+pub(crate) fn docs(attrs: &[syn::Attribute]) -> String {
     let lines: Vec<String> = attrs
         .iter()
         .filter_map(|a| match &a.meta {
@@ -415,7 +500,7 @@ fn docs(attrs: &[syn::Attribute]) -> String {
     lines.join("\n").trim().to_string()
 }
 
-fn first_line(text: &str) -> String {
+pub(crate) fn first_line(text: &str) -> String {
     text.split("\n\n")
         .next()
         .unwrap_or_default()
@@ -737,6 +822,45 @@ fn idents(tokens: TokenStream, names: &HashSet<String>, into: &mut BTreeSet<Stri
     }
 }
 
+/// A query's words, stemmed; one-letter words carry nothing.
+pub(crate) fn query_words(query: &str) -> Vec<String> {
+    query
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| w.len() > 1)
+        .map(stem)
+        .collect()
+}
+
+/// How well `c` answers `words`. An intent or name match outweighs a match
+/// in the prose, so "delete" finds `ArmedDeleteButton` before a component
+/// that mentions deleting.
+pub(crate) fn score(words: &[String], c: &Component) -> usize {
+    let hits = |text: &str| -> usize {
+        let text: Vec<String> = text
+            .split(|c: char| !c.is_alphanumeric())
+            .flat_map(split_camel)
+            .map(|w| stem(&w))
+            .collect();
+        words.iter().filter(|w| text.contains(w)).count()
+    };
+    let guarantees: String = c
+        .guarantees
+        .iter()
+        .map(|g| format!("{} ", g.test))
+        .collect();
+    6 * hits(&c.name)
+        + 5 * hits(c.intent.as_deref().unwrap_or_default())
+        + 3 * hits(&first_line(&c.docs))
+        + 2 * hits(c.emits.as_deref().unwrap_or_default())
+        + hits(&c.docs)
+        + hits(&guarantees.replace('_', " "))
+        + if c.a2ui.is_some() {
+            hits("a2ui agent catalog surface")
+        } else {
+            0
+        }
+}
+
 impl Index {
     /// Disagreements between the instruction table and the kit.
     pub fn problems(&self) -> Vec<String> {
@@ -782,45 +906,15 @@ impl Index {
     /// match outweighs a match in the prose, so "delete" finds
     /// `ArmedDeleteButton` before a component that mentions deleting.
     pub fn search(&self, query: &str) -> Vec<&Component> {
-        let words: Vec<String> = query
-            .split(|c: char| !c.is_alphanumeric())
-            .filter(|w| w.len() > 1)
-            .map(stem)
-            .collect();
+        let words = query_words(query);
         if words.is_empty() {
             return Vec::new();
         }
-        let hits = |text: &str| -> usize {
-            let text: Vec<String> = text
-                .split(|c: char| !c.is_alphanumeric())
-                .flat_map(split_camel)
-                .map(|w| stem(&w))
-                .collect();
-            words.iter().filter(|w| text.contains(w)).count()
-        };
         let mut scored: Vec<(usize, &Component)> = self
             .components
             .iter()
             .filter(|c| c.in_isa)
-            .map(|c| {
-                let guarantees: String = c
-                    .guarantees
-                    .iter()
-                    .map(|g| format!("{} ", g.test))
-                    .collect();
-                let score = 6 * hits(&c.name)
-                    + 5 * hits(c.intent.as_deref().unwrap_or_default())
-                    + 3 * hits(&first_line(&c.docs))
-                    + 2 * hits(c.emits.as_deref().unwrap_or_default())
-                    + hits(&c.docs)
-                    + hits(&guarantees.replace('_', " "))
-                    + if c.a2ui.is_some() {
-                        hits("a2ui agent catalog surface")
-                    } else {
-                        0
-                    };
-                (score, c)
-            })
+            .map(|c| (score(&words, c), c))
             .filter(|(score, _)| *score > 0)
             .collect();
         scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));
@@ -970,10 +1064,18 @@ fn demote(docs: &str, level: usize) -> String {
 pub fn component_markdown(c: &Component, level: usize) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "{} {}\n", "#".repeat(level), c.name);
-    let mut facts = vec![
-        format!("`rv2_ui::{}`", c.name),
-        format!("module `{}`", c.module),
-    ];
+    let path = if c.path.is_empty() {
+        format!("rv2_ui::{}", c.name)
+    } else {
+        c.path.clone()
+    };
+    let mut facts = vec![format!("`{path}`"), format!("module `{}`", c.module)];
+    if let Some(root) = &c.root {
+        facts.push(format!("part of `{root}`"));
+    }
+    if let Some(slug) = &c.slug {
+        facts.push(format!("gallery `/components/{slug}`"));
+    }
     if let Some(intent) = &c.intent {
         facts.push(format!("intent: {intent}"));
     }
@@ -1070,7 +1172,7 @@ pub fn type_markdown(t: &TypeDoc, level: usize) -> String {
 
 /// Words split at lower-to-upper boundaries, so `ArmedDeleteButton` matches
 /// "delete".
-fn split_camel(word: &str) -> Vec<String> {
+pub(crate) fn split_camel(word: &str) -> Vec<String> {
     let mut parts = vec![word.to_lowercase()];
     let mut current = String::new();
     for c in word.chars() {
@@ -1086,7 +1188,7 @@ fn split_camel(word: &str) -> Vec<String> {
     parts
 }
 
-fn stem(word: &str) -> String {
+pub(crate) fn stem(word: &str) -> String {
     let word = word.to_lowercase();
     for suffix in ["ing", "es", "s", "ed"] {
         if let Some(root) = word.strip_suffix(suffix)
@@ -1098,33 +1200,14 @@ fn stem(word: &str) -> String {
     word
 }
 
-/// Regenerate both files under `root` and report which differ from what is
-/// committed. Writes when `write` is set; otherwise only compares.
+/// Regenerate every index file under `root` and report which differ from
+/// what is committed. Writes when `write` is set; otherwise only compares.
 pub fn sync(root: &Path, write: bool) -> Fallible<Vec<String>> {
-    let index = build(root, Mode::Strict)?;
-    let mut stale = Vec::new();
-    for (path, content) in [(MARKDOWN, index.to_markdown()), (JSON, index.to_json())] {
-        let target = root.join(path);
-        if std::fs::read_to_string(&target).ok().as_deref() != Some(content.as_str()) {
-            stale.push(path.to_string());
-            if write {
-                std::fs::write(&target, content)?;
-            }
-        }
-    }
-    Ok(stale)
+    crate::library::sync(root, write)
 }
 
-/// The gate: fail when the committed index is not what the sources produce.
+/// The gate: fail when a committed index file is not what the sources
+/// produce, or a ratchet moved.
 pub fn check(root: &Path) -> Fallible<()> {
-    let stale = sync(root, false)?;
-    if !stale.is_empty() {
-        return Err(format!(
-            "stale component index: {}\n         run `cargo run -p rv2-isa -- index --write` and commit the result",
-            stale.join(", ")
-        )
-        .into());
-    }
-    println!("component index matches the kit");
-    Ok(())
+    crate::library::check(root)
 }

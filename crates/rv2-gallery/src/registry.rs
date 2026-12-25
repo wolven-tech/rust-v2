@@ -1,4 +1,5 @@
-//! The gallery registry: one entry per rv2-kit module and one per rv2-affect item.
+//! The gallery registry: one entry per rv2-kit module, one per rv2-affect item
+//! and one per rv2-shadcn component or block module.
 //!
 //! Adding a kit item is one `Entry` line here and a `pub` demo component in
 //! `kit/`. `tests/registry.rs` fails when a kit module has no entry, and when a
@@ -46,6 +47,49 @@ impl Group {
 pub enum Source {
     Kit,
     Affect,
+    Shadcn,
+}
+
+/// The shadcn/ui commit rv2-shadcn is ported from, and its registry inside
+/// that tree.
+pub const SHADCN_UPSTREAM: &str = "shadcn/ui new-york-v4 at b37b8de, ported to Dioxus";
+pub const SHADCN_REGISTRY: &str = "apps/v4/registry/new-york-v4";
+
+impl Source {
+    /// Library order: the kit first, then the ports.
+    pub const ALL: [Source; 3] = [Source::Kit, Source::Shadcn, Source::Affect];
+
+    /// The crate name.
+    pub fn label(self) -> &'static str {
+        match self {
+            Source::Kit => "rv2-kit",
+            Source::Affect => "rv2-affect",
+            Source::Shadcn => "rv2-shadcn",
+        }
+    }
+
+    /// Where a port's items come from; the kit's carry a spec instead.
+    pub fn provenance(self) -> Option<&'static str> {
+        match self {
+            Source::Kit => None,
+            Source::Affect => Some("rv2-affect ports the affectUI components."),
+            Source::Shadcn => Some(SHADCN_UPSTREAM),
+        }
+    }
+}
+
+/// `rv2-kit, rv2-shadcn and rv2-affect`: every crate with at least one entry.
+pub fn crate_list() -> String {
+    let names: Vec<&str> = Source::ALL
+        .into_iter()
+        .filter(|source| ENTRIES.iter().any(|entry| entry.source == *source))
+        .map(Source::label)
+        .collect();
+    match names.as_slice() {
+        [] => String::new(),
+        [one] => (*one).to_string(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
 }
 
 /// One browsable item. `demo` renders the item's preview; for rv2-affect it is
@@ -350,7 +394,111 @@ pub static ENTRIES: &[Entry] = &[
     Entry { slug: "single-agent-dashboard", name: "SingleAgentDashboard", group: Group::Blocks, source: Source::Kit, module_path: "rv2_kit::blocks::single_agent_dashboard", spec: Some("docs/specs/rv2-kit/blocks/single-agent-dashboard.md"), summary: "One agent's dashboard grid: tool use, time split, token budget, latency, run transit and run window.", new: true, demo: crate::kit::blocks::single_agent_dashboard::SingleAgentDashboardDemo },
     Entry { slug: "tidal-wash-backdrop", name: "TidalWashBackdrop", group: Group::Motion, source: Source::Kit, module_path: "rv2_kit::motion::tidal_wash_backdrop", spec: Some("docs/specs/rv2-kit/motion/tidal-wash-backdrop.md"), summary: "Full-bleed animated colour field behind content, fading to paper at the top, with pause-off-screen and reduced-motion still frame.", new: true, demo: crate::kit::motion::tidal_wash_backdrop::TidalWashBackdropDemo },
     Entry { slug: "folded-colour-backdrop", name: "FoldedColourBackdrop", group: Group::Motion, source: Source::Kit, module_path: "rv2_kit::motion::folded_colour_backdrop", spec: Some("docs/specs/rv2-kit/motion/folded-colour-backdrop.md"), summary: "Full-bleed, slowly looping folded colour field behind content, with paper-fade and light/dark palettes.", new: true, demo: crate::kit::motion::folded_colour_backdrop::FoldedColourBackdropDemo },
+    Entry { slug: "shadcn-alert", name: "Alert", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::alert", spec: None, summary: "A callout that draws attention to a message, with an optional icon.", new: true, demo: crate::shadcn::presentational::AlertDemo },
+    Entry { slug: "shadcn-aspect-ratio", name: "AspectRatio", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::aspect_ratio", spec: None, summary: "A box that keeps a width-to-height ratio.", new: true, demo: crate::shadcn::presentational::AspectRatioDemo },
+    Entry { slug: "shadcn-attachment", name: "Attachment", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::attachment", spec: None, summary: "A file chip with its media, name, upload state and actions.", new: true, demo: crate::shadcn::presentational::AttachmentDemo },
+    Entry { slug: "shadcn-avatar", name: "Avatar", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::avatar", spec: None, summary: "A person's picture in a circle, with initials as the fallback.", new: true, demo: crate::shadcn::presentational::AvatarDemo },
+    Entry { slug: "shadcn-badge", name: "Badge", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::badge", spec: None, summary: "A small label for a status, count or tag.", new: true, demo: crate::shadcn::presentational::BadgeDemo },
+    Entry { slug: "shadcn-breadcrumb", name: "Breadcrumb", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::breadcrumb", spec: None, summary: "A trail of links from the site root to the current page.", new: true, demo: crate::shadcn::presentational::BreadcrumbDemo },
+    Entry { slug: "shadcn-bubble", name: "Bubble", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::bubble", spec: None, summary: "A chat bubble in seven variants, with reactions.", new: true, demo: crate::shadcn::presentational::BubbleDemo },
+    Entry { slug: "shadcn-button", name: "Button", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::button", spec: None, summary: "A clickable action in six variants and eight sizes.", new: true, demo: crate::shadcn::presentational::ButtonDemo },
+    Entry { slug: "shadcn-button-group", name: "ButtonGroup", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::button_group", spec: None, summary: "Buttons joined edge to edge into one control.", new: true, demo: crate::shadcn::presentational::ButtonGroupDemo },
+    Entry { slug: "shadcn-card", name: "Card", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::card", spec: None, summary: "A bordered surface grouping related content and actions.", new: true, demo: crate::shadcn::presentational::CardDemo },
+    Entry { slug: "shadcn-direction", name: "DirectionProvider", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::direction", spec: None, summary: "Sets left-to-right or right-to-left for a subtree.", new: true, demo: crate::shadcn::presentational::DirectionDemo },
+    Entry { slug: "shadcn-empty", name: "Empty", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::empty", spec: None, summary: "What a list, table or page shows while it holds nothing.", new: true, demo: crate::shadcn::presentational::EmptyDemo },
+    Entry { slug: "shadcn-field", name: "Field", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::field", spec: None, summary: "A form control with its label, description and error.", new: true, demo: crate::shadcn::presentational::FieldDemo },
+    Entry { slug: "shadcn-input", name: "Input", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::input", spec: None, summary: "A single-line text field.", new: true, demo: crate::shadcn::presentational::InputDemo },
+    Entry { slug: "shadcn-input-group", name: "InputGroup", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::input_group", spec: None, summary: "An input with icons, text or buttons inside its border.", new: true, demo: crate::shadcn::presentational::InputGroupDemo },
+    Entry { slug: "shadcn-item", name: "Item", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::item", spec: None, summary: "A row of media, title, description and actions.", new: true, demo: crate::shadcn::presentational::ItemDemo },
+    Entry { slug: "shadcn-kbd", name: "Kbd", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::kbd", spec: None, summary: "A keyboard key or shortcut chip.", new: true, demo: crate::shadcn::presentational::KbdDemo },
+    Entry { slug: "shadcn-label", name: "Label", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::label", spec: None, summary: "A form control's caption.", new: true, demo: crate::shadcn::presentational::LabelDemo },
+    Entry { slug: "shadcn-marker", name: "Marker", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::marker", spec: None, summary: "A muted inline label, such as a date divider in a thread.", new: true, demo: crate::shadcn::presentational::MarkerDemo },
+    Entry { slug: "shadcn-message", name: "Message", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::message", spec: None, summary: "One chat message with avatar, header and footer.", new: true, demo: crate::shadcn::presentational::MessageDemo },
+    Entry { slug: "shadcn-native-select", name: "NativeSelect", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::native_select", spec: None, summary: "The browser's own select, styled to match.", new: true, demo: crate::shadcn::presentational::NativeSelectDemo },
+    Entry { slug: "shadcn-pagination", name: "Pagination", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::pagination", spec: None, summary: "Page navigation: previous, numbered pages and next.", new: true, demo: crate::shadcn::presentational::PaginationDemo },
+    Entry { slug: "shadcn-progress", name: "Progress", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::progress", spec: None, summary: "A bar showing how far a task has got.", new: true, demo: crate::shadcn::presentational::ProgressDemo },
+    Entry { slug: "shadcn-separator", name: "Separator", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::separator", spec: None, summary: "A thin rule between groups of content.", new: true, demo: crate::shadcn::presentational::SeparatorDemo },
+    Entry { slug: "shadcn-skeleton", name: "Skeleton", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::skeleton", spec: None, summary: "A pulsing placeholder while content loads.", new: true, demo: crate::shadcn::presentational::SkeletonDemo },
+    Entry { slug: "shadcn-spinner", name: "Spinner", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::spinner", spec: None, summary: "A spinning loading indicator.", new: true, demo: crate::shadcn::presentational::SpinnerDemo },
+    Entry { slug: "shadcn-table", name: "Table", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::table", spec: None, summary: "A data table in a scrolling container.", new: true, demo: crate::shadcn::presentational::TableDemo },
+    Entry { slug: "shadcn-textarea", name: "Textarea", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::textarea", spec: None, summary: "A multi-line text field that grows with its content.", new: true, demo: crate::shadcn::presentational::TextareaDemo },
+    Entry { slug: "shadcn-accordion", name: "Accordion", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::accordion", spec: None, summary: "Stacked sections whose bodies expand and collapse.", new: true, demo: crate::shadcn::stateful::AccordionDemo },
+    Entry { slug: "shadcn-carousel", name: "Carousel", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::carousel", spec: None, summary: "A row of slides shown one view at a time.", new: true, demo: crate::shadcn::stateful::CarouselDemo },
+    Entry { slug: "shadcn-checkbox", name: "Checkbox", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::checkbox", spec: None, summary: "A box that is ticked, unticked or indeterminate.", new: true, demo: crate::shadcn::stateful::CheckboxDemo },
+    Entry { slug: "shadcn-collapsible", name: "Collapsible", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::collapsible", spec: None, summary: "A section whose content shows and hides under a trigger.", new: true, demo: crate::shadcn::stateful::CollapsibleDemo },
+    Entry { slug: "shadcn-form", name: "Form", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::form", spec: None, summary: "Layout and ARIA wiring for a form's fields.", new: true, demo: crate::shadcn::stateful::FormDemo },
+    Entry { slug: "shadcn-input-otp", name: "InputOTP", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::input_otp", spec: None, summary: "A one-time-code field drawn as one box per character.", new: true, demo: crate::shadcn::stateful::InputOtpDemo },
+    Entry { slug: "shadcn-message-scroller", name: "MessageScroller", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::message_scroller", spec: None, summary: "A chat log that follows new messages unless scrolled up.", new: true, demo: crate::shadcn::stateful::MessageScrollerDemo },
+    Entry { slug: "shadcn-radio-group", name: "RadioGroup", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::radio_group", spec: None, summary: "A set of options where exactly one can be chosen.", new: true, demo: crate::shadcn::stateful::RadioGroupDemo },
+    Entry { slug: "shadcn-resizable", name: "ResizablePanelGroup", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::resizable", spec: None, summary: "Panels whose shared edges can be dragged.", new: true, demo: crate::shadcn::stateful::ResizableDemo },
+    Entry { slug: "shadcn-scroll-area", name: "ScrollArea", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::scroll_area", spec: None, summary: "A region that scrolls inside a fixed size.", new: true, demo: crate::shadcn::stateful::ScrollAreaDemo },
+    Entry { slug: "shadcn-slider", name: "Slider", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::slider", spec: None, summary: "A track with one or more thumbs for a value or range.", new: true, demo: crate::shadcn::stateful::SliderDemo },
+    Entry { slug: "shadcn-switch", name: "Switch", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::switch", spec: None, summary: "An on/off control for a setting that applies at once.", new: true, demo: crate::shadcn::stateful::SwitchDemo },
+    Entry { slug: "shadcn-tabs", name: "Tabs", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::tabs", spec: None, summary: "Panels shown one at a time, chosen by a row of tabs.", new: true, demo: crate::shadcn::stateful::TabsDemo },
+    Entry { slug: "shadcn-toggle", name: "Toggle", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::toggle", spec: None, summary: "A button that stays pressed or unpressed.", new: true, demo: crate::shadcn::stateful::ToggleDemo },
+    Entry { slug: "shadcn-toggle-group", name: "ToggleGroup", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::toggle_group", spec: None, summary: "A row of toggles where one, or several, can be on.", new: true, demo: crate::shadcn::stateful::ToggleGroupDemo },
+    Entry { slug: "shadcn-alert-dialog", name: "AlertDialog", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::alert_dialog", spec: None, summary: "A modal that confirms or cancels a consequential action.", new: true, demo: crate::shadcn::overlays::AlertDialogDemo },
+    Entry { slug: "shadcn-context-menu", name: "ContextMenu", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::context_menu", spec: None, summary: "A menu of actions opened by right-clicking an area.", new: true, demo: crate::shadcn::overlays::ContextMenuDemo },
+    Entry { slug: "shadcn-dialog", name: "Dialog", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::dialog", spec: None, summary: "A window over the page that holds focus until closed.", new: true, demo: crate::shadcn::overlays::DialogDemo },
+    Entry { slug: "shadcn-drawer", name: "Drawer", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::drawer", spec: None, summary: "A panel that slides in from an edge and drags away.", new: true, demo: crate::shadcn::overlays::DrawerDemo },
+    Entry { slug: "shadcn-dropdown-menu", name: "DropdownMenu", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::dropdown_menu", spec: None, summary: "A menu of actions opened from a button.", new: true, demo: crate::shadcn::overlays::DropdownMenuDemo },
+    Entry { slug: "shadcn-hover-card", name: "HoverCard", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::hover_card", spec: None, summary: "A preview card for a link, shown on hover.", new: true, demo: crate::shadcn::overlays::HoverCardDemo },
+    Entry { slug: "shadcn-menubar", name: "Menubar", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::menubar", spec: None, summary: "A horizontal bar of menus, as in a desktop app.", new: true, demo: crate::shadcn::overlays::MenubarDemo },
+    Entry { slug: "shadcn-navigation-menu", name: "NavigationMenu", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::navigation_menu", spec: None, summary: "A site navigation bar whose items open panels of links.", new: true, demo: crate::shadcn::overlays::NavigationMenuDemo },
+    Entry { slug: "shadcn-popover", name: "Popover", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::popover", spec: None, summary: "Floating content opened from a trigger.", new: true, demo: crate::shadcn::overlays::PopoverDemo },
+    Entry { slug: "shadcn-select", name: "Select", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::select", spec: None, summary: "A dropdown for choosing one value from a list.", new: true, demo: crate::shadcn::overlays::SelectDemo },
+    Entry { slug: "shadcn-sheet", name: "Sheet", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::sheet", spec: None, summary: "A side panel over the page.", new: true, demo: crate::shadcn::overlays::SheetDemo },
+    Entry { slug: "shadcn-sonner", name: "Toaster", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::sonner", spec: None, summary: "Toast notifications in a corner of the page.", new: true, demo: crate::shadcn::overlays::SonnerDemo },
+    Entry { slug: "shadcn-tooltip", name: "Tooltip", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::tooltip", spec: None, summary: "A short label beside a control on hover or focus.", new: true, demo: crate::shadcn::overlays::TooltipDemo },
+    Entry { slug: "shadcn-calendar", name: "Calendar", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::calendar", spec: None, summary: "A month grid for choosing a day or a date range.", new: true, demo: crate::shadcn::composite::CalendarDemo },
+    Entry { slug: "shadcn-chart", name: "ChartContainer", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::chart", spec: None, summary: "Area, bar and line charts with a tooltip and legend.", new: true, demo: crate::shadcn::composite::ChartDemo },
+    Entry { slug: "shadcn-combobox", name: "Combobox", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::combobox", spec: None, summary: "A text field that filters a list of options as you type.", new: true, demo: crate::shadcn::composite::ComboboxDemo },
+    Entry { slug: "shadcn-command", name: "Command", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::command", spec: None, summary: "A command palette: a search box over a ranked list.", new: true, demo: crate::shadcn::composite::CommandDemo },
+    Entry { slug: "shadcn-sidebar", name: "SidebarProvider", group: Group::Components, source: Source::Shadcn, module_path: "rv2_shadcn::components::sidebar", spec: None, summary: "A collapsible application sidebar and its parts.", new: true, demo: crate::shadcn::composite::SidebarDemo },
+    Entry { slug: "shadcn-login-01", name: "Login01", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::login_01", spec: None, summary: "A centred login card on a plain page.", new: true, demo: crate::shadcn::blocks::Login01Demo },
+    Entry { slug: "shadcn-login-02", name: "Login02", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::login_02", spec: None, summary: "A two-column login page: the form beside an image panel.", new: true, demo: crate::shadcn::blocks::Login02Demo },
+    Entry { slug: "shadcn-login-03", name: "Login03", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::login_03", spec: None, summary: "A login card with Apple and Google buttons, on a muted page.", new: true, demo: crate::shadcn::blocks::Login03Demo },
+    Entry { slug: "shadcn-login-04", name: "Login04", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::login_04", spec: None, summary: "A wide login card: the form beside an image, three social buttons.", new: true, demo: crate::shadcn::blocks::Login04Demo },
+    Entry { slug: "shadcn-login-05", name: "Login05", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::login_05", spec: None, summary: "A minimal email-only login page.", new: true, demo: crate::shadcn::blocks::Login05Demo },
+    Entry { slug: "shadcn-signup-01", name: "Signup01", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::signup_01", spec: None, summary: "A centred signup card on a plain page.", new: true, demo: crate::shadcn::blocks::Signup01Demo },
+    Entry { slug: "shadcn-signup-02", name: "Signup02", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::signup_02", spec: None, summary: "A two-column signup page: the form beside an image panel.", new: true, demo: crate::shadcn::blocks::Signup02Demo },
+    Entry { slug: "shadcn-signup-03", name: "Signup03", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::signup_03", spec: None, summary: "A signup card with the passwords side by side.", new: true, demo: crate::shadcn::blocks::Signup03Demo },
+    Entry { slug: "shadcn-signup-04", name: "Signup04", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::signup_04", spec: None, summary: "A wide signup card: the form beside an image, three social buttons.", new: true, demo: crate::shadcn::blocks::Signup04Demo },
+    Entry { slug: "shadcn-signup-05", name: "Signup05", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::signup_05", spec: None, summary: "A minimal email-only signup page.", new: true, demo: crate::shadcn::blocks::Signup05Demo },
+    Entry { slug: "shadcn-sidebar-01", name: "Sidebar01", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_01", spec: None, summary: "A docs sidebar with a version switcher, search and grouped links.", new: true, demo: crate::shadcn::blocks::Sidebar01Demo },
+    Entry { slug: "shadcn-sidebar-02", name: "Sidebar02", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_02", spec: None, summary: "A docs sidebar whose groups collapse under their labels.", new: true, demo: crate::shadcn::blocks::Sidebar02Demo },
+    Entry { slug: "shadcn-sidebar-03", name: "Sidebar03", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_03", spec: None, summary: "A docs sidebar with sub-menus under each section.", new: true, demo: crate::shadcn::blocks::Sidebar03Demo },
+    Entry { slug: "shadcn-sidebar-04", name: "Sidebar04", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_04", spec: None, summary: "A floating docs sidebar with sub-menus.", new: true, demo: crate::shadcn::blocks::Sidebar04Demo },
+    Entry { slug: "shadcn-sidebar-05", name: "Sidebar05", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_05", spec: None, summary: "A docs sidebar with collapsible sub-menus and search.", new: true, demo: crate::shadcn::blocks::Sidebar05Demo },
+    Entry { slug: "shadcn-sidebar-06", name: "Sidebar06", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_06", spec: None, summary: "Sections that open as dropdown menus, with a newsletter card.", new: true, demo: crate::shadcn::blocks::Sidebar06Demo },
+    Entry { slug: "shadcn-sidebar-07", name: "Sidebar07", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_07", spec: None, summary: "An app sidebar that collapses to an icon rail.", new: true, demo: crate::shadcn::blocks::Sidebar07Demo },
+    Entry { slug: "shadcn-sidebar-08", name: "Sidebar08", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_08", spec: None, summary: "An inset app sidebar with secondary links.", new: true, demo: crate::shadcn::blocks::Sidebar08Demo },
+    Entry { slug: "shadcn-sidebar-09", name: "Sidebar09", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_09", spec: None, summary: "A mail client: a folder rail beside the message list.", new: true, demo: crate::shadcn::blocks::Sidebar09Demo },
+    Entry { slug: "shadcn-sidebar-10", name: "Sidebar10", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_10", spec: None, summary: "A notes sidebar with favourites, workspaces and page actions.", new: true, demo: crate::shadcn::blocks::Sidebar10Demo },
+    Entry { slug: "shadcn-sidebar-11", name: "Sidebar11", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_11", spec: None, summary: "A file explorer with changes and a collapsible tree.", new: true, demo: crate::shadcn::blocks::Sidebar11Demo },
+    Entry { slug: "shadcn-sidebar-12", name: "Sidebar12", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_12", spec: None, summary: "A calendar sidebar with a month picker and calendar lists.", new: true, demo: crate::shadcn::blocks::Sidebar12Demo },
+    Entry { slug: "shadcn-sidebar-13", name: "Sidebar13", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_13", spec: None, summary: "A settings dialog with a sidebar of sections.", new: true, demo: crate::shadcn::blocks::Sidebar13Demo },
+    Entry { slug: "shadcn-sidebar-14", name: "Sidebar14", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_14", spec: None, summary: "A table of contents in a right-hand sidebar.", new: true, demo: crate::shadcn::blocks::Sidebar14Demo },
+    Entry { slug: "shadcn-sidebar-15", name: "Sidebar15", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_15", spec: None, summary: "A page between a notes sidebar and a calendar sidebar.", new: true, demo: crate::shadcn::blocks::Sidebar15Demo },
+    Entry { slug: "shadcn-sidebar-16", name: "Sidebar16", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::sidebar_16", spec: None, summary: "A sticky site header above an inset sidebar.", new: true, demo: crate::shadcn::blocks::Sidebar16Demo },
+    Entry { slug: "shadcn-dashboard-01", name: "Dashboard01", group: Group::Blocks, source: Source::Shadcn, module_path: "rv2_shadcn::blocks::dashboard_01", spec: None, summary: "An app shell with KPI cards, a visitors chart and a reorderable data table.", new: true, demo: crate::shadcn::blocks::Dashboard01Demo },
 ];
+
+impl Entry {
+    /// For an rv2-shadcn item, its source inside the shadcn registry:
+    /// `ui/<slug>.tsx` for a component, `blocks/<slug>/` for a block.
+    pub fn upstream_path(&self) -> Option<String> {
+        if self.source != Source::Shadcn {
+            return None;
+        }
+        let name = self.slug.strip_prefix("shadcn-").unwrap_or(self.slug);
+        Some(if self.group == Group::Blocks {
+            format!("{SHADCN_REGISTRY}/blocks/{name}/")
+        } else {
+            format!("{SHADCN_REGISTRY}/ui/{name}.tsx")
+        })
+    }
+}
 
 /// The entry with this slug, if any.
 pub fn find(slug: &str) -> Option<&'static Entry> {

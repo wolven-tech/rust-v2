@@ -9,7 +9,7 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 
 use crate::runway::Runway;
-use crate::views::{Dashboard, Login, PostDetail, Posts, Shell};
+use crate::views::{Dashboard, Login, PostDetail, Posts, Shell, Signup};
 
 #[derive(Clone, Debug, PartialEq, Routable)]
 pub enum Route {
@@ -25,4 +25,6 @@ pub enum Route {
     #[end_layout]
     #[route("/login")]
     Login {},
+    #[route("/signup")]
+    Signup {},
 }

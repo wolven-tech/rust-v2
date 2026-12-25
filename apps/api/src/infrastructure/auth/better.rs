@@ -84,6 +84,11 @@ async fn adapter(config: &ServerConfig) -> ApiAuthDb {
         &config.allsource_api_key,
     )
     .with_tenant_id(config.allsource_tenant_id.clone());
+    tracing::info!(
+        core = %config.allsource_core_url,
+        tenant = %config.allsource_tenant_id,
+        "auth store: AllSource"
+    );
 
     // Until this has run, a user written before 0.15 is found only by an
     // exact-case match on `email`. A failure costs that, not the boot: sign-in
@@ -101,6 +106,13 @@ async fn adapter(config: &ServerConfig) -> ApiAuthDb {
 
 #[cfg(not(feature = "allsource-auth"))]
 async fn adapter(_config: &ServerConfig) -> ApiAuthDb {
+    // Without the feature the API still serves sign-up and sign-in, so a
+    // plain `cargo run -p api` looks healthy until the first restart drops
+    // every account. Say so at boot, where it is the only sign.
+    tracing::warn!(
+        "auth store: in memory (built without --features allsource-auth); users and \
+         sessions are lost when the API restarts"
+    );
     better_auth::adapters::MemoryDatabaseAdapter::new()
 }
 

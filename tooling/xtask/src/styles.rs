@@ -1,4 +1,4 @@
-//! Compiles each app's Tailwind stylesheet.
+//! Compiles each app's Tailwind stylesheet, and rv2-shadcn's own.
 //!
 //! ## Why this exists
 //!
@@ -37,24 +37,102 @@ use crate::{Fallible, process, workspace_root};
 /// change without a single line of this repo changing.
 const TAILWIND_VERSION: &str = "v4.3.3";
 
+/// SHA-256 of each platform's standalone binary for [`TAILWIND_VERSION`],
+/// from that release's `sha256sums.txt`. Bump together with the version.
+const TAILWIND_SHA256: &[(&str, &str)] = &[
+    (
+        "macos-arm64",
+        "cdf646702987a743464dff4d9c60fd4480d1c1e73dd819a9a67f1078815dce9d",
+    ),
+    (
+        "macos-x64",
+        "7922e0953f2110c05976e3bf58f14e643d90427575e766b7d433f5f80cbee7e1",
+    ),
+    (
+        "linux-arm64",
+        "55fd0b241214eff3de1e8ee4f22796662f2d2e7a49bcfca7477cfd0bac398195",
+    ),
+    (
+        "linux-x64",
+        "dc61b3ac6b8c9ca874c0cc4c57b2409791a64c5540404ca5f5367360babc313a",
+    ),
+];
+
+/// The pinned digest for `platform` (`macos-arm64`, `linux-x64` …).
+pub fn expected_digest(platform: &str) -> Option<&'static str> {
+    TAILWIND_SHA256
+        .iter()
+        .find(|(name, _)| *name == platform)
+        .map(|(_, digest)| *digest)
+}
+
+/// Checks `binary` against `expected`. On a mismatch the file is deleted, so
+/// the next run downloads it again, and the error names both digests.
+pub fn verify_digest(binary: &Path, expected: &str) -> Fallible {
+    use sha2::{Digest, Sha256};
+    let actual: String = Sha256::digest(std::fs::read(binary)?)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    if actual == expected {
+        return Ok(());
+    }
+    let _ = std::fs::remove_file(binary);
+    Err(format!(
+        "{} does not match the pinned Tailwind {TAILWIND_VERSION} digest and was deleted\n         \
+         expected {expected}\n         actual   {actual}\n         \
+         retry the download, or update the pin in tooling/xtask/src/styles.rs together with the version",
+        binary.display()
+    )
+    .into())
+}
+
+fn platform() -> Fallible<&'static str> {
+    Ok(match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("macos", "aarch64") => "macos-arm64",
+        ("macos", "x86_64") => "macos-x64",
+        ("linux", "aarch64") => "linux-arm64",
+        ("linux", "x86_64") => "linux-x64",
+        (os, arch) => return Err(format!("no standalone Tailwind build for {os}/{arch}").into()),
+    })
+}
+
 /// Below this, the output is the uncompiled `@import` line or an empty file
 /// rather than a real stylesheet. The failure this guards against is silent, so
 /// the guard has to be explicit.
 const MIN_PLAUSIBLE_CSS_BYTES: u64 = 2_048;
 
-struct App {
+/// One Tailwind run: an input and the committed file it compiles to, both
+/// relative to the workspace root.
+struct Target {
     name: &'static str,
-    dir: &'static str,
+    input: &'static str,
+    output: &'static str,
 }
 
-const APPS: &[App] = &[
-    App {
+/// Each app's sheet, then `rv2-shadcn`'s two (ADR 006): the crate compiles its
+/// own `sh:`-prefixed utilities, so a bet that depends on it by git gets styles
+/// without naming the crate in its own Tailwind input.
+const TARGETS: &[Target] = &[
+    Target {
         name: "web",
-        dir: "apps/web",
+        input: "apps/web/assets/input.css",
+        output: "apps/web/assets/tailwind.css",
     },
-    App {
+    Target {
         name: "app",
-        dir: "apps/app",
+        input: "apps/app/assets/input.css",
+        output: "apps/app/assets/tailwind.css",
+    },
+    Target {
+        name: "shadcn",
+        input: "crates/rv2-shadcn/assets/input.css",
+        output: "crates/rv2-shadcn/assets/shadcn.css",
+    },
+    Target {
+        name: "shadcn-base",
+        input: "crates/rv2-shadcn/assets/base-input.css",
+        output: "crates/rv2-shadcn/assets/shadcn-base.css",
     },
 ];
 
@@ -67,7 +145,7 @@ pub struct Stylesheet {
     pub bytes: u64,
 }
 
-/// Compile every app's stylesheet in place. Returns the byte size per app.
+/// Compile every stylesheet in place. Returns the byte size per target.
 pub fn build() -> Fallible<Vec<(&'static str, u64)>> {
     Ok(compile(None)?
         .into_iter()
@@ -75,16 +153,15 @@ pub fn build() -> Fallible<Vec<(&'static str, u64)>> {
         .collect())
 }
 
-/// Where the committed stylesheet for an app lives.
-pub fn committed(root: &Path, app: &str) -> PathBuf {
-    let dir = APPS
+/// Where the committed stylesheet for a target lives.
+pub fn committed(root: &Path, name: &str) -> PathBuf {
+    TARGETS
         .iter()
-        .find(|a| a.name == app)
-        .map_or("apps", |a| a.dir);
-    root.join(dir).join("assets/tailwind.css")
+        .find(|target| target.name == name)
+        .map_or_else(|| root.join("apps"), |target| root.join(target.output))
 }
 
-/// Compile every app's stylesheet, optionally somewhere other than in place.
+/// Compile every stylesheet, optionally somewhere other than in place.
 ///
 /// `out_dir` exists so the freshness check can compile *without touching the
 /// working tree*. The check used to overwrite the committed files and restore
@@ -100,19 +177,17 @@ pub fn compile(out_dir: Option<&Path>) -> Fallible<Vec<Stylesheet>> {
         std::fs::create_dir_all(dir)?;
     }
 
-    for app in APPS {
-        let dir = root.join(app.dir);
-        let input = dir.join("assets/input.css");
+    for target in TARGETS {
+        let input = root.join(target.input);
         let output = match out_dir {
-            Some(out) => out.join(format!("{}.css", app.name)),
-            None => dir.join("assets/tailwind.css"),
+            Some(out) => out.join(format!("{}.css", target.name)),
+            None => root.join(target.output),
         };
 
         if !input.exists() {
             return Err(format!(
-                "{} has no assets/input.css — Tailwind needs a source file naming its \
-                 @source globs, including ../../../crates/rv2-ui/src/**/*.rs",
-                app.name
+                "{} has no {} — Tailwind needs a source file naming its @source globs",
+                target.name, target.input
             )
             .into());
         }
@@ -127,21 +202,21 @@ pub fn compile(out_dir: Option<&Path>) -> Fallible<Vec<Stylesheet>> {
             ]),
             process::step_deadline(),
         )
-        .map_err(|error| format!("tailwindcss failed for {}: {error}", app.name))?;
+        .map_err(|error| format!("tailwindcss failed for {}: {error}", target.name))?;
 
         let bytes = std::fs::metadata(&output)?.len();
         if bytes < MIN_PLAUSIBLE_CSS_BYTES {
             return Err(format!(
                 "{} produced only {bytes} bytes of CSS. That is the uncompiled source, not a \
                  stylesheet — check the @source globs in {}",
-                app.name,
+                target.name,
                 input.display()
             )
             .into());
         }
 
         sizes.push(Stylesheet {
-            app: app.name,
+            app: target.name,
             path: output,
             bytes,
         });
@@ -159,17 +234,13 @@ pub fn compile(out_dir: Option<&Path>) -> Fallible<Vec<Stylesheet>> {
 /// an interrupted fetch never leaves a file that passes for the binary.
 fn ensure_tailwind(root: &Path) -> Fallible<PathBuf> {
     let binary = root.join(format!("target/tailwindcss-{TAILWIND_VERSION}"));
+    let platform = platform()?;
+    let expected = expected_digest(platform)
+        .ok_or_else(|| format!("no pinned Tailwind {TAILWIND_VERSION} digest for {platform}"))?;
     if binary.is_file() {
+        verify_digest(&binary, expected)?;
         return Ok(binary);
     }
-
-    let platform = match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => "macos-arm64",
-        ("macos", "x86_64") => "macos-x64",
-        ("linux", "aarch64") => "linux-arm64",
-        ("linux", "x86_64") => "linux-x64",
-        (os, arch) => return Err(format!("no standalone Tailwind build for {os}/{arch}").into()),
-    };
 
     let url = format!(
         "https://github.com/tailwindlabs/tailwindcss/releases/download/{TAILWIND_VERSION}/tailwindcss-{platform}"
@@ -197,6 +268,7 @@ fn ensure_tailwind(root: &Path) -> Fallible<PathBuf> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&partial, std::fs::Permissions::from_mode(0o755))?;
     }
+    verify_digest(&partial, expected)?;
     std::fs::rename(&partial, &binary)?;
 
     Ok(binary)

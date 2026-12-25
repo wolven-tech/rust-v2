@@ -22,8 +22,10 @@
 //!     (`cargo machete`), clippy.
 //!   - `cargo xtask ci build` — the workspace build.
 //!   - `cargo xtask ci test` — the workspace tests.
-//!   - `cargo xtask ci verify` — source scans, the component index, the wasm32
-//!     boundary.
+//!   - `cargo xtask ci verify` — source scans, the component index, the
+//!     composition and SCREENS.md gates, the wasm32 boundary.
+//! - `cargo xtask compose` — the composition and SCREENS.md gates alone
+//!   (`rv2-isa compose --check`, `screens --check`), in seconds.
 //! - `cargo xtask wasm` — the wasm32 boundary alone.
 //! - `cargo xtask styles` — compile each app's Tailwind stylesheet.
 //! - `cargo xtask kit-eval [--write]` — the kit's `document::eval` ratchet alone;
@@ -46,12 +48,12 @@
 //! Not covered here: the release bundle (slow, and `meta build` owns it).
 
 use xtask::{
-    Fallible, actions, cloudflare, cloudflare_receipt, collection, discovery, dockerfile, gates,
-    kit_colours, kit_eval, kit_prefixes, kit_reach, live, process, protection, run, step, styles,
-    workspace_root,
+    Fallible, actions, cloudflare, cloudflare_receipt, collection, compose, discovery, dockerfile,
+    gates, kit_colours, kit_eval, kit_prefixes, kit_reach, live, process, protection, run,
+    shadcn_gates, step, styles, workspace_root,
 };
 
-const USAGE: &str = "usage: cargo xtask <ci [lint|build|test|verify]|styles|kit-eval [--write]|kit-reach [--islands <dir>] <path>...|wasm|live|collection|core|stage-web|stage-cloudflare [web|app]|prepare-cloudflare [web|app]|receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler-config>|stage-app|indexnow|protection [--apply]>";
+const USAGE: &str = "usage: cargo xtask <ci [lint|build|test|verify]|compose|styles|kit-eval [--write]|kit-reach [--islands <dir>] <path>...|wasm|live|collection|core|stage-web|stage-cloudflare [web|app]|prepare-cloudflare [web|app]|receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler-config>|stage-app|indexnow|protection [--apply]>";
 
 fn main() -> std::process::ExitCode {
     process::install_signal_handlers();
@@ -107,6 +109,7 @@ fn dispatch(task: &str, rest: &[String]) -> Fallible {
             [phase] => ci(Some(phase)),
             _ => no_args(rest),
         },
+        "compose" => no_args(rest).and_then(|()| compose::run(&workspace_root()?)),
         "styles" => no_args(rest).and_then(|()| {
             for (app, bytes) in styles::build()? {
                 println!("{app}: {bytes} bytes");
@@ -216,6 +219,12 @@ fn ci_verify() -> Fallible {
     step("no hardcoded hues");
     gates::no_hardcoded_hues()?;
 
+    step("no sh: classes outside rv2-shadcn");
+    shadcn_gates::check_sh_tokens(&root)?;
+
+    step("rv2-shadcn writes no raw HTML");
+    shadcn_gates::check_no_raw_html(&root)?;
+
     step("kit stylesheet colours");
     kit_colours::check(&root)?;
 
@@ -230,6 +239,9 @@ fn ci_verify() -> Fallible {
 
     step("component index is current");
     rv2_isa::index::check(&root)?;
+
+    step("pages compose prebuilt screens and blocks");
+    compose::run(&root)?;
 
     step("wasm32 boundary");
     gates::wasm_boundary()

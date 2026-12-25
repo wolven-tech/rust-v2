@@ -1,0 +1,6 @@
+# Public components with no `///` doc comment, per crate. A count may only
+# fall: add the doc comment (its first sentence is the component's intent in
+# the index), then lower the line. rv2-shadcn has no line, so its count is 0.
+# See tooling/isa/src/library.rs and docs/architecture/006-rv2-shadcn-and-library-index.md.
+rv2-affect 58
+rv2-kit 60
