@@ -17,7 +17,29 @@ use rv2_ui::{
     Pad, PricingCard, QandA, Section, Size, Space, Step, StepList, Width,
 };
 
+use rv2_affect::blocks::logo_marquee::{LogoMarquee, MarqueeLabels, MarqueeLogo};
+use rv2_kit::illustrations::integration_arc_flow::{
+    Hub, Integration, IntegrationArcFlow, IntegrationStatus,
+};
+
 use crate::shell::{Page, PageSection};
+
+/// What appends to and folds from AllSource, drawn around it in the hero.
+/// Three, because the hero's column fits three whole nodes at 1280 px.
+const WRITES_TO: &[(&str, &str)] = &[
+    ("api", "apps/api"),
+    ("app", "apps/app"),
+    ("web", "apps/web"),
+];
+
+/// What the foundation is made of, each with where to read it.
+const BUILT_ON: &[(&str, &str)] = &[
+    ("AllSource", "https://github.com/all-source-os/all-source"),
+    ("Rust", "https://www.rust-lang.org"),
+    ("Axum", "https://github.com/tokio-rs/axum"),
+    ("Dioxus", "https://dioxuslabs.com"),
+    ("Tailwind CSS", "https://tailwindcss.com"),
+];
 use crate::{PUBLIC_PRODUCT_NAME, PUBLIC_PRODUCT_SUMMARY};
 
 #[component]
@@ -38,6 +60,43 @@ pub(crate) fn Home() -> Element {
                             LinkButton { href: "/#pricing", size: Size::Large, "Get started" }
                             ArrowLink { href: "/#how-it-works", "See how it works" }
                         },
+                        media: rsx! {
+                            IntegrationArcFlow {
+                                label: "AllSource at the centre of every app in the workspace",
+                                hub: Hub {
+                                    title: "AllSource".to_string(),
+                                    subtitle: "The event log".to_string(),
+                                },
+                                integrations: WRITES_TO
+                                    .iter()
+                                    .map(|(id, label)| Integration {
+                                        id: (*id).to_string(),
+                                        label: (*label).to_string(),
+                                        status: IntegrationStatus::Live,
+                                        logo: None,
+                                    })
+                                    .collect::<Vec<_>>(),
+                            }
+                        },
+                    }
+                    // Inside the hero's section: a section of its own stacked a
+                    // second section's padding on the hero's.
+                    div { class: "mt-16",
+                    LogoMarquee {
+                        label: "Built on",
+                        labels: MarqueeLabels::Beside,
+                        logos: BUILT_ON
+                            .iter()
+                            .map(|(name, href)| MarqueeLogo {
+                                name: (*name).to_string(),
+                                svg: None,
+                                src: None,
+                                color: None,
+                                scale: None,
+                                href: Some((*href).to_string()),
+                            })
+                            .collect::<Vec<_>>(),
+                    }
                     }
                 }
             }

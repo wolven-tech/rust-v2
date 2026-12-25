@@ -294,6 +294,7 @@ pub const WASM_SAFE: &[&str] = &[
     "rv2-ui",
     "rv2-affect",
     "rv2-kit",
+    "rv2-shadcn",
     "rv2-gallery",
     "rv2-client",
     "app",

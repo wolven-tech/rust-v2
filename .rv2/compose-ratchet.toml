@@ -1,0 +1,3 @@
+# Routes that fail `rv2-isa compose --check` today, with each page's
+# raw-element count. Only removing an entry or lowering a count is allowed;
+# the copy at the merge-base with the default branch is what is compared.

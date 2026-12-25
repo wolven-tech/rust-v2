@@ -104,13 +104,79 @@ pub fn raw_elements(line: &str) -> Vec<&'static str> {
     found
 }
 
-/// One unmarked raw element.
+/// What a `sh:` class in app code is told (006, "rv2-shadcn: styling").
+pub const SH_RULE: &str = "`sh:` classes exist only inside crates/rv2-shadcn, compiled into \
+     its own shadcn.css; app code passes unprefixed layout classes and sets variants by props";
+
+/// Whether a string literal in a `class:` attribute or a `cn(`/`class_list(`
+/// call on this line holds a `sh:` class: `(^|\s)sh:[a-z\[\-]` inside the
+/// literal. `cash:`, `hash:` and `flash:` are words ending in `sh:`, so the
+/// token must start the literal or follow whitespace.
+pub fn prefixed_class(line: &str) -> bool {
+    let code = line.trim_start();
+    if code.starts_with("//") {
+        return false;
+    }
+    let Some(start) = ["class:", "cn(", "class_list("]
+        .iter()
+        .filter_map(|trigger| code.find(trigger))
+        .min()
+    else {
+        return false;
+    };
+    let mut rest = &code[start..];
+    while let Some(open) = rest.find('"') {
+        let body = &rest[open + 1..];
+        let mut end = None;
+        let mut escaped = false;
+        for (i, c) in body.char_indices() {
+            match c {
+                '\\' if !escaped => escaped = true,
+                '"' if !escaped => {
+                    end = Some(i);
+                    break;
+                }
+                _ => escaped = false,
+            }
+        }
+        let literal = &body[..end.unwrap_or(body.len())];
+        if sh_token(literal) {
+            return true;
+        }
+        match end {
+            Some(end) => rest = &body[end + 1..],
+            None => break,
+        }
+    }
+    false
+}
+
+fn sh_token(literal: &str) -> bool {
+    let mut from = 0;
+    while let Some(at) = literal[from..].find("sh:") {
+        let at = from + at;
+        let starts = literal[..at]
+            .chars()
+            .next_back()
+            .is_none_or(char::is_whitespace);
+        let next = literal[at + 3..].chars().next();
+        if starts && next.is_some_and(|c| c.is_ascii_lowercase() || c == '[' || c == '-') {
+            return true;
+        }
+        from = at + 3;
+    }
+    false
+}
+
+/// One unmarked raw element, or a `sh:` class in app code.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Finding {
     pub path: String,
     pub line: usize,
     pub text: String,
     pub elements: Vec<&'static str>,
+    /// A rule broken other than a raw element, printed as is.
+    pub note: Option<&'static str>,
 }
 
 impl std::fmt::Display for Finding {
@@ -123,6 +189,9 @@ impl std::fmt::Display for Finding {
                 replacements(element).join(" or ")
             )?;
         }
+        if let Some(note) = self.note {
+            write!(f, "\n    {note}")?;
+        }
         Ok(())
     }
 }
@@ -132,6 +201,16 @@ pub fn scan(path: &str, source: &str) -> Vec<Finding> {
     let lines: Vec<&str> = source.lines().collect();
     let mut findings = Vec::new();
     for (index, line) in lines.iter().enumerate() {
+        if prefixed_class(line) {
+            findings.push(Finding {
+                path: path.to_string(),
+                line: index + 1,
+                text: line.trim().to_string(),
+                elements: Vec::new(),
+                note: Some(SH_RULE),
+            });
+            continue;
+        }
         let elements = raw_elements(line);
         if elements.is_empty() || line.contains(OPT_OUT) {
             continue;
@@ -147,6 +226,7 @@ pub fn scan(path: &str, source: &str) -> Vec<Finding> {
                 line: index + 1,
                 text: line.trim().to_string(),
                 elements,
+                note: None,
             });
         }
     }
@@ -223,7 +303,7 @@ pub fn report(findings: &[Finding], files: usize) -> Result<(), Box<dyn std::err
         eprintln!("{finding}");
     }
     Err(format!(
-        "{} raw control(s), heading(s) or link(s) instead of rv2-ui instructions\n         \
+        "{} raw control(s), heading(s), link(s) or `sh:` class(es) instead of rv2-ui instructions\n         \
          `rv2-isa show <Name>` prints an instruction's props and an example\n         \
          if the element is genuinely the subject of the page, mark it `{OPT_OUT}: <why>`",
         findings.len()

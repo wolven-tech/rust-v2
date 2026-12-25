@@ -1,0 +1,4 @@
+/* Tailwind's preflight, compiled into `shadcn-base.css` for an app with no
+ * Tailwind build of its own. Linked only by `ShadcnTheme { base: true }`. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/preflight.css" layer(base);

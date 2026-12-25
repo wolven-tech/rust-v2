@@ -1,0 +1,15 @@
+#!/bin/sh
+# The composition gate (ADR 006): every routed page mounts a prebuilt screen
+# or block, and docs/design/SCREENS.md agrees with the code. One fixed
+# command, under the same five-minute ceiling as every gate; nothing from
+# git's stdin is passed to it. Stock macOS has no `timeout`; Homebrew's
+# coreutils installs it as `gtimeout`.
+if command -v timeout >/dev/null 2>&1; then
+  ceiling=timeout
+elif command -v gtimeout >/dev/null 2>&1; then
+  ceiling=gtimeout
+else
+  echo "pre-push: neither timeout nor gtimeout is on PATH; install coreutils (brew install coreutils)" >&2
+  exit 1
+fi
+exec "$ceiling" -k 15 300 cargo xtask compose

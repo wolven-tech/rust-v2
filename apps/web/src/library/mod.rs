@@ -11,7 +11,6 @@ mod sidebar;
 
 use dioxus::prelude::*;
 use icons::{Glyph, Icon};
-use rv2_gallery::Rv2Theme;
 use rv2_gallery::registry::{ENTRIES, Entry, Group};
 use sidebar::Sidebar;
 
@@ -208,7 +207,6 @@ pub fn Library(active: Option<String>, children: Element) -> Element {
     let rail_state = if collapsed() { "collapsed" } else { "expanded" };
     rsx! {
         document::Stylesheet { href: rv2_gallery::STYLESHEET }
-        Rv2Theme {}
         div { class: "lib", "data-drawer": drawer_state, "data-collapsed": rail_state,
             Sidebar { active, drawer, collapsed }
             div { class: "lib-main",

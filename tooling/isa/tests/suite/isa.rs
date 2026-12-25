@@ -60,3 +60,38 @@ fn a_marker_separated_by_code_excuses_nothing() {
     let source = "// isa-raw-ok: for the span\nspan {}\nbutton {\n";
     assert_eq!(scan("x.rs", source).len(), 1);
 }
+
+#[test]
+fn a_sh_class_in_app_code_fails_the_scan() {
+    use rv2_isa::isa::prefixed_class;
+    assert!(prefixed_class("    div { class: \"sh:bg-primary flex\" }"));
+    assert!(prefixed_class(
+        "    div { class: \"flex sh:data-[state=open]:block\" }"
+    ));
+    assert!(prefixed_class("    class: cn(\"sh:w-9\", class),"));
+    assert!(prefixed_class(
+        "    class: class_list(&[\"gap-2 sh:-mt-1\"]),"
+    ));
+    let findings = scan("x.rs", "rsx! {\n    div { class: \"sh:p-2\" }\n}\n");
+    assert_eq!(findings.len(), 1);
+    assert!(
+        findings[0].to_string().contains("never writes") || findings[0].to_string().contains("sh:")
+    );
+}
+
+#[test]
+fn words_ending_in_sh_are_not_sh_classes() {
+    use rv2_isa::isa::prefixed_class;
+    for line in [
+        "    div { class: \"cash:x\" }",
+        "    div { class: \"hash:x\" }",
+        "    div { class: \"flash:x\" }",
+        "    div { class: \"backslash:x\" }",
+        "    div { class: \"sh:\" }",
+        "    div { class: \"sh:Upper\" }",
+        "    let note = \"sh:bg-primary\";",
+        "    // class: \"sh:bg-primary\"",
+    ] {
+        assert!(!prefixed_class(line), "{line}");
+    }
+}

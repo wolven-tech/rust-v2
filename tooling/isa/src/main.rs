@@ -5,26 +5,50 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use rv2_a2ui::catalog::COMPONENTS;
-use rv2_isa::index::{self, Index, Mode};
-use rv2_isa::{a2ui, isa};
-
-/// The index as of the commit this binary was built from, for repositories
-/// with no copy of the kit's source.
-const EMBEDDED: &str = include_str!("../../../docs/design-system/kit-index.json");
+use rv2_isa::index::{self, Mode};
+use rv2_isa::library::{self, Library, Search};
+use rv2_isa::{a2ui, compose, graph, isa, ratchet, repo, screens};
 
 const USAGE: &str = "\
 usage: rv2-isa <command>
 
-  find <words…>        instructions for an intent, best first
-  show <Name>          an instruction's props, example, tests and operands
-  list                 every intent and its instructions
+  find <words…> [--crate NAME] [--flat] [--all]
+                       components for an intent across rv2-ui, rv2-kit,
+                       rv2-shadcn and rv2-affect, best first; one answer per
+                       equivalents row, with its alternatives
+  show <Name|crate::Name|key>
+                       a component's crate, import, dependency line, theme,
+                       props, example, parts and alternatives; a bare name
+                       picks the lowest tier
+  related <Name|key>   a component's parts, what it composes, what composes
+                       it, and its alternatives, from kit-graph.json
+  list                 every intent and its instructions, then each other
+                       crate's roots by group
   catalog              what an agent may place through A2UI, and the
                        instruction each entry renders
   check [--root DIR] [--src DIR]…
                        UI7: fail on a raw button, input, select, textarea,
                        h1–h4 or a in DIR/apps/*/src (and each --src)
+  compose --check [--root DIR]
+                       fail on a routed page that mounts no prebuilt screen
+                       or block, holds too much raw markup, or carries a
+                       waiver that does not hold
+  compose --write-ratchet [--root DIR]
+                       record today's failing pages in
+                       .rv2/compose-ratchet.toml (pre-gate forks only)
+  compose --report <repo> [--rev REF]
+                       read-only audit of another repository at REF
+                       (default: its default branch): per page the closure,
+                       prebuilt and raw counts and three candidates, plus
+                       the foundation pieces it lacks
+  screens --check [--plan] [--root DIR]
+                       docs/design/SCREENS.md: every key resolves, each row
+                       carries a prebuilt key or `waived: <kind>`, and (not
+                       under --plan) each app row's route exists
   index --write|--check [--root DIR]
-                       regenerate docs/design-system/kit-index.{md,json}
+                       regenerate docs/design-system/kit-index.{md,json},
+                       library-index.json, library/<crate>.md and
+                       kit-graph.json
                        (inside an rv2 workspace only)
 
 find, show and list read the kit's source when the current directory is
@@ -50,8 +74,9 @@ fn run(args: &[String]) -> index::Fallible<()> {
         .filter(|a| *a != "--embedded")
         .collect();
     match args.as_slice() {
-        ["find", words @ ..] if !words.is_empty() => find(&load(embedded)?, &words.join(" ")),
+        ["find", rest @ ..] if !rest.is_empty() => find(&load(embedded)?, rest),
         ["show", name] => show(&load(embedded)?, name),
+        ["related", name] => related(&load(embedded)?, name),
         ["list"] => {
             list(&load(embedded)?);
             Ok(())
@@ -62,6 +87,8 @@ fn run(args: &[String]) -> index::Fallible<()> {
         }
         ["check", rest @ ..] => check(rest),
         ["index", rest @ ..] => index_command(rest),
+        ["compose", rest @ ..] => compose_command(rest, embedded),
+        ["screens", rest @ ..] => screens_command(rest, embedded),
         ["help" | "--help" | "-h"] => {
             println!("{USAGE}");
             Ok(())
@@ -78,62 +105,140 @@ fn workspace_with_kit() -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-fn load(embedded: bool) -> index::Fallible<Index> {
+fn load(embedded: bool) -> index::Fallible<Library> {
     if !embedded && let Some(root) = workspace_with_kit() {
-        eprintln!("index: built from {}", root.join(index::KIT_SRC).display());
-        return index::build(&root, Mode::Lenient);
+        eprintln!("index: built from {}", root.join("crates").display());
+        return Library::build(&root, Mode::Lenient);
     }
     eprintln!("index: embedded in rv2-isa {}", env!("CARGO_PKG_VERSION"));
-    Index::from_json(EMBEDDED)
+    rv2_isa::embedded()
 }
 
-fn find(index: &Index, query: &str) -> index::Fallible<()> {
-    let hits = index.search(query);
+fn find(library: &Library, args: &[&str]) -> index::Fallible<()> {
+    let krate = flag_values(args, "--crate")?.last().copied();
+    if let Some(krate) = krate
+        && !library.components().any(|c| c.crate_name == krate)
+    {
+        return Err(format!("no indexed crate is called `{krate}`").into());
+    }
+    let mut words = Vec::new();
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        match *arg {
+            "--crate" => {
+                iter.next();
+            }
+            "--flat" | "--all" => {}
+            word => words.push(word),
+        }
+    }
+    let query = words.join(" ");
+    let how = Search {
+        krate,
+        flat: args.contains(&"--flat"),
+        all: args.contains(&"--all"),
+    };
+    let hits = library.search(&query, how);
     if hits.is_empty() {
         return Err(format!(
-            "no instruction matches \"{query}\"\n         `rv2-isa list` shows every intent"
+            "no component matches \"{query}\"\n         `rv2-isa list` shows every intent"
         )
         .into());
     }
-    for component in hits.iter().take(8) {
-        let summary = component.docs.split("\n\n").next().unwrap_or_default();
-        let summary: String = summary.split_whitespace().collect::<Vec<_>>().join(" ");
+    for hit in hits.iter().take(8) {
+        let c = hit.component;
         println!(
-            "{:<20} {}\n{:<20} {}\n",
-            component.name,
-            component.intent.as_deref().unwrap_or("—"),
+            "{:<20} {:<10} {}{}\n{:<20} {:<10} {}",
+            c.name,
+            c.crate_name,
+            if compose::is_prebuilt(c) {
+                "prebuilt "
+            } else {
+                ""
+            },
+            c.intent.as_deref().unwrap_or("—"),
             "",
-            summary
+            "",
+            c.key
         );
+        if let Some(slug) = &c.slug {
+            println!("{:<31} gallery: /components/{slug}", "");
+        }
+        if !hit.alternatives.is_empty() {
+            let names: Vec<String> = hit
+                .alternatives
+                .iter()
+                .map(|a| {
+                    let twins: Vec<&str> = hit
+                        .alternatives
+                        .iter()
+                        .filter(|b| b.name == a.name && b.crate_name == a.crate_name)
+                        .map(|b| b.key.as_str())
+                        .collect();
+                    format!("{} ({})", distinct_suffix(&a.key, &twins), a.crate_name)
+                })
+                .collect();
+            println!("{:<31} or {}", "", names.join(", "));
+        }
+        println!();
     }
-    println!("`rv2-isa show <Name>` for props and an example");
+    println!("`rv2-isa show <Name|key>` for props and an example");
     Ok(())
 }
 
-fn show(index: &Index, name: &str) -> index::Fallible<()> {
-    if let Some(component) = index.component(name) {
+/// The fewest trailing segments of `key` that no other key in `twins`
+/// ends with: the bare name when `key` is alone, `login_01::login_form::LoginForm`
+/// when five blocks share `LoginForm`.
+fn distinct_suffix<'a>(key: &'a str, twins: &[&str]) -> &'a str {
+    let segments: Vec<&str> = key.split("::").collect();
+    for n in 1..segments.len() {
+        let suffix = &key[key.len() - segments[segments.len() - n..].join("::").len()..];
+        let clashes = twins
+            .iter()
+            .filter(|t| **t != key && (**t == suffix || t.ends_with(&format!("::{suffix}"))))
+            .count();
+        if clashes == 0 {
+            return suffix;
+        }
+    }
+    key
+}
+
+fn show(library: &Library, name: &str) -> index::Fallible<()> {
+    if let Some(component) = library.pick(name) {
         print!("{}", index::component_markdown(component, 1));
-        let used = index.types_used_by(component);
-        if !used.is_empty() {
-            println!("## Operands and parts it takes\n");
-            for ty in used {
-                println!("{}", index::type_markdown(ty, 3));
+        println!("{}", library::usage(library, component));
+        if component.crate_name == index::KIT_CRATE {
+            let used = library.kit.types_used_by(component);
+            if !used.is_empty() {
+                println!("## Operands and parts it takes\n");
+                for ty in used {
+                    println!("{}", index::type_markdown(ty, 3));
+                }
             }
         }
         return Ok(());
     }
-    if let Some(ty) = index.type_doc(name) {
+    if let Some(ty) = library.kit.type_doc(name) {
         print!("{}", index::type_markdown(ty, 1));
         return Ok(());
     }
-    let near: Vec<&str> = index
-        .search(name)
+    if let Some(ty) = library
+        .types
+        .iter()
+        .find(|t| t.name.eq_ignore_ascii_case(name))
+    {
+        print!("{}", index::type_markdown(ty, 1));
+        return Ok(());
+    }
+    let near: Vec<&str> = library
+        .search(name, Search::default())
         .iter()
         .take(5)
-        .map(|c| c.name.as_str())
+        .map(|h| h.component.key.as_str())
         .collect();
     Err(format!(
-        "rv2-ui has no `{name}`{}",
+        "no indexed crate has `{name}`{}",
         if near.is_empty() {
             String::new()
         } else {
@@ -143,9 +248,45 @@ fn show(index: &Index, name: &str) -> index::Fallible<()> {
     .into())
 }
 
-fn list(index: &Index) {
-    for row in &index.intents {
+fn related(library: &Library, name: &str) -> index::Fallible<()> {
+    let component = library
+        .pick(name)
+        .ok_or_else(|| format!("no indexed crate has `{name}`"))?;
+    println!("{} ({})\n", component.key, component.crate_name);
+    for (kind, keys) in graph::related(library, &component.key) {
+        if !keys.is_empty() {
+            println!("{kind}:");
+            for key in keys {
+                println!("  {key}");
+            }
+        }
+    }
+    Ok(())
+}
+
+fn list(library: &Library) {
+    for row in &library.kit.intents {
         println!("{:<34} {}", row.intent, row.instructions.join(", "));
+    }
+    for krate in library::CRATES {
+        let mut groups: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
+        for c in library
+            .others
+            .iter()
+            .filter(|c| c.crate_name == krate.name && c.root.is_none())
+        {
+            groups
+                .entry(library::group_of(c))
+                .or_default()
+                .push(c.name.as_str());
+        }
+        if groups.is_empty() {
+            continue;
+        }
+        println!("\n{} (tier {})", krate.name, krate.tier);
+        for (group, names) in groups {
+            println!("  {:<32} {}", group, names.join(", "));
+        }
     }
 }
 
@@ -205,6 +346,13 @@ fn index_command(args: &[&str]) -> index::Fallible<()> {
         None => workspace_with_kit().ok_or("not inside a workspace with crates/rv2-ui")?,
     };
     if args.contains(&"--write") {
+        if repo::identity(&root) == repo::Identity::Fork {
+            return Err(
+                "index --write refuses in a fork: the index is built from rust-v2, and a fork's \
+                 gate reads the one embedded in the rv2-isa its foundation.toml commit installs"
+                    .into(),
+            );
+        }
         let written = index::sync(&root, true)?;
         if written.is_empty() {
             println!("component index already current");
@@ -217,4 +365,84 @@ fn index_command(args: &[&str]) -> index::Fallible<()> {
     } else {
         Err("index needs --write or --check".into())
     }
+}
+
+/// The Library the gate judges against: the working tree in rust-v2, the
+/// embedded index in a fork, so a fork's vendored kit cannot define what is
+/// prebuilt.
+fn gate_library(root: &Path, identity: repo::Identity, embedded: bool) -> index::Fallible<Library> {
+    if identity == repo::Identity::RustV2 && !embedded {
+        eprintln!("index: built from {}", root.join("crates").display());
+        return Library::build(root, Mode::Strict);
+    }
+    eprintln!("index: embedded in rv2-isa {}", env!("CARGO_PKG_VERSION"));
+    rv2_isa::embedded()
+}
+
+fn compose_command(args: &[&str], embedded: bool) -> index::Fallible<()> {
+    if let Some(repo_path) = flag_values(args, "--report")?.last() {
+        let library = rv2_isa::embedded()?;
+        let rev = flag_values(args, "--rev")?.last().copied();
+        let audit = rv2_isa::report::audit(Path::new(repo_path), rev, &library)?;
+        for line in audit.lines(&library) {
+            println!("{line}");
+        }
+        return Ok(());
+    }
+    let root = PathBuf::from(flag_values(args, "--root")?.last().copied().unwrap_or("."));
+    let identity = repo::identity(&root);
+    let library = gate_library(&root, identity, embedded)?;
+    if args.contains(&"--write-ratchet") {
+        let entries = compose::write_ratchet(&root, &library, identity)?;
+        println!("wrote {} with {} entries", ratchet::RATCHET, entries.len());
+        for e in entries {
+            println!("  {} {} raw {}", e.app, e.route, e.raw);
+        }
+        return Ok(());
+    }
+    if !args.contains(&"--check") {
+        return Err("compose needs --check or --write-ratchet".into());
+    }
+    let outcome = compose::check(&root, &library, identity)?;
+    for note in &outcome.notes {
+        println!("{note}");
+    }
+    if outcome.findings.is_empty() {
+        println!("compose: {} routed pages pass", outcome.pages);
+        return Ok(());
+    }
+    for finding in &outcome.findings {
+        println!("{finding}");
+    }
+    Err(format!(
+        "{} composition finding(s) over {} routed pages",
+        outcome.findings.len(),
+        outcome.pages
+    )
+    .into())
+}
+
+fn screens_command(args: &[&str], embedded: bool) -> index::Fallible<()> {
+    if !args.contains(&"--check") {
+        return Err("screens needs --check".into());
+    }
+    let root = PathBuf::from(flag_values(args, "--root")?.last().copied().unwrap_or("."));
+    let library = gate_library(&root, repo::identity(&root), embedded)?;
+    let text = std::fs::read_to_string(root.join(screens::SCREENS))
+        .map_err(|e| format!("{}: {e}", screens::SCREENS))?;
+    let rows = screens::rows(&text)?;
+    let apps = compose::analyse(&rv2_isa::tree::Fs::new(&root), &library)?;
+    let dirs: Vec<String> = apps.iter().map(|a| a.dir.clone()).collect();
+    let mut findings = screens::check_rows(&rows, &library, &dirs);
+    if !args.contains(&"--plan") {
+        findings.extend(screens::check_routes(&rows, &apps));
+    }
+    if findings.is_empty() {
+        println!("screens: {} rows pass", rows.len());
+        return Ok(());
+    }
+    for finding in &findings {
+        println!("{finding}");
+    }
+    Err(format!("{} SCREENS.md finding(s)", findings.len()).into())
 }

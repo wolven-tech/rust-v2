@@ -6,6 +6,8 @@ use rv2_ui::{
     ProcessStep, Section, Text, Tone, Width,
 };
 
+use rv2_kit::blocks::expandable_panel_strip::{ExpandablePanelStrip, StripPanel};
+
 use crate::PUBLIC_PRODUCT_NAME;
 use crate::shell::{Page, PageSection};
 
@@ -30,6 +32,25 @@ pub(crate) fn About() -> Element {
                             NavLink::new("01 Foundation", "#foundation"),
                             NavLink::new("02 Browser boundary", "#boundary"),
                             NavLink::new("03 Release gate", "#release"),
+                        ],
+                    }
+                }
+            }
+            Section {
+                Container {
+                    ExpandablePanelStrip {
+                        heading: "What is in the workspace",
+                        intro: "Four parts, one Cargo workspace.",
+                        preview_label: "Open",
+                        panels: vec![
+                            panel("api", "apps/api", "The Axum API, and the only server process.",
+                                "Every write appends an event to AllSource; every read is a fold."),
+                            panel("web", "apps/web", "This site, rendered to static HTML.",
+                                "Dioxus with server-side generation; no server runs in production."),
+                            panel("app", "apps/app", "The authenticated dashboard.",
+                                "A client-rendered Dioxus app that reaches the API over REST."),
+                            panel("allsource", "AllSource", "The only datastore.",
+                                "WAL, Parquet and an in-memory index; no relational database."),
                         ],
                     }
                 }
@@ -67,5 +88,16 @@ pub(crate) fn About() -> Element {
                 }
             }
         }
+    }
+}
+
+fn panel(id: &str, title: &str, caption: &str, body: &str) -> StripPanel {
+    StripPanel {
+        id: id.to_string(),
+        title: title.to_string(),
+        caption: caption.to_string(),
+        preview: rsx! {
+            Text { class: "flex h-full items-center p-8 text-lg", tone: Tone::Muted, "{body}" }
+        },
     }
 }
