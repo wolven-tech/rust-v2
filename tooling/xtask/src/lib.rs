@@ -2,6 +2,7 @@
 //! importable by the integration tests under `tests/`.
 
 pub mod actions;
+pub mod ci_state;
 pub mod cloudflare;
 pub mod cloudflare_assets;
 pub mod cloudflare_receipt;
@@ -41,9 +42,22 @@ pub fn workspace_root() -> Fallible<PathBuf> {
         .ok_or_else(|| "xtask is not inside the workspace".into())
 }
 
+static CURRENT_STEP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 /// Identify the failing check even when the whole gate runs locally.
 pub fn step(name: &str) {
+    if let Ok(mut current) = CURRENT_STEP.lock() {
+        name.clone_into(&mut current);
+    }
     println!("\n\x1b[1;36m── {name} ─────────────────────────────────────\x1b[0m");
+}
+
+/// The step most recently announced by [`step`].
+pub fn current_step() -> String {
+    CURRENT_STEP
+        .lock()
+        .map(|current| current.clone())
+        .unwrap_or_default()
 }
 
 /// `program args…` with inherited stdio, under the step deadline.

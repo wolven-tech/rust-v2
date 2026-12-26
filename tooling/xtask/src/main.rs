@@ -15,8 +15,10 @@
 //!
 //! ## Commands
 //!
-//! - `cargo xtask ci` — every phase below, in order. Each phase also runs alone,
-//!   and each fits the 5-minute ceiling on a warm build directory:
+//! - `cargo xtask ci` — every phase below, in order, skipping a phase already
+//!   green on the same tree in the last six hours (`ci --fresh` runs them all;
+//!   see `ci_state.rs`). Each phase also runs alone, always, and each fits the
+//!   5-minute ceiling on a warm build directory:
 //!   - `cargo xtask ci lint` — rustfmt, no workflow on GitHub, Dockerfile
 //!     inputs, supply chain (`cargo deny`), unused dependencies
 //!     (`cargo machete`), clippy.
@@ -48,12 +50,12 @@
 //! Not covered here: the release bundle (slow, and `meta build` owns it).
 
 use xtask::{
-    Fallible, actions, cloudflare, cloudflare_receipt, collection, compose, discovery, dockerfile,
-    gates, kit_colours, kit_eval, kit_prefixes, kit_reach, live, process, protection, run,
-    shadcn_gates, step, styles, workspace_root,
+    Fallible, actions, ci_state, cloudflare, cloudflare_receipt, collection, compose, discovery,
+    dockerfile, gates, kit_colours, kit_eval, kit_prefixes, kit_reach, live, process, protection,
+    run, shadcn_gates, step, styles, workspace_root,
 };
 
-const USAGE: &str = "usage: cargo xtask <ci [lint|build|test|verify]|compose|styles|kit-eval [--write]|kit-reach [--islands <dir>] <path>...|wasm|live|collection|core|stage-web|stage-cloudflare [web|app]|prepare-cloudflare [web|app]|receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler-config>|stage-app|indexnow|protection [--apply]>";
+const USAGE: &str = "usage: cargo xtask <ci [lint|build|test|verify|--fresh]|compose|styles|kit-eval [--write]|kit-reach [--islands <dir>] <path>...|wasm|live|collection|core|stage-web|stage-cloudflare [web|app]|prepare-cloudflare [web|app]|receipt-cloudflare <release|rollback> <source.json> <version-id> <wrangler-config>|stage-app|indexnow|protection [--apply]>";
 
 fn main() -> std::process::ExitCode {
     process::install_signal_handlers();
@@ -144,20 +146,85 @@ fn dispatch(task: &str, rest: &[String]) -> Fallible {
     }
 }
 
+/// The gate's phases, in the order a bare `ci` runs them.
+type Phase = fn() -> Fallible;
+
+const PHASES: [(&str, Phase); 4] = [
+    ("lint", ci_lint),
+    ("build", ci_build),
+    ("test", ci_test),
+    ("verify", ci_verify),
+];
+
 fn ci(phase: Option<&str>) -> Fallible {
+    let root = workspace_root()?;
+    let target = ci_state::target_dir(&root);
     match phase {
-        Some("lint") => ci_lint(),
-        Some("build") => ci_build(),
-        Some("test") => ci_test(),
-        Some("verify") => ci_verify(),
-        Some(_) => Err("usage: cargo xtask ci [lint|build|test|verify]".into()),
-        None => {
-            ci_lint()?;
-            ci_build()?;
-            ci_test()?;
-            ci_verify()?;
-            println!("\n\x1b[1;32mall checks passed\x1b[0m");
+        Some("--fresh") => ci_all(&root, &target, true),
+        Some(name) => {
+            let (name, body) = PHASES
+                .iter()
+                .find(|(candidate, _)| *candidate == name)
+                .ok_or("usage: cargo xtask ci [lint|build|test|verify|--fresh]")?;
+            // A phase run alone always runs; it still stamps the tree, so a
+            // later bare `ci` does not repeat it.
+            let key = ci_state::tree_key(&root, &target).ok();
+            run_phase(&target, name, *body, key.as_deref())
+        }
+        None => ci_all(&root, &target, false),
+    }
+}
+
+/// Every phase, skipping one already green on this exact tree unless `fresh`.
+fn ci_all(root: &std::path::Path, target: &std::path::Path, fresh: bool) -> Fallible {
+    let key = match ci_state::tree_key(root, target) {
+        Ok(key) => Some(key),
+        Err(error) => {
+            println!("xtask-ci: no tree key ({error}); every phase runs");
+            None
+        }
+    };
+    for (name, body) in PHASES {
+        if !fresh
+            && key
+                .as_deref()
+                .is_some_and(|key| ci_state::is_green(target, name, key))
+        {
+            println!(
+                "xtask-ci: {name} skipped, already green on this tree (`ci --fresh` reruns it)"
+            );
+            continue;
+        }
+        run_phase(target, name, body, key.as_deref())?;
+    }
+    println!("\n\x1b[1;32mall checks passed\x1b[0m");
+    Ok(())
+}
+
+/// One phase, bracketed by a line naming the machine's state before it and a
+/// one-line verdict after it that a log watcher can match on.
+fn run_phase(target: &std::path::Path, name: &str, body: Phase, key: Option<&str>) -> Fallible {
+    println!(
+        "xtask-ci: {name} starting, {}",
+        ci_state::machine_line(target)
+    );
+    let started = std::time::Instant::now();
+    let result = ci_state::check_disk(target).and_then(|()| body());
+    let secs = started.elapsed().as_secs();
+    match result {
+        Ok(()) => {
+            if let Some(key) = key {
+                ci_state::mark_green(target, name, key)?;
+            }
+            println!("xtask-ci: {name} ok {secs}s");
             Ok(())
+        }
+        Err(error) => {
+            let at = xtask::current_step();
+            println!(
+                "xtask-ci: {name} fail {secs}s at step \"{at}\"; rerun only this phase: cargo xtask ci {name}"
+            );
+            Err(error)
         }
     }
 }

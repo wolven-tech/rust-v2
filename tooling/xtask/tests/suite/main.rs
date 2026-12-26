@@ -3,6 +3,7 @@
 //! other sends a process-wide stop.
 
 mod actions;
+mod ci_state;
 mod cloudflare;
 mod collection_art;
 mod compose;
