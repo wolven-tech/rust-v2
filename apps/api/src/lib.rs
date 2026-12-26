@@ -145,8 +145,15 @@ fn cors_layer(origins: &[String]) -> CorsLayer {
         .filter_map(|o| HeaderValue::from_str(o).ok())
         .collect();
 
+    // The SPA is on its own origin, so every JSON POST is preflighted, and
+    // without a max age browsers cache the answer for about 5 s. 600 s spares
+    // a session of A2UI actions the extra round-trip. The cost: an origin
+    // removed from `CORS_ORIGINS` can still *send* JSON POSTs for up to that
+    // long from a browser holding a cached preflight; it cannot read the
+    // responses, which drop `Allow-Origin` at once.
     CorsLayer::new()
         .allow_origin(parsed)
+        .max_age(std::time::Duration::from_secs(600))
         .allow_credentials(true)
         .allow_methods([
             Method::GET,

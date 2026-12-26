@@ -101,5 +101,13 @@ pub async fn update(
     }
     let event = user::update_profile(id, Utc::now(), &request)?;
     state.writer.append(&event).await?;
-    Ok(Json(load(&state, id).await?))
+    // The read above already proved the tenant-scoped read path, so the
+    // response is folded locally rather than read back: one Core call fewer.
+    // `posts::update` keeps its read-back: `GET /posts` is served by the posts
+    // worker, which applies the edit asynchronously, and the read-back's delay
+    // narrows the window in which a client lists the old title.
+    match rv2_allsource::fold_appended::<rv2_allsource::UserFolder>(existing, &event) {
+        Some(view) => Ok(Json(view)),
+        None => Ok(Json(load(&state, id).await?)),
+    }
 }

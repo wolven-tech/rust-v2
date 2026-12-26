@@ -74,8 +74,10 @@ impl Observability {
 /// itself logged.
 #[must_use]
 pub fn init() -> Observability {
-    let filter =
-        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,api=debug"));
+    // `info`, not `api=debug`: no deploy sets `RUST_LOG`, and at debug the rate
+    // limiter logs one line per rejected request, so a flood became a log
+    // flood. `.env.example` keeps debug for local development.
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
 
     // `LOG_FORMAT=json` emits one JSON object per event, so the fields this
     // codebase already attaches reach an aggregator as fields rather than as a

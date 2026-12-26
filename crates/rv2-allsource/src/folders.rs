@@ -170,6 +170,55 @@ impl EventFolder for UserFolder {
     }
 }
 
+/// A folder that can resume from state the caller already holds.
+pub trait SeedFolder: EventFolder {
+    /// A folder whose state is `state`, as if it had folded the events that
+    /// produced it.
+    fn seeded(state: Self::State) -> Self;
+}
+
+impl SeedFolder for PostFolder {
+    fn seeded(state: PostView) -> Self {
+        Self {
+            inner: Some(state),
+            deleted: false,
+        }
+    }
+}
+
+impl SeedFolder for UserFolder {
+    fn seeded(state: UserView) -> Self {
+        Self { inner: Some(state) }
+    }
+}
+
+/// Apply an event this process has just appended to state it already folded,
+/// with the same folder the read path uses, so a write handler can answer
+/// without reading the stream back from Core.
+///
+/// The folders read only the payload (D13), so the envelope fields Core would
+/// assign are left empty. `None` when the event deletes the entity or cannot
+/// be decoded; a caller that needs an answer then reads the stream.
+#[must_use]
+pub fn fold_appended<F: SeedFolder>(state: F::State, event: &DomainEvent) -> Option<F::State> {
+    let payload = serde_json::to_value(event).ok()?;
+    let appended = Event {
+        id: String::new(),
+        event_type: event.event_type().to_string(),
+        entity_id: event.stream_id(),
+        payload,
+        metadata: serde_json::Value::Null,
+        timestamp: String::new(),
+        version: None,
+        tenant_id: None,
+        valid_from: None,
+        valid_to: None,
+    };
+    let mut folder = F::seeded(state);
+    folder.apply(&appended);
+    folder.finalize()
+}
+
 #[cfg(test)]
 mod tests {
     use allsource::fold_events;
