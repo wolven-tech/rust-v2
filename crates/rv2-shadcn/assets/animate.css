@@ -1,0 +1,72 @@
+/* The tw-animate-css utilities the ported components use, as Tailwind
+ * `@utility` rules (the standalone binary cannot load an npm package).
+ * Licence: ../LICENSE-tw-animate-css. Keyframes and custom properties carry
+ * an `sh` namespace so they cannot collide with an app's own. */
+
+@keyframes sh-enter {
+  from {
+    opacity: var(--sh-enter-opacity, 1);
+    transform: translate3d(var(--sh-enter-translate-x, 0), var(--sh-enter-translate-y, 0), 0)
+      scale3d(var(--sh-enter-scale, 1), var(--sh-enter-scale, 1), var(--sh-enter-scale, 1));
+  }
+}
+
+@keyframes sh-exit {
+  to {
+    opacity: var(--sh-exit-opacity, 1);
+    transform: translate3d(var(--sh-exit-translate-x, 0), var(--sh-exit-translate-y, 0), 0)
+      scale3d(var(--sh-exit-scale, 1), var(--sh-exit-scale, 1), var(--sh-exit-scale, 1));
+  }
+}
+
+@keyframes sh-accordion-down {
+  from { height: 0; }
+  to { height: var(--sh-accordion-content-height, auto); }
+}
+
+@keyframes sh-accordion-up {
+  from { height: var(--sh-accordion-content-height, auto); }
+  to { height: 0; }
+}
+
+@keyframes sh-caret-blink {
+  0%, 70%, 100% { opacity: 1; }
+  20%, 50% { opacity: 0; }
+}
+
+@utility animate-in {
+  animation: sh-enter var(--tw-duration, 150ms) var(--tw-ease, ease) both;
+}
+@utility animate-out {
+  animation: sh-exit var(--tw-duration, 150ms) var(--tw-ease, ease) both;
+}
+
+@utility fade-in { --sh-enter-opacity: 0; }
+@utility fade-in-* { --sh-enter-opacity: calc(--value(number) / 100); }
+@utility fade-out { --sh-exit-opacity: 0; }
+@utility fade-out-* { --sh-exit-opacity: calc(--value(number) / 100); }
+
+@utility zoom-in-* { --sh-enter-scale: calc(--value(number) / 100); }
+@utility zoom-out-* { --sh-exit-scale: calc(--value(number) / 100); }
+
+@utility slide-in-from-top { --sh-enter-translate-y: -100%; }
+@utility slide-in-from-bottom { --sh-enter-translate-y: 100%; }
+@utility slide-in-from-left { --sh-enter-translate-x: -100%; }
+@utility slide-in-from-right { --sh-enter-translate-x: 100%; }
+@utility slide-in-from-top-* { --sh-enter-translate-y: calc(--value(number) * -0.25rem); }
+@utility slide-in-from-bottom-* { --sh-enter-translate-y: calc(--value(number) * 0.25rem); }
+@utility slide-in-from-left-* { --sh-enter-translate-x: calc(--value(number) * -0.25rem); }
+@utility slide-in-from-right-* { --sh-enter-translate-x: calc(--value(number) * 0.25rem); }
+
+@utility slide-out-to-top { --sh-exit-translate-y: -100%; }
+@utility slide-out-to-bottom { --sh-exit-translate-y: 100%; }
+@utility slide-out-to-left { --sh-exit-translate-x: -100%; }
+@utility slide-out-to-right { --sh-exit-translate-x: 100%; }
+@utility slide-out-to-left-* { --sh-exit-translate-x: calc(--value(number) * -0.25rem); }
+@utility slide-out-to-right-* { --sh-exit-translate-x: calc(--value(number) * 0.25rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="sh:animate-"] {
+    animation: none !important;
+  }
+}

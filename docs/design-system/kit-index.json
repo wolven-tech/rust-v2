@@ -461,6 +461,21 @@
           "default": null,
           "docs": "The event sent when pressed."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::Button",
+      "path": "rv2_ui::Button",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-shadcn::components::button::Button",
+        "rv2-shadcn::components::button_group::ButtonGroup",
+        "rv2-shadcn::primitives::modal::ModalButton",
+        "rv2-affect::button::Button",
+        "rv2-affect::icon_button::IconButton"
       ]
     },
     {
@@ -529,9 +544,9 @@
         }
       ],
       "example": {
-        "file": "apps/app/src/views.rs",
-        "line": 393,
-        "code": "LinkButton {\n    href: format!(\"{}/auth/oauth/google/start?return_to=/\", rv2_client::api_base()),\n    variant: Variant::Outline,\n    class: \"w-full\",\n    \"Continue with Google\"\n}"
+        "file": "apps/web/src/pages/home.rs",
+        "line": 60,
+        "code": "LinkButton { href: \"/#pricing\", size: Size::Large, \"Get started\" }"
       },
       "guarantees": [
         {
@@ -549,7 +564,16 @@
           "file": "crates/rv2-ui/tests/instructions.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::LinkButton",
+      "path": "rv2_ui::LinkButton",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "TextLink",
@@ -616,7 +640,16 @@
           "file": "crates/rv2-ui/tests/instructions.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::TextLink",
+      "path": "rv2_ui::TextLink",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "ArrowLink",
@@ -650,10 +683,19 @@
       ],
       "example": {
         "file": "apps/web/src/library/page.rs",
-        "line": 138,
+        "line": 139,
         "code": "ArrowLink { href: index, \"Back to the library\" }"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::ArrowLink",
+      "path": "rv2_ui::ArrowLink",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "AffiliateLink",
@@ -687,7 +729,16 @@
           "file": "crates/rv2-ui/tests/affiliate.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::affiliate::AffiliateLink",
+      "path": "rv2_ui::AffiliateLink",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "TextField",
@@ -842,6 +893,31 @@
           "default": null,
           "docs": "The input's type."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::TextField",
+      "path": "rv2_ui::TextField",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::form::TextArea",
+        "rv2-ui::form::Select",
+        "rv2-ui::form::Input",
+        "rv2-shadcn::components::input::Input",
+        "rv2-shadcn::components::input_group::InputGroup",
+        "rv2-shadcn::components::textarea::Textarea",
+        "rv2-shadcn::components::select::Select",
+        "rv2-shadcn::components::native_select::NativeSelect",
+        "rv2-shadcn::components::radio_group::RadioGroup",
+        "rv2-shadcn::components::slider::Slider",
+        "rv2-shadcn::blocks::sidebar_01::search_form::SearchForm",
+        "rv2-affect::text_field::TextField",
+        "rv2-affect::text_area::TextArea",
+        "rv2-affect::select::Select",
+        "rv2-affect::number_input::NumberInput"
       ]
     },
     {
@@ -918,10 +994,35 @@
       ],
       "example": {
         "file": "apps/app/src/views.rs",
-        "line": 208,
+        "line": 295,
         "code": "TextArea {\n    label: \"Content\",\n    value: content(),\n    rows: 4,\n    oninput: move |event: FormEvent| content.set(event.value()),\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::TextArea",
+      "path": "rv2_ui::TextArea",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::form::TextField",
+        "rv2-ui::form::Select",
+        "rv2-ui::form::Input",
+        "rv2-shadcn::components::input::Input",
+        "rv2-shadcn::components::input_group::InputGroup",
+        "rv2-shadcn::components::textarea::Textarea",
+        "rv2-shadcn::components::select::Select",
+        "rv2-shadcn::components::native_select::NativeSelect",
+        "rv2-shadcn::components::radio_group::RadioGroup",
+        "rv2-shadcn::components::slider::Slider",
+        "rv2-shadcn::blocks::sidebar_01::search_form::SearchForm",
+        "rv2-affect::text_field::TextField",
+        "rv2-affect::text_area::TextArea",
+        "rv2-affect::select::Select",
+        "rv2-affect::number_input::NumberInput"
+      ]
     },
     {
       "name": "Select",
@@ -968,7 +1069,32 @@
         }
       ],
       "example": null,
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::Select",
+      "path": "rv2_ui::Select",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::form::TextField",
+        "rv2-ui::form::TextArea",
+        "rv2-ui::form::Input",
+        "rv2-shadcn::components::input::Input",
+        "rv2-shadcn::components::input_group::InputGroup",
+        "rv2-shadcn::components::textarea::Textarea",
+        "rv2-shadcn::components::select::Select",
+        "rv2-shadcn::components::native_select::NativeSelect",
+        "rv2-shadcn::components::radio_group::RadioGroup",
+        "rv2-shadcn::components::slider::Slider",
+        "rv2-shadcn::blocks::sidebar_01::search_form::SearchForm",
+        "rv2-affect::text_field::TextField",
+        "rv2-affect::text_area::TextArea",
+        "rv2-affect::select::Select",
+        "rv2-affect::number_input::NumberInput"
+      ]
     },
     {
       "name": "Input",
@@ -1100,6 +1226,31 @@
           "file": "crates/rv2-ui/tests/instructions.rs",
           "docs": "A nameless input contributes nothing to a native form submission, which is\nhalf of how the login screen once shipped unable to submit."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::Input",
+      "path": "rv2_ui::Input",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::form::TextField",
+        "rv2-ui::form::TextArea",
+        "rv2-ui::form::Select",
+        "rv2-shadcn::components::input::Input",
+        "rv2-shadcn::components::input_group::InputGroup",
+        "rv2-shadcn::components::textarea::Textarea",
+        "rv2-shadcn::components::select::Select",
+        "rv2-shadcn::components::native_select::NativeSelect",
+        "rv2-shadcn::components::radio_group::RadioGroup",
+        "rv2-shadcn::components::slider::Slider",
+        "rv2-shadcn::blocks::sidebar_01::search_form::SearchForm",
+        "rv2-affect::text_field::TextField",
+        "rv2-affect::text_area::TextArea",
+        "rv2-affect::select::Select",
+        "rv2-affect::number_input::NumberInput"
       ]
     },
     {
@@ -1193,7 +1344,22 @@
         "line": 27,
         "code": "CommandSelect {\n    id: \"workspace\", label: \"Your workspace\", value: workspace(), options,\n    disabled: disabled(), search_placeholder: \"Find workspace…\",\n    onchange: move |value| { workspace.set(value); count += 1; },\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::command_select::CommandSelect",
+      "path": "rv2_ui::CommandSelect",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-kit::components::multi_select_lookup::MultiSelectLookup",
+        "rv2-shadcn::components::combobox::Combobox",
+        "rv2-shadcn::components::command::Command",
+        "rv2-affect::filter_menu::FilterMenu",
+        "rv2-affect::tag_input::TagInput"
+      ]
     },
     {
       "name": "Checkbox",
@@ -1251,7 +1417,22 @@
         "line": 150,
         "code": "Checkbox { label: \"Mid-size\", checked: false, count: 4, basis: \"headcount band, not revenue\", onchange: |_| {} }"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::Checkbox",
+      "path": "rv2_ui::Checkbox",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-shadcn::components::checkbox::Checkbox",
+        "rv2-shadcn::components::switch::Switch",
+        "rv2-shadcn::components::toggle::Toggle",
+        "rv2-affect::checkbox::Checkbox",
+        "rv2-affect::switch::Switch"
+      ]
     },
     {
       "name": "Card",
@@ -1324,6 +1505,28 @@
           "default": null,
           "docs": "flat: hairline border. slab: ink border and offset shadow."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::Card",
+      "path": "rv2_ui::Card",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::layout::Section",
+        "rv2-ui::layout::Container",
+        "rv2-ui::layout::Grid",
+        "rv2-ui::layout::Divider",
+        "rv2-shadcn::components::card::Card",
+        "rv2-shadcn::components::separator::Separator",
+        "rv2-shadcn::components::scroll_area::ScrollArea",
+        "rv2-shadcn::components::aspect_ratio::AspectRatio",
+        "rv2-shadcn::components::item::Item",
+        "rv2-affect::card::Card",
+        "rv2-affect::separator::Separator",
+        "rv2-affect::scroll_area::ScrollArea"
       ]
     },
     {
@@ -1365,10 +1568,32 @@
       ],
       "example": {
         "file": "apps/web/src/pages/about.rs",
-        "line": 19,
+        "line": 21,
         "code": "Section {\n    Container { width: Width::Prose,\n        Eyebrow { \"Product foundation\" }\n        Heading { level: 1, size: HeadingSize::Display, \"About {PUBLIC_PRODUCT_NAME}\" }\n        Text { class: \"mt-4\", tone: Tone::Muted,\n            \"One Cargo workspace: Axum API, public Dioxus site, browser app, and \\\n             AllSource underneath. Product identity stays outside shared crates.\"\n        }\n        NavigationRail {\n            label: \"About sections\",\n            items: vec![\n                NavLink::new(\"01 Foundation\", \"#foundation\"),\n                NavLink::new(\"02 Browser boundary\", \"#boundary\"),\n                NavLink::new(\"03 Release gate\", \"#release\"),\n            ],\n        }\n    }\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::layout::Section",
+      "path": "rv2_ui::Section",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::feedback::Card",
+        "rv2-ui::layout::Container",
+        "rv2-ui::layout::Grid",
+        "rv2-ui::layout::Divider",
+        "rv2-shadcn::components::card::Card",
+        "rv2-shadcn::components::separator::Separator",
+        "rv2-shadcn::components::scroll_area::ScrollArea",
+        "rv2-shadcn::components::aspect_ratio::AspectRatio",
+        "rv2-shadcn::components::item::Item",
+        "rv2-affect::card::Card",
+        "rv2-affect::separator::Separator",
+        "rv2-affect::scroll_area::ScrollArea"
+      ]
     },
     {
       "name": "Container",
@@ -1401,11 +1626,33 @@
         }
       ],
       "example": {
-        "file": "apps/app/src/views.rs",
-        "line": 87,
-        "code": "Container {\n    if let Some(message) = sign_out_error() {\n        ErrorBanner { message: \"Sign-out failed, so you are still signed in: {message}\" }\n    }\n    match &*bootstrap.read() {\n        Some(Err(error)) => rsx! {\n            ErrorBanner {\n                message: \"Could not reach the API: {error}\",\n                onretry: move |_| bootstrap.restart(),\n            }\n        },\n        _ => rsx! { Outlet::<Route> {} },\n    }\n}"
+        "file": "apps/app/src/runway.rs",
+        "line": 84,
+        "code": "Container { class: \"py-6\",\nPageHeader {\ntitle: \"Runway\",\nsubtitle: \"An A2UI surface: apps/api places the components, this page renders them from the rv2 catalog.\",\n}\nif let Some(message) = error() {\nErrorBanner { message }\n}\nmatch &*opening.read() {\nSome(Err(failure)) if failure.is_unauthenticated() => rsx! { SessionExpired {} },\nSome(Err(failure)) => rsx! {\nErrorBanner {\nmessage: failure.to_string(),\nonretry: move |_| opening.restart(),\n}\n},\n_ => rsx! { A2uiSurface { surfaces, surface_id: SURFACE, on_action } },\n}\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::layout::Container",
+      "path": "rv2_ui::Container",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::feedback::Card",
+        "rv2-ui::layout::Section",
+        "rv2-ui::layout::Grid",
+        "rv2-ui::layout::Divider",
+        "rv2-shadcn::components::card::Card",
+        "rv2-shadcn::components::separator::Separator",
+        "rv2-shadcn::components::scroll_area::ScrollArea",
+        "rv2-shadcn::components::aspect_ratio::AspectRatio",
+        "rv2-shadcn::components::item::Item",
+        "rv2-affect::card::Card",
+        "rv2-affect::separator::Separator",
+        "rv2-affect::scroll_area::ScrollArea"
+      ]
     },
     {
       "name": "Grid",
@@ -1458,6 +1705,28 @@
           "default": null,
           "docs": "Columns at full width. Default 3."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::layout::Grid",
+      "path": "rv2_ui::Grid",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::feedback::Card",
+        "rv2-ui::layout::Section",
+        "rv2-ui::layout::Container",
+        "rv2-ui::layout::Divider",
+        "rv2-shadcn::components::card::Card",
+        "rv2-shadcn::components::separator::Separator",
+        "rv2-shadcn::components::scroll_area::ScrollArea",
+        "rv2-shadcn::components::aspect_ratio::AspectRatio",
+        "rv2-shadcn::components::item::Item",
+        "rv2-affect::card::Card",
+        "rv2-affect::separator::Separator",
+        "rv2-affect::scroll_area::ScrollArea"
       ]
     },
     {
@@ -1478,10 +1747,32 @@
       ],
       "example": {
         "file": "apps/web/src/pages/about.rs",
-        "line": 37,
+        "line": 58,
         "code": "Divider {}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::layout::Divider",
+      "path": "rv2_ui::Divider",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::feedback::Card",
+        "rv2-ui::layout::Section",
+        "rv2-ui::layout::Container",
+        "rv2-ui::layout::Grid",
+        "rv2-shadcn::components::card::Card",
+        "rv2-shadcn::components::separator::Separator",
+        "rv2-shadcn::components::scroll_area::ScrollArea",
+        "rv2-shadcn::components::aspect_ratio::AspectRatio",
+        "rv2-shadcn::components::item::Item",
+        "rv2-affect::card::Card",
+        "rv2-affect::separator::Separator",
+        "rv2-affect::scroll_area::ScrollArea"
+      ]
     },
     {
       "name": "Faq",
@@ -1501,10 +1792,19 @@
       ],
       "example": {
         "file": "apps/web/src/pages/home.rs",
-        "line": 142,
+        "line": 201,
         "code": "Faq {\n    items: vec![\n        QandA::new(\n            \"Is everything event-sourced?\",\n            \"No. Rate-limit counters, session caches, blob bytes and search \\\n             indexes are not. AllSource has no unique index and no \\\n             cross-entity transaction, so uniqueness is enforced elsewhere.\",\n        ),\n        QandA::new(\n            \"What happens when a read model changes shape?\",\n            \"Rename the worker's durable consumer id and it replays from \\\n             zero. Run old and new in parallel, cut reads over, delete the old state.\",\n        ),\n        QandA::new(\n            \"Can an old event stop deserializing?\",\n            \"Not if evolution stays additive. Every post-v1 field carries a \\\n             serde default, and a golden-JSON corpus test proves it.\",\n        ),\n    ],\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::site::Faq",
+      "path": "rv2_ui::Faq",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Heading",
@@ -1571,7 +1871,16 @@
           "default": null,
           "docs": "Visual size."
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::typography::Heading",
+      "path": "rv2_ui::Heading",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Text",
@@ -1624,7 +1933,16 @@
           "default": null,
           "docs": "Size and emphasis."
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::typography::Text",
+      "path": "rv2_ui::Text",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Eyebrow",
@@ -1651,10 +1969,19 @@
       ],
       "example": {
         "file": "apps/web/src/library/index.rs",
-        "line": 43,
-        "code": "Eyebrow { \"rv2-kit and rv2-affect\" }"
+        "line": 60,
+        "code": "Eyebrow { \"{crates}\" }"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::typography::Eyebrow",
+      "path": "rv2_ui::Eyebrow",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "PageHeader",
@@ -1688,10 +2015,19 @@
       ],
       "example": {
         "file": "apps/app/src/runway.rs",
-        "line": 66,
+        "line": 85,
         "code": "PageHeader {\n    title: \"Runway\",\n    subtitle: \"An A2UI surface: apps/api places the components, this page renders them from the rv2 catalog.\",\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::PageHeader",
+      "path": "rv2_ui::PageHeader",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "FieldShell",
@@ -1742,7 +2078,21 @@
         "line": 53,
         "code": "FieldShell { id: \"custom\", label: \"Custom amount\", help: \"Blank means unknown\",\ninput { id: \"custom\", \"aria-describedby\": \"custom-help\" }\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::FieldShell",
+      "path": "rv2_ui::FieldShell",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-shadcn::components::field::Field",
+        "rv2-shadcn::components::label::Label",
+        "rv2-shadcn::components::form::Form",
+        "rv2-affect::form_field::FormField"
+      ]
     },
     {
       "name": "StepMarker",
@@ -1768,7 +2118,19 @@
         }
       ],
       "example": null,
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::StepMarker",
+      "path": "rv2_ui::StepMarker",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-kit::agents::step_progress_list::StepProgressList",
+        "rv2-affect::progress_tracker::ProgressTracker"
+      ]
     },
     {
       "name": "PageEntrance",
@@ -1798,7 +2160,16 @@
         "line": 31,
         "code": "PageEntrance { {children} }"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::product_shell::PageEntrance",
+      "path": "rv2_ui::PageEntrance",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "ConsentFooter",
@@ -1813,7 +2184,16 @@
         "line": 28,
         "code": "ConsentFooter {}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::consent_footer::ConsentFooter",
+      "path": "rv2_ui::ConsentFooter",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Badge",
@@ -1857,7 +2237,21 @@
         "line": 128,
         "code": "Badge { fill: BadgeFill::Tint, \"12\" }"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::Badge",
+      "path": "rv2_ui::Badge",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::primitives::Swatch",
+        "rv2-shadcn::components::badge::Badge",
+        "rv2-shadcn::components::marker::Marker",
+        "rv2-affect::badge::Badge"
+      ]
     },
     {
       "name": "Swatch",
@@ -1883,7 +2277,21 @@
         }
       ],
       "example": null,
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::Swatch",
+      "path": "rv2_ui::Swatch",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::primitives::Badge",
+        "rv2-shadcn::components::badge::Badge",
+        "rv2-shadcn::components::marker::Marker",
+        "rv2-affect::badge::Badge"
+      ]
     },
     {
       "name": "EmptyState",
@@ -1917,10 +2325,31 @@
       ],
       "example": {
         "file": "apps/app/src/views.rs",
-        "line": 232,
+        "line": 319,
         "code": "EmptyState {\n    title: \"No posts yet\",\n    description: \"Publish one above to move an event through AllSource.\",\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::EmptyState",
+      "path": "rv2_ui::EmptyState",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::feedback::Skeleton",
+        "rv2-ui::feedback::ErrorBanner",
+        "rv2-shadcn::components::empty::Empty",
+        "rv2-shadcn::components::skeleton::Skeleton",
+        "rv2-shadcn::components::spinner::Spinner",
+        "rv2-shadcn::components::alert::Alert",
+        "rv2-shadcn::components::progress::Progress",
+        "rv2-affect::empty_state::EmptyState",
+        "rv2-affect::skeleton::Skeleton",
+        "rv2-affect::spinner::Spinner",
+        "rv2-affect::thinking_loader::ThinkingLoader"
+      ]
     },
     {
       "name": "Skeleton",
@@ -1940,10 +2369,31 @@
       ],
       "example": {
         "file": "apps/app/src/views.rs",
-        "line": 223,
+        "line": 310,
         "code": "Skeleton { lines: 4 }"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::Skeleton",
+      "path": "rv2_ui::Skeleton",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::feedback::EmptyState",
+        "rv2-ui::feedback::ErrorBanner",
+        "rv2-shadcn::components::empty::Empty",
+        "rv2-shadcn::components::skeleton::Skeleton",
+        "rv2-shadcn::components::spinner::Spinner",
+        "rv2-shadcn::components::alert::Alert",
+        "rv2-shadcn::components::progress::Progress",
+        "rv2-affect::empty_state::EmptyState",
+        "rv2-affect::skeleton::Skeleton",
+        "rv2-affect::spinner::Spinner",
+        "rv2-affect::thinking_loader::ThinkingLoader"
+      ]
     },
     {
       "name": "ErrorBanner",
@@ -1970,10 +2420,31 @@
       ],
       "example": {
         "file": "apps/app/src/runway.rs",
-        "line": 71,
+        "line": 90,
         "code": "ErrorBanner { message }"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::ErrorBanner",
+      "path": "rv2_ui::ErrorBanner",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::feedback::EmptyState",
+        "rv2-ui::feedback::Skeleton",
+        "rv2-shadcn::components::empty::Empty",
+        "rv2-shadcn::components::skeleton::Skeleton",
+        "rv2-shadcn::components::spinner::Spinner",
+        "rv2-shadcn::components::alert::Alert",
+        "rv2-shadcn::components::progress::Progress",
+        "rv2-affect::empty_state::EmptyState",
+        "rv2-affect::skeleton::Skeleton",
+        "rv2-affect::spinner::Spinner",
+        "rv2-affect::thinking_loader::ThinkingLoader"
+      ]
     },
     {
       "name": "ProductHeader",
@@ -2056,8 +2527,8 @@
       ],
       "example": {
         "file": "apps/app/src/views.rs",
-        "line": 74,
-        "code": "ProductHeader {\n    brand: PUBLIC_PRODUCT_NAME,\n    brand_href: PUBLIC_SITE_URL,\n    brand_subtitle: \"Application\",\n    items: vec![\n        NavLink::route(\"dashboard\", \"Dashboard\", \"/\"),\n        NavLink::route(\"posts\", \"Posts\", \"/posts\"),\n        NavLink::route(\"runway\", \"Runway\", \"/runway\"),\n    ],\n    current,\n    tail,\n}"
+        "line": 88,
+        "code": "ProductHeader {\n    class: \"h-(--rv2-app-header-h)\",\n    brand: PUBLIC_PRODUCT_NAME,\n    brand_href: PUBLIC_SITE_URL,\n    brand_subtitle: \"Application\",\n    items: vec![\n        NavLink::route(\"dashboard\", \"Dashboard\", \"/\"),\n        NavLink::route(\"posts\", \"Posts\", \"/posts\"),\n        NavLink::route(\"runway\", \"Runway\", \"/runway\"),\n    ],\n    current,\n    tail,\n}"
       },
       "guarantees": [
         {
@@ -2070,6 +2541,29 @@
           "file": "crates/rv2-ui/tests/instructions.rs",
           "docs": "The desktop tail is `display: none` on narrow screens, so a sign-out placed\nthere would be unreachable on a phone unless the mobile menu carries it too."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::product_shell::ProductHeader",
+      "path": "rv2_ui::ProductHeader",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::product_shell::NavigationRail",
+        "rv2-ui::product_shell::ProcessRail",
+        "rv2-ui::site::Footer",
+        "rv2-shadcn::components::breadcrumb::Breadcrumb",
+        "rv2-shadcn::components::pagination::Pagination",
+        "rv2-shadcn::components::navigation_menu::NavigationMenu",
+        "rv2-shadcn::components::menubar::Menubar",
+        "rv2-shadcn::components::sidebar::Sidebar",
+        "rv2-shadcn::blocks::dashboard_01::site_header::SiteHeader",
+        "rv2-shadcn::blocks::sidebar_16::site_header::SiteHeader",
+        "rv2-affect::breadcrumb::Breadcrumb",
+        "rv2-affect::pagination::Pagination",
+        "rv2-affect::step_rail::StepRail"
       ]
     },
     {
@@ -2111,10 +2605,33 @@
       ],
       "example": {
         "file": "apps/web/src/pages/about.rs",
-        "line": 27,
+        "line": 29,
         "code": "NavigationRail {\n    label: \"About sections\",\n    items: vec![\n        NavLink::new(\"01 Foundation\", \"#foundation\"),\n        NavLink::new(\"02 Browser boundary\", \"#boundary\"),\n        NavLink::new(\"03 Release gate\", \"#release\"),\n    ],\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::product_shell::NavigationRail",
+      "path": "rv2_ui::NavigationRail",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::product_shell::ProductHeader",
+        "rv2-ui::product_shell::ProcessRail",
+        "rv2-ui::site::Footer",
+        "rv2-shadcn::components::breadcrumb::Breadcrumb",
+        "rv2-shadcn::components::pagination::Pagination",
+        "rv2-shadcn::components::navigation_menu::NavigationMenu",
+        "rv2-shadcn::components::menubar::Menubar",
+        "rv2-shadcn::components::sidebar::Sidebar",
+        "rv2-shadcn::blocks::dashboard_01::site_header::SiteHeader",
+        "rv2-shadcn::blocks::sidebar_16::site_header::SiteHeader",
+        "rv2-affect::breadcrumb::Breadcrumb",
+        "rv2-affect::pagination::Pagination",
+        "rv2-affect::step_rail::StepRail"
+      ]
     },
     {
       "name": "ProcessRail",
@@ -2171,6 +2688,29 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::product_shell::ProcessRail",
+      "path": "rv2_ui::ProcessRail",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::product_shell::ProductHeader",
+        "rv2-ui::product_shell::NavigationRail",
+        "rv2-ui::site::Footer",
+        "rv2-shadcn::components::breadcrumb::Breadcrumb",
+        "rv2-shadcn::components::pagination::Pagination",
+        "rv2-shadcn::components::navigation_menu::NavigationMenu",
+        "rv2-shadcn::components::menubar::Menubar",
+        "rv2-shadcn::components::sidebar::Sidebar",
+        "rv2-shadcn::blocks::dashboard_01::site_header::SiteHeader",
+        "rv2-shadcn::blocks::sidebar_16::site_header::SiteHeader",
+        "rv2-affect::breadcrumb::Breadcrumb",
+        "rv2-affect::pagination::Pagination",
+        "rv2-affect::step_rail::StepRail"
       ]
     },
     {
@@ -2201,7 +2741,30 @@
         "line": 32,
         "code": "Footer {\n    columns: vec![\n        FooterColumn::new(\n            \"Product\",\n            vec![\n                NavLink::new(\"How it works\", \"/#how-it-works\"),\n                NavLink::new(\"Pricing\", \"/#pricing\"),\n                NavLink::new(\"FAQ\", \"/#faq\"),\n            ],\n        ),\n        FooterColumn::new(\n            \"Elsewhere\",\n            vec![NavLink::new(\"AllSource\", \"https://github.com/all-source-os/all-source\").external()],\n        ),\n    ],\n    note: rsx! {\n        p { \"Built on AllSource. One datastore, one language, no TypeScript in the data path.\" }\n    },\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::site::Footer",
+      "path": "rv2_ui::Footer",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::product_shell::ProductHeader",
+        "rv2-ui::product_shell::NavigationRail",
+        "rv2-ui::product_shell::ProcessRail",
+        "rv2-shadcn::components::breadcrumb::Breadcrumb",
+        "rv2-shadcn::components::pagination::Pagination",
+        "rv2-shadcn::components::navigation_menu::NavigationMenu",
+        "rv2-shadcn::components::menubar::Menubar",
+        "rv2-shadcn::components::sidebar::Sidebar",
+        "rv2-shadcn::blocks::dashboard_01::site_header::SiteHeader",
+        "rv2-shadcn::blocks::sidebar_16::site_header::SiteHeader",
+        "rv2-affect::breadcrumb::Breadcrumb",
+        "rv2-affect::pagination::Pagination",
+        "rv2-affect::step_rail::StepRail"
+      ]
     },
     {
       "name": "Hero",
@@ -2256,10 +2819,19 @@
       ],
       "example": {
         "file": "apps/web/src/pages/home.rs",
-        "line": 32,
-        "code": "Hero {\n    eyebrow: \"Event-sourced by default\",\n    headline: \"See every fact before it reaches your read model\",\n    subheadline: \"One datastore, one language. Every write is an event; every \\\n                  read is a fold you can replay.\",\n    actions: rsx! {\n        LinkButton { href: \"/#pricing\", size: Size::Large, \"Get started\" }\n        ArrowLink { href: \"/#how-it-works\", \"See how it works\" }\n    },\n}"
+        "line": 54,
+        "code": "Hero {\n    eyebrow: \"Event-sourced by default\",\n    headline: \"See every fact before it reaches your read model\",\n    subheadline: \"One datastore, one language. Every write is an event; every \\\n                  read is a fold you can replay.\",\n    actions: rsx! {\n        LinkButton { href: \"/#pricing\", size: Size::Large, \"Get started\" }\n        ArrowLink { href: \"/#how-it-works\", \"See how it works\" }\n    },\n    media: rsx! {\n        IntegrationArcFlow {\n            label: \"AllSource at the centre of every app in the workspace\",\n            hub: Hub {\n                title: \"AllSource\".to_string(),\n                subtitle: \"The event log\".to_string(),\n            },\n            integrations: WRITES_TO\n                .iter()\n                .map(|(id, label)| Integration {\n                    id: (*id).to_string(),\n                    label: (*label).to_string(),\n                    status: IntegrationStatus::Live,\n                    logo: None,\n                })\n                .collect::<Vec<_>>(),\n        }\n    },\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::site::Hero",
+      "path": "rv2_ui::Hero",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "FeatureCard",
@@ -2300,10 +2872,19 @@
       ],
       "example": {
         "file": "apps/web/src/pages/home.rs",
-        "line": 63,
+        "line": 122,
         "code": "FeatureCard {\n    step: 1,\n    title: \"Complete history\",\n    body: \"Nothing is overwritten. Every state the system has ever been in is still queryable.\",\n    action: rsx! {\n        ArrowLink { href: \"/#faq\", \"Read more\" }\n    },\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::site::FeatureCard",
+      "path": "rv2_ui::FeatureCard",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "StepList",
@@ -2323,10 +2904,19 @@
       ],
       "example": {
         "file": "apps/web/src/pages/home.rs",
-        "line": 49,
+        "line": 108,
         "code": "StepList {\n    steps: vec![\n        Step::new(\"Append\", \"A command validates, then appends one immutable event to AllSource.\"),\n        Step::new(\"Fold\", \"A projection worker folds the stream into a read model, checkpointed as it goes.\"),\n        Step::new(\"Read\", \"The API serves the folded state. Rebuild it any time by replaying from zero.\"),\n    ],\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::site::StepList",
+      "path": "rv2_ui::StepList",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "FactList",
@@ -2362,7 +2952,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::site::FactList",
+      "path": "rv2_ui::FactList",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "PricingCard",
@@ -2417,10 +3016,19 @@
       ],
       "example": {
         "file": "apps/web/src/pages/home.rs",
-        "line": 113,
+        "line": 172,
         "code": "PricingCard {\n    title: \"Community\",\n    price: \"£0\",\n    cadence: \"forever\",\n    features: vec![\n        \"Full event store\".to_string(),\n        \"Projections and replay\".to_string(),\n        \"Vector and keyword search\".to_string(),\n        \"Apache 2.0\".to_string(),\n    ],\n    action: rsx! {\n        LinkButton {\n            href: \"https://github.com/all-source-os/all-source\",\n            external: true,\n            size: Size::Large,\n            class: \"w-full\",\n            \"Read the source\",\n        }\n    },\n    note: \"Replication and multi-tenancy are BSL 1.1, converting to Apache 2.0 in 2029.\",\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::site::PricingCard",
+      "path": "rv2_ui::PricingCard",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "ArticleTemplate",
@@ -2484,7 +3092,16 @@
           "file": "crates/rv2-ui/tests/bet_templates.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::bet_templates::ArticleTemplate",
+      "path": "rv2_ui::ArticleTemplate",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "ComparisonTemplate",
@@ -2548,7 +3165,16 @@
           "file": "crates/rv2-ui/tests/bet_templates.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::bet_templates::ComparisonTemplate",
+      "path": "rv2_ui::ComparisonTemplate",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "DirectoryTemplate",
@@ -2603,7 +3229,16 @@
           "file": "crates/rv2-ui/tests/bet_templates.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::bet_templates::DirectoryTemplate",
+      "path": "rv2_ui::DirectoryTemplate",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "ToolTemplate",
@@ -2660,7 +3295,16 @@
           "file": "crates/rv2-ui/tests/bet_templates.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::bet_templates::ToolTemplate",
+      "path": "rv2_ui::ToolTemplate",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "PressButton",
@@ -2736,7 +3380,16 @@
           "file": "crates/rv2-ui/tests/tactile.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::PressButton",
+      "path": "rv2_ui::PressButton",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "PressLink",
@@ -2800,7 +3453,16 @@
           "file": "crates/rv2-ui/tests/tactile.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::PressLink",
+      "path": "rv2_ui::PressLink",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "SaveToggle",
@@ -2857,7 +3519,16 @@
           "file": "crates/rv2-ui/tests/tactile.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::SaveToggle",
+      "path": "rv2_ui::SaveToggle",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "ChipGroup",
@@ -2891,7 +3562,7 @@
       ],
       "example": {
         "file": "apps/web/src/library/index.rs",
-        "line": 49,
+        "line": 66,
         "code": "ChipGroup { label: \"Filter by group\", class: \"lib-chips\",\n    Chip {\n        active: selected.is_none(),\n        onclick: move |_| filter.set(None),\n        Icon { glyph: Glyph::Grid, size: 14 }\n        \"All {total}\"\n    }\n    for (group, count) in counts {\n        Chip {\n            active: selected == Some(group),\n            onclick: move |_| filter.set(Some(group)),\n            Icon { glyph: group_glyph(group), size: 14 }\n            {format!(\"{} {}\", group.label(), count)}\n        }\n    }\n}"
       },
       "guarantees": [
@@ -2900,7 +3571,16 @@
           "file": "crates/rv2-ui/tests/tactile.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::ChipGroup",
+      "path": "rv2_ui::ChipGroup",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Chip",
@@ -2941,7 +3621,7 @@
       ],
       "example": {
         "file": "apps/web/src/library/index.rs",
-        "line": 50,
+        "line": 67,
         "code": "Chip {\n    active: selected.is_none(),\n    onclick: move |_| filter.set(None),\n    Icon { glyph: Glyph::Grid, size: 14 }\n    \"All {total}\"\n}"
       },
       "guarantees": [
@@ -2950,7 +3630,16 @@
           "file": "crates/rv2-ui/tests/tactile.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::Chip",
+      "path": "rv2_ui::Chip",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "MediaCard",
@@ -3021,7 +3710,16 @@
           "file": "crates/rv2-ui/tests/tactile.rs",
           "docs": "Two links per card would double every keyboard user's tab stops."
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::MediaCard",
+      "path": "rv2_ui::MediaCard",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Masthead",
@@ -3099,7 +3797,16 @@
           "file": "crates/rv2-ui/tests/tactile.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::Masthead",
+      "path": "rv2_ui::Masthead",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Sparkle",
@@ -3122,7 +3829,16 @@
         "line": 80,
         "code": "Sparkle {}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::tactile::Sparkle",
+      "path": "rv2_ui::Sparkle",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "StatStrip",
@@ -3181,6 +3897,22 @@
           "default": null,
           "docs": "compact: a summary row. hero: the band the page is about."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::readout::StatStrip",
+      "path": "rv2_ui::StatStrip",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::readout::ResultPanel",
+        "rv2-ui::readout::Meter",
+        "rv2-ui::readout::SplitBar",
+        "rv2-kit::components::metric_tile::MetricTile",
+        "rv2-kit::components::part_of_total_card::PartOfTotalCard",
+        "rv2-shadcn::blocks::dashboard_01::section_cards::SectionCards"
       ]
     },
     {
@@ -3275,6 +4007,22 @@
           "default": null,
           "docs": "Whether the figure is good news."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::readout::ResultPanel",
+      "path": "rv2_ui::ResultPanel",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::readout::StatStrip",
+        "rv2-ui::readout::Meter",
+        "rv2-ui::readout::SplitBar",
+        "rv2-kit::components::metric_tile::MetricTile",
+        "rv2-kit::components::part_of_total_card::PartOfTotalCard",
+        "rv2-shadcn::blocks::dashboard_01::section_cards::SectionCards"
       ]
     },
     {
@@ -3400,6 +4148,22 @@
           "default": null,
           "docs": "Share of max from which the fill shows fault."
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::readout::Meter",
+      "path": "rv2_ui::Meter",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::readout::StatStrip",
+        "rv2-ui::readout::ResultPanel",
+        "rv2-ui::readout::SplitBar",
+        "rv2-kit::components::metric_tile::MetricTile",
+        "rv2-kit::components::part_of_total_card::PartOfTotalCard",
+        "rv2-shadcn::blocks::dashboard_01::section_cards::SectionCards"
       ]
     },
     {
@@ -3453,6 +4217,22 @@
           "file": "crates/rv2-ui/tests/readout.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::readout::SplitBar",
+      "path": "rv2_ui::SplitBar",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::readout::StatStrip",
+        "rv2-ui::readout::ResultPanel",
+        "rv2-ui::readout::Meter",
+        "rv2-kit::components::metric_tile::MetricTile",
+        "rv2-kit::components::part_of_total_card::PartOfTotalCard",
+        "rv2-shadcn::blocks::dashboard_01::section_cards::SectionCards"
       ]
     },
     {
@@ -3526,7 +4306,16 @@
           "default": null,
           "docs": "What the callout is telling the reader. stop is announced as an alert."
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::Callout",
+      "path": "rv2_ui::Callout",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Receipt",
@@ -3597,7 +4386,16 @@
           "file": "crates/rv2-ui/tests/readout.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::Receipt",
+      "path": "rv2_ui::Receipt",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "UnitField",
@@ -3733,7 +4531,16 @@
           "default": null,
           "docs": "A line under the field."
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::UnitField",
+      "path": "rv2_ui::UnitField",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "SegmentedControl",
@@ -3802,6 +4609,20 @@
           "file": "crates/rv2-ui/tests/readout.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::SegmentedControl",
+      "path": "rv2_ui::SegmentedControl",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-shadcn::components::tabs::Tabs",
+        "rv2-shadcn::components::toggle_group::ToggleGroup",
+        "rv2-affect::segmented_control::SegmentedControl",
+        "rv2-affect::toggle_group::ToggleGroup"
       ]
     },
     {
@@ -3866,7 +4687,16 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::form::ChoiceGroup",
+      "path": "rv2_ui::ChoiceGroup",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Dialog",
@@ -3956,6 +4786,21 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::overlay::Dialog",
+      "path": "rv2_ui::Dialog",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::overlay::ConfirmDialog",
+        "rv2-shadcn::components::dialog::Dialog",
+        "rv2-shadcn::components::alert_dialog::AlertDialog",
+        "rv2-shadcn::primitives::modal::ModalFrame",
+        "rv2-affect::dialog::Dialog"
       ]
     },
     {
@@ -4060,6 +4905,21 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::overlay::ConfirmDialog",
+      "path": "rv2_ui::ConfirmDialog",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::overlay::Dialog",
+        "rv2-shadcn::components::dialog::Dialog",
+        "rv2-shadcn::components::alert_dialog::AlertDialog",
+        "rv2-shadcn::primitives::modal::ModalFrame",
+        "rv2-affect::dialog::Dialog"
       ]
     },
     {
@@ -4145,7 +5005,16 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::primitives::ArmedDeleteButton",
+      "path": "rv2_ui::ArmedDeleteButton",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "ToastProvider",
@@ -4168,7 +5037,22 @@
         "line": 19,
         "code": "ToastProvider {\n    PageSection {\n        id: \"decisions\",\n        eyebrow: \"Default theme\",\n        title: \"Asking and telling\",\n        lede: \"A native modal dialog, a drawer, a destructive confirm, a two-click delete and toasts that wait while you read them.\",\n        Overlays {}\n    }\n    PageSection { id: \"records\", title: \"Records and choices\",\n        Records {}\n    }\n    Toaster {}\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::overlay::ToastProvider",
+      "path": "rv2_ui::ToastProvider",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::overlay::Toaster",
+        "rv2-kit::components::transient_notice_stack::NoticeHost",
+        "rv2-shadcn::components::sonner::Toaster",
+        "rv2-shadcn::components::sonner::Toast",
+        "rv2-affect::notification_stack::NotificationStack"
+      ]
     },
     {
       "name": "Toaster",
@@ -4183,7 +5067,22 @@
         "line": 30,
         "code": "Toaster {}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::overlay::Toaster",
+      "path": "rv2_ui::Toaster",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::overlay::ToastProvider",
+        "rv2-kit::components::transient_notice_stack::NoticeHost",
+        "rv2-shadcn::components::sonner::Toaster",
+        "rv2-shadcn::components::sonner::Toast",
+        "rv2-affect::notification_stack::NotificationStack"
+      ]
     },
     {
       "name": "Stamp",
@@ -4242,7 +5141,16 @@
           "default": null,
           "docs": "The colour that repeats the word."
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::Stamp",
+      "path": "rv2_ui::Stamp",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "GateList",
@@ -4285,7 +5193,16 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::readout::GateList",
+      "path": "rv2_ui::GateList",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "RedlineDiff",
@@ -4321,6 +5238,18 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::readout::RedlineDiff",
+      "path": "rv2_ui::RedlineDiff",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-kit::components::inline_edit_review::InlineEditReview",
+        "rv2-affect::change_summary::ChangeSummary"
       ]
     },
     {
@@ -4378,7 +5307,16 @@
           "file": "crates/rv2-ui/tests/records.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::readout::CompareTable",
+      "path": "rv2_ui::CompareTable",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Tally",
@@ -4417,7 +5355,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::arrive::Tally",
+      "path": "rv2_ui::Tally",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Sparkline",
@@ -4458,6 +5405,27 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::sparkline::Sparkline",
+      "path": "rv2_ui::Sparkline",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-kit::components::metric_trend_card::MetricTrendCard",
+        "rv2-kit::components::series_trend_chart::SeriesTrendChart",
+        "rv2-shadcn::components::chart::AreaChart",
+        "rv2-shadcn::components::chart::LineChart",
+        "rv2-shadcn::components::chart::BarChart",
+        "rv2-shadcn::components::chart::ChartContainer",
+        "rv2-shadcn::components::chart::ChartLegend",
+        "rv2-shadcn::components::chart::ChartLegendContent",
+        "rv2-shadcn::components::chart::ChartTooltip",
+        "rv2-shadcn::components::chart::ChartTooltipContent",
+        "rv2-shadcn::blocks::dashboard_01::chart_area_interactive::ChartAreaInteractive"
       ]
     },
     {
@@ -4527,7 +5495,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::ledger::LedgerTable",
+      "path": "rv2_ui::LedgerTable",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Citation",
@@ -4584,7 +5561,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::ledger::Citation",
+      "path": "rv2_ui::Citation",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "AttentionQueue",
@@ -4646,6 +5632,19 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::queue::AttentionQueue",
+      "path": "rv2_ui::AttentionQueue",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-kit::components::decision_review_queue::DecisionReviewQueue",
+        "rv2-kit::components::pending_decision_stack::PendingDecisionStack",
+        "rv2-affect::decision_inbox::DecisionInbox"
       ]
     },
     {
@@ -4707,7 +5706,31 @@
         }
       ],
       "example": null,
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::overlay::Popover",
+      "path": "rv2_ui::Popover",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::overlay::RowMenu",
+        "rv2-ui::overlay::HelpTip",
+        "rv2-kit::components::quick_action_palette::QuickActionPalette",
+        "rv2-shadcn::components::popover::Popover",
+        "rv2-shadcn::components::dropdown_menu::DropdownMenu",
+        "rv2-shadcn::components::context_menu::ContextMenu",
+        "rv2-shadcn::components::hover_card::HoverCard",
+        "rv2-shadcn::components::tooltip::Tooltip",
+        "rv2-shadcn::primitives::floating::Positioner",
+        "rv2-affect::popover::Popover",
+        "rv2-affect::dropdown_menu::DropdownMenu",
+        "rv2-affect::context_menu::ContextMenu",
+        "rv2-affect::hover_card::HoverCard",
+        "rv2-affect::tooltip::Tooltip"
+      ]
     },
     {
       "name": "RowMenu",
@@ -4750,6 +5773,30 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::overlay::RowMenu",
+      "path": "rv2_ui::RowMenu",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::overlay::Popover",
+        "rv2-ui::overlay::HelpTip",
+        "rv2-kit::components::quick_action_palette::QuickActionPalette",
+        "rv2-shadcn::components::popover::Popover",
+        "rv2-shadcn::components::dropdown_menu::DropdownMenu",
+        "rv2-shadcn::components::context_menu::ContextMenu",
+        "rv2-shadcn::components::hover_card::HoverCard",
+        "rv2-shadcn::components::tooltip::Tooltip",
+        "rv2-shadcn::primitives::floating::Positioner",
+        "rv2-affect::popover::Popover",
+        "rv2-affect::dropdown_menu::DropdownMenu",
+        "rv2-affect::context_menu::ContextMenu",
+        "rv2-affect::hover_card::HoverCard",
+        "rv2-affect::tooltip::Tooltip"
       ]
     },
     {
@@ -4800,6 +5847,30 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::overlay::HelpTip",
+      "path": "rv2_ui::HelpTip",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": [
+        "rv2-ui::overlay::Popover",
+        "rv2-ui::overlay::RowMenu",
+        "rv2-kit::components::quick_action_palette::QuickActionPalette",
+        "rv2-shadcn::components::popover::Popover",
+        "rv2-shadcn::components::dropdown_menu::DropdownMenu",
+        "rv2-shadcn::components::context_menu::ContextMenu",
+        "rv2-shadcn::components::hover_card::HoverCard",
+        "rv2-shadcn::components::tooltip::Tooltip",
+        "rv2-shadcn::primitives::floating::Positioner",
+        "rv2-affect::popover::Popover",
+        "rv2-affect::dropdown_menu::DropdownMenu",
+        "rv2-affect::context_menu::ContextMenu",
+        "rv2-affect::hover_card::HoverCard",
+        "rv2-affect::tooltip::Tooltip"
       ]
     },
     {
@@ -4864,7 +5935,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::timer::TimerReadout",
+      "path": "rv2_ui::TimerReadout",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "SectionTimer",
@@ -4949,7 +6029,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::timer::SectionTimer",
+      "path": "rv2_ui::SectionTimer",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "BoundaryPill",
@@ -4978,7 +6067,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::BoundaryPill",
+      "path": "rv2_ui::BoundaryPill",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "GroundingNote",
@@ -5021,7 +6119,16 @@
           "file": "crates/rv2-ui/tests/catalogue.rs",
           "docs": ""
         }
-      ]
+      ],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::feedback::GroundingNote",
+      "path": "rv2_ui::GroundingNote",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Blob",
@@ -5079,7 +6186,16 @@
         "line": 67,
         "code": "Blob {\n    mood: mood(),\n    gaze: gaze(),\n    size: 160,\n    on_overpoke: move |()| fed_up.set(true),\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::motion::Blob",
+      "path": "rv2_ui::Blob",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Crumple",
@@ -5116,7 +6232,16 @@
         "line": 181,
         "code": "Crumple { crumpled: crumpled(),\n    Card {\n        Text { \"Screw this one up and throw it away.\" }\n    }\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::motion::Crumple",
+      "path": "rv2_ui::Crumple",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Fur",
@@ -5153,7 +6278,16 @@
         "line": 221,
         "code": "Fur { tint: \"#a16207\".to_string(),\n    p {\n        class: \"inline-block rounded-md bg-ink px-3 py-1.5 \\\n                text-sm font-medium text-on-ink\",\n        \"Hover to ruffle the coat.\"\n    }\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::motion::Fur",
+      "path": "rv2_ui::Fur",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "GradientBuilder",
@@ -5197,7 +6331,16 @@
         "line": 239,
         "code": "GradientBuilder {}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::motion::GradientBuilder",
+      "path": "rv2_ui::GradientBuilder",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Hologram",
@@ -5241,7 +6384,16 @@
         "line": 148,
         "code": "Hologram {\n    foil: if lights_on() { Foil::Sunburst } else { Foil::Cosmos },\n    intensity: 0.45,\n    p {\n        class: \"text-xs font-semibold uppercase tracking-widest text-on-ink-faint\",\n        \"AllSource\"\n    }\n    p { class: \"mt-1 text-xl font-semibold text-on-ink\", \"Event, holo rare\" }\n    Text { tone: Tone::OnInk, class: \"mt-2\",\n        \"Append-only. Folds on read. Never overwrites.\"\n    }\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::motion::Hologram",
+      "path": "rv2_ui::Hologram",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "PullCord",
@@ -5285,7 +6437,16 @@
         "line": 162,
         "code": "PullCord {\n    label: \"Change the foil\",\n    on_pull: move |()| lights_on.toggle(),\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::motion::PullCord",
+      "path": "rv2_ui::PullCord",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     },
     {
       "name": "Vacuum",
@@ -5329,12 +6490,22 @@
         "line": 194,
         "code": "Vacuum {\n    active: vacuumed(),\n    target: (\"40px\".to_string(), \"180px\".to_string()),\n    Card {\n        Text { \"Sucked toward a point you choose.\" }\n    }\n}"
       },
-      "guarantees": []
+      "guarantees": [],
+      "crate_name": "rv2-ui",
+      "tier": 1,
+      "key": "rv2-ui::motion::Vacuum",
+      "path": "rv2_ui::Vacuum",
+      "root": null,
+      "group": null,
+      "slug": null,
+      "spec": null,
+      "alternatives": []
     }
   ],
   "types": [
     {
       "name": "AdAudience",
+      "crate_name": "rv2-ui",
       "module": "ad_coordinator",
       "kind": "enum",
       "docs": "",
@@ -5346,6 +6517,7 @@
     },
     {
       "name": "AdCoordinator",
+      "crate_name": "rv2-ui",
       "module": "ad_coordinator",
       "kind": "struct",
       "docs": "",
@@ -5360,6 +6532,7 @@
     },
     {
       "name": "AdGate",
+      "crate_name": "rv2-ui",
       "module": "ad_gate",
       "kind": "struct",
       "docs": "",
@@ -5373,6 +6546,7 @@
     },
     {
       "name": "AffiliateOffer",
+      "crate_name": "rv2-ui",
       "module": "affiliate",
       "kind": "struct",
       "docs": "An offer whose merchant, placement, and destination have been reviewed.",
@@ -5383,6 +6557,7 @@
     },
     {
       "name": "Arrive",
+      "crate_name": "rv2-ui",
       "module": "arrive",
       "kind": "enum",
       "docs": "How a magnitude mark appears.",
@@ -5394,6 +6569,7 @@
     },
     {
       "name": "ArticleSection",
+      "crate_name": "rv2-ui",
       "module": "bet_templates",
       "kind": "struct",
       "docs": "",
@@ -5402,6 +6578,7 @@
     },
     {
       "name": "BadgeFill",
+      "crate_name": "rv2-ui",
       "module": "primitives",
       "kind": "enum",
       "docs": "How a [`Badge`] without a category colour is filled.\n\nAn enum rather than a `class`, because the badge already sets a fill and a\ntext colour of its own, and a second pair passed in through `class` won or\nlost against them by stylesheet order (UI5). A product page once relied on\nthat for every verdict chip it drew.",
@@ -5413,6 +6590,7 @@
     },
     {
       "name": "Boundary",
+      "crate_name": "rv2-ui",
       "module": "feedback",
       "kind": "enum",
       "docs": "Where an assistant's work runs, as the reader is told it.\n\nA kit-local enum: a product using `rv2-ai` maps `rv2_ai::DataBoundary` onto\nit, so the kit does not depend on `rv2-ai` and a product without it can still\nsay \"on device\".",
@@ -5426,6 +6604,7 @@
     },
     {
       "name": "Choice",
+      "crate_name": "rv2-ui",
       "module": "form",
       "kind": "struct",
       "docs": "One option in a [`ChoiceGroup`].",
@@ -5437,6 +6616,7 @@
     },
     {
       "name": "ClockDirection",
+      "crate_name": "rv2-ui",
       "module": "timer",
       "kind": "enum",
       "docs": "Which way a [`TimerReadout`] counts.",
@@ -5448,6 +6628,7 @@
     },
     {
       "name": "ColumnKind",
+      "crate_name": "rv2-ui",
       "module": "ledger",
       "kind": "enum",
       "docs": "What a [`LedgerTable`] column holds.",
@@ -5459,6 +6640,7 @@
     },
     {
       "name": "CompareRow",
+      "crate_name": "rv2-ui",
       "module": "readout",
       "kind": "struct",
       "docs": "One row of a [`CompareTable`]: what is compared, then one cell per option.",
@@ -5469,6 +6651,7 @@
     },
     {
       "name": "Dated",
+      "crate_name": "rv2-ui",
       "module": "ledger",
       "kind": "enum",
       "docs": "What a [`Citation`]'s date records.",
@@ -5482,6 +6665,7 @@
     },
     {
       "name": "DeleteClick",
+      "crate_name": "rv2-ui",
       "module": "primitives",
       "kind": "enum",
       "docs": "What a click on an [`ArmedDeleteButton`] does next.",
@@ -5495,6 +6679,7 @@
     },
     {
       "name": "Density",
+      "crate_name": "rv2-ui",
       "module": "readout",
       "kind": "enum",
       "docs": "How loud a [`StatStrip`] is.",
@@ -5506,6 +6691,7 @@
     },
     {
       "name": "DialogKind",
+      "crate_name": "rv2-ui",
       "module": "overlay",
       "kind": "enum",
       "docs": "Where a [`Dialog`] sits.",
@@ -5517,6 +6703,7 @@
     },
     {
       "name": "DirectoryEntry",
+      "crate_name": "rv2-ui",
       "module": "bet_templates",
       "kind": "struct",
       "docs": "",
@@ -5525,6 +6712,7 @@
     },
     {
       "name": "Fact",
+      "crate_name": "rv2-ui",
       "module": "site",
       "kind": "struct",
       "docs": "A `label → value` row, for cost breakdowns and spec tables.",
@@ -5537,6 +6725,7 @@
     },
     {
       "name": "FactWeight",
+      "crate_name": "rv2-ui",
       "module": "site",
       "kind": "enum",
       "docs": "What a [`Fact`] row is in its sum.",
@@ -5549,6 +6738,7 @@
     },
     {
       "name": "Foil",
+      "crate_name": "rv2-ui",
       "module": "motion",
       "kind": "enum",
       "docs": "The foil pattern under the light.",
@@ -5560,6 +6750,7 @@
     },
     {
       "name": "FooterColumn",
+      "crate_name": "rv2-ui",
       "module": "site",
       "kind": "struct",
       "docs": "A titled column of links in the [`Footer`].",
@@ -5570,6 +6761,7 @@
     },
     {
       "name": "Gate",
+      "crate_name": "rv2-ui",
       "module": "readout",
       "kind": "struct",
       "docs": "One check in a [`GateList`].",
@@ -5581,6 +6773,7 @@
     },
     {
       "name": "HeadingSize",
+      "crate_name": "rv2-ui",
       "module": "typography",
       "kind": "enum",
       "docs": "Visual size of a [`Heading`], independent of its semantic level.\n\nThe three larger sizes set `font-display` and `font-heading`, which the\nkit's theme points at the body family at semibold. An app with a display\nface sets `--font-display` and `--font-weight-heading` and every heading\nfollows, instead of each call site spelling the family and weight.",
@@ -5594,6 +6787,7 @@
     },
     {
       "name": "Lean",
+      "crate_name": "rv2-ui",
       "module": "readout",
       "kind": "enum",
       "docs": "Which way a figure leans, for a reader deciding whether it is good news.\n\nSaid in colour **and** in a leading sign the caller writes into the value\n(`+£120`, `−4 min`): colour alone is not a judgement anyone can act on.",
@@ -5607,6 +6801,7 @@
     },
     {
       "name": "LedgerCell",
+      "crate_name": "rv2-ui",
       "module": "ledger",
       "kind": "struct",
       "docs": "One cell: its value, an optional second line, and the ink of the value.",
@@ -5621,6 +6816,7 @@
     },
     {
       "name": "LedgerColumn",
+      "crate_name": "rv2-ui",
       "module": "ledger",
       "kind": "struct",
       "docs": "One column of a [`LedgerTable`].",
@@ -5632,6 +6828,7 @@
     },
     {
       "name": "LedgerRow",
+      "crate_name": "rv2-ui",
       "module": "ledger",
       "kind": "struct",
       "docs": "One record of a [`LedgerTable`].",
@@ -5645,6 +6842,7 @@
     },
     {
       "name": "Mood",
+      "crate_name": "rv2-ui",
       "module": "motion",
       "kind": "enum",
       "docs": "What the blob is feeling. Drives the eyes and mouth.",
@@ -5661,6 +6859,7 @@
     },
     {
       "name": "NavLink",
+      "crate_name": "rv2-ui",
       "module": "product_shell",
       "kind": "struct",
       "docs": "A link in the kit's navigation: a header route, a rail entry, a footer\nlink, a header call-to-action.\n\nOne record for all of them. There used to be three — `NavItem`,\n`ProductNavItem` and `ProductHeaderAction` — each carrying the same label,\nhref and external flag with its own constructors, so a footer link and a\nheader link could not be the same value.\n\n`key` is the stable route identity that `current` is matched against, so a\nlabel or URL can change without breaking current-page state. A link that is\nnever \"the current page\" — a footer link, a call-to-action — has no key.",
@@ -5673,6 +6872,7 @@
     },
     {
       "name": "Pace",
+      "crate_name": "rv2-ui",
       "module": "timer",
       "kind": "enum",
       "docs": "Where a timed run stands against its plan.",
@@ -5687,6 +6887,7 @@
     },
     {
       "name": "Pad",
+      "crate_name": "rv2-ui",
       "module": "feedback",
       "kind": "enum",
       "docs": "Inner spacing of a [`Card`].\n\nTwo values, because two is what the pages need: a list of cards that should\nread as a list, and a single card that is the whole of its section. Hand-made\nsurfaces had been using four (`p-3`, `p-4`, `p-6`, `p-8`), which is the\ndrift and not a design. `None` is a card whose content brings its own edge —\na table running to the border.",
@@ -5699,6 +6900,7 @@
     },
     {
       "name": "Part",
+      "crate_name": "rv2-ui",
       "module": "readout",
       "kind": "struct",
       "docs": "One part of a [`SplitBar`].",
@@ -5709,6 +6911,7 @@
     },
     {
       "name": "PopoverAlign",
+      "crate_name": "rv2-ui",
       "module": "overlay",
       "kind": "enum",
       "docs": "Which edge of its trigger a [`Popover`] lines up with.",
@@ -5720,6 +6923,7 @@
     },
     {
       "name": "PopoverRole",
+      "crate_name": "rv2-ui",
       "module": "overlay",
       "kind": "enum",
       "docs": "What a [`Popover`]'s panel holds, which sets its role.",
@@ -5731,6 +6935,7 @@
     },
     {
       "name": "Press",
+      "crate_name": "rv2-ui",
       "module": "tactile",
       "kind": "enum",
       "docs": "Which of the two tactile treatments a control takes.",
@@ -5743,6 +6948,7 @@
     },
     {
       "name": "ProcessStep",
+      "crate_name": "rv2-ui",
       "module": "product_shell",
       "kind": "struct",
       "docs": "One stage in a [`ProcessRail`].",
@@ -5754,6 +6960,7 @@
     },
     {
       "name": "QandA",
+      "crate_name": "rv2-ui",
       "module": "site",
       "kind": "struct",
       "docs": "One question/answer pair.",
@@ -5764,6 +6971,7 @@
     },
     {
       "name": "QueueItem",
+      "crate_name": "rv2-ui",
       "module": "queue",
       "kind": "struct",
       "docs": "One row of an [`AttentionQueue`].",
@@ -5775,6 +6983,7 @@
     },
     {
       "name": "QueueTrail",
+      "crate_name": "rv2-ui",
       "module": "queue",
       "kind": "enum",
       "docs": "The end of a queue row.",
@@ -5786,6 +6995,7 @@
     },
     {
       "name": "RailLayout",
+      "crate_name": "rv2-ui",
       "module": "product_shell",
       "kind": "enum",
       "docs": "Which way a [`ProcessRail`] runs.",
@@ -5797,6 +7007,7 @@
     },
     {
       "name": "Redline",
+      "crate_name": "rv2-ui",
       "module": "readout",
       "kind": "struct",
       "docs": "One changed field in a [`RedlineDiff`].",
@@ -5807,6 +7018,7 @@
     },
     {
       "name": "RequestFailed",
+      "crate_name": "rv2-ui",
       "module": "ad_coordinator",
       "kind": "struct",
       "docs": "The provider could not start an ad request; the coordinator removes the slot.",
@@ -5815,6 +7027,7 @@
     },
     {
       "name": "RowState",
+      "crate_name": "rv2-ui",
       "module": "ledger",
       "kind": "enum",
       "docs": "What a [`LedgerRow`] is, beyond its figures.",
@@ -5827,6 +7040,7 @@
     },
     {
       "name": "SegmentFlow",
+      "crate_name": "rv2-ui",
       "module": "form",
       "kind": "enum",
       "docs": "How a [`SegmentedControl`] lays out its segments.",
@@ -5838,6 +7052,7 @@
     },
     {
       "name": "Size",
+      "crate_name": "rv2-ui",
       "module": "primitives",
       "kind": "enum",
       "docs": "Control height.",
@@ -5850,6 +7065,7 @@
     },
     {
       "name": "SlotState",
+      "crate_name": "rv2-ui",
       "module": "ad_gate",
       "kind": "enum",
       "docs": "",
@@ -5862,6 +7078,7 @@
     },
     {
       "name": "Space",
+      "crate_name": "rv2-ui",
       "module": "layout",
       "kind": "enum",
       "docs": "Vertical rhythm between page sections.",
@@ -5873,6 +7090,7 @@
     },
     {
       "name": "Stat",
+      "crate_name": "rv2-ui",
       "module": "readout",
       "kind": "struct",
       "docs": "One cell of a [`StatStrip`].",
@@ -5885,6 +7103,7 @@
     },
     {
       "name": "Step",
+      "crate_name": "rv2-ui",
       "module": "site",
       "kind": "struct",
       "docs": "One step of a numbered process.",
@@ -5895,6 +7114,7 @@
     },
     {
       "name": "Surface",
+      "crate_name": "rv2-ui",
       "module": "feedback",
       "kind": "enum",
       "docs": "The edge of a [`Card`].",
@@ -5906,6 +7126,7 @@
     },
     {
       "name": "Toast",
+      "crate_name": "rv2-ui",
       "module": "overlay",
       "kind": "struct",
       "docs": "One notification.",
@@ -5917,6 +7138,7 @@
     },
     {
       "name": "ToastHandle",
+      "crate_name": "rv2-ui",
       "module": "overlay",
       "kind": "struct",
       "docs": "Raises and dismisses toasts. Copy it into any handler.",
@@ -5929,6 +7151,7 @@
     },
     {
       "name": "ToastQueue",
+      "crate_name": "rv2-ui",
       "module": "overlay",
       "kind": "struct",
       "docs": "The toasts on screen, oldest first.",
@@ -5941,6 +7164,7 @@
     },
     {
       "name": "Tone",
+      "crate_name": "rv2-ui",
       "module": "typography",
       "kind": "enum",
       "docs": "Body text tone.\n\nThe tone owns the paragraph's colour, and a `class` passed to [`Text`]\ncannot override it reliably: two colour utilities on one element resolve by\nstylesheet order, not by which was written last. So a paragraph that needs\na different colour needs a tone, not a class (UI5). `OnInk` is the one that\nwas missing — secondary text on an ink-filled plate, which `apps/web` had\nbeen writing by hand because `Text` kept painting it dark-on-dark.",
@@ -5955,6 +7179,7 @@
     },
     {
       "name": "Variant",
+      "crate_name": "rv2-ui",
       "module": "primitives",
       "kind": "enum",
       "docs": "Visual weight of a [`Button`] or [`LinkButton`].\n\n`Outline` is the quiet secondary action — \"Clear every filter\", \"Export CSV\"\n— that apps had been hand-writing as `rounded-md border border-rule …` seven\ntimes.",
@@ -5969,6 +7194,7 @@
     },
     {
       "name": "Verdict",
+      "crate_name": "rv2-ui",
       "module": "feedback",
       "kind": "enum",
       "docs": "What a [`Callout`] or [`Receipt`] is telling the reader.",
@@ -5982,6 +7208,7 @@
     },
     {
       "name": "Width",
+      "crate_name": "rv2-ui",
       "module": "layout",
       "kind": "enum",
       "docs": "Horizontal content width.\n\n`Prose` is deliberately narrower than `Default`: long-form reading breaks\ndown past roughly 75 characters per line, so guide pages want a tighter\nmeasure than a three-column card grid does.\n\n`Narrow` is a single form — sign-in and the like — where a wider column only\nstretches the inputs.",
@@ -5994,6 +7221,7 @@
     },
     {
       "name": "clock",
+      "crate_name": "rv2-ui",
       "module": "timer",
       "kind": "fn",
       "docs": "Seconds as `m:ss`, or `h:mm:ss` from an hour.",
@@ -6004,6 +7232,7 @@
     },
     {
       "name": "command_matches",
+      "crate_name": "rv2-ui",
       "module": "command_select",
       "kind": "fn",
       "docs": "Matches every search word against the visible label, retaining caller order.",
@@ -6014,6 +7243,7 @@
     },
     {
       "name": "command_step",
+      "crate_name": "rv2-ui",
       "module": "command_select",
       "kind": "fn",
       "docs": "Arrow navigation wraps; an empty list never produces an option index.",
@@ -6024,6 +7254,7 @@
     },
     {
       "name": "field_description",
+      "crate_name": "rv2-ui",
       "module": "form",
       "kind": "fn",
       "docs": "IDs of the nonempty messages rendered by [`FieldShell`].",
@@ -6034,6 +7265,7 @@
     },
     {
       "name": "google_personalized_consent",
+      "crate_name": "rv2-ui",
       "module": "ad_gate",
       "kind": "fn",
       "docs": "Conservative local prerequisite for a personalized AdSense request.\nA certified CMP and the provider still own signal validity and compliance.",
@@ -6044,6 +7276,7 @@
     },
     {
       "name": "pace",
+      "crate_name": "rv2-ui",
       "module": "timer",
       "kind": "fn",
       "docs": "The pace band for `elapsed` of `planned` seconds, closing from `warn_pct`\npercent of the plan. Over means strictly past the plan.",
@@ -6054,6 +7287,7 @@
     },
     {
       "name": "spark_points",
+      "crate_name": "rv2-ui",
       "module": "sparkline",
       "kind": "fn",
       "docs": "SVG polyline points for `values` across `width` × `height`.\n\nEmpty when any value is not finite or the box is empty, so a broken series\ndraws nothing rather than a line through invented data. One value, or a\nflat series, is a line across the middle.",
@@ -6064,6 +7298,7 @@
     },
     {
       "name": "use_toast",
+      "crate_name": "rv2-ui",
       "module": "overlay",
       "kind": "fn",
       "docs": "The handle from the nearest [`ToastProvider`]. Panics without one.",

@@ -175,3 +175,96 @@ fn affect_slugs_follow_their_item_names() {
         );
     }
 }
+
+/// The `pub mod` names declared in one rv2-shadcn folder's `mod.rs`.
+fn shadcn_modules(dir: &str) -> Vec<String> {
+    let path = repo_root()
+        .join("crates/rv2-shadcn/src")
+        .join(dir)
+        .join("mod.rs");
+    fs::read_to_string(&path)
+        .unwrap_or_else(|err| panic!("reading {}: {err}", path.display()))
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("pub mod "))
+        .map(|name| name.trim_end_matches(';').to_string())
+        .collect()
+}
+
+#[test]
+fn every_shadcn_module_has_exactly_one_entry() {
+    for dir in ["components", "blocks"] {
+        for module in shadcn_modules(dir) {
+            let module_path = format!("rv2_shadcn::{dir}::{module}");
+            let entries: Vec<_> = ENTRIES
+                .iter()
+                .filter(|entry| entry.source == Source::Shadcn && entry.module_path == module_path)
+                .collect();
+            assert_eq!(
+                entries.len(),
+                1,
+                "{module_path} has {} registry entries; add one line to registry.rs",
+                entries.len()
+            );
+            assert_eq!(
+                entries[0].slug,
+                format!("shadcn-{}", module.replace('_', "-")),
+                "{module_path}'s slug"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_shadcn_entry_names_a_declared_module() {
+    for entry in ENTRIES
+        .iter()
+        .filter(|entry| entry.source == Source::Shadcn)
+    {
+        let (dir, module) = entry
+            .module_path
+            .strip_prefix("rv2_shadcn::")
+            .and_then(|rest| rest.split_once("::"))
+            .unwrap_or_else(|| panic!("{} is not under rv2_shadcn", entry.module_path));
+        assert!(
+            shadcn_modules(dir).iter().any(|name| name == module),
+            "{}: no `pub mod {module}` in crates/rv2-shadcn/src/{dir}/mod.rs",
+            entry.slug
+        );
+    }
+}
+
+#[test]
+fn the_library_names_every_crate_it_lists() {
+    use rv2_gallery::registry::{Source, crate_list};
+    assert_eq!(crate_list(), "rv2-kit, rv2-shadcn and rv2-affect");
+    for source in Source::ALL {
+        assert!(
+            ENTRIES.iter().any(|entry| entry.source == source),
+            "{} has no entry",
+            source.label()
+        );
+    }
+}
+
+#[test]
+fn every_port_says_where_it_comes_from() {
+    use rv2_gallery::registry::{SHADCN_UPSTREAM, Source};
+    assert_eq!(Source::Kit.provenance(), None);
+    assert_eq!(Source::Shadcn.provenance(), Some(SHADCN_UPSTREAM));
+    assert!(SHADCN_UPSTREAM.contains("b37b8de"));
+    let card = ENTRIES.iter().find(|e| e.slug == "shadcn-card").unwrap();
+    assert_eq!(
+        card.upstream_path().as_deref(),
+        Some("apps/v4/registry/new-york-v4/ui/card.tsx")
+    );
+    let login = ENTRIES
+        .iter()
+        .find(|e| e.slug == "shadcn-login-01")
+        .unwrap();
+    assert_eq!(
+        login.upstream_path().as_deref(),
+        Some("apps/v4/registry/new-york-v4/blocks/login-01/")
+    );
+    let kit = ENTRIES.iter().find(|e| e.source == Source::Kit).unwrap();
+    assert_eq!(kit.upstream_path(), None);
+}
