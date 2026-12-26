@@ -27,6 +27,7 @@ Code comments cite these identifiers. Overturning a decision means editing it.
 ## Runbooks
 
 - [Cloudflare deploy](runbooks/cloudflare-deploy.md) — the default hosting: Workers static assets for web and app, Fly scale-to-zero for API and Core; zone, SSL, versions, rollback, guard rails.
+- [Running the gate](runbooks/running-the-gate.md) — one phase per command under its own timeout, phase stamps, the `xtask-ci:` verdict lines, free space and fingerprints on a shared machine.
 
 ## Guides
 
@@ -89,3 +90,4 @@ Review rounds are listed under the design they reviewed.
 - [Cloudflare hosting](reports/2026-12-19-cloudflare-hosting.md) — pricing, portfolio findings and the decision to serve public surfaces from Cloudflare (2026-12-19).
 - [Bet composition audit](reports/2026-12-23-bet-composition-audit.md) — every routed page of the eight bets against the composition gate, the missing foundation per bet, and the sync and adopt beads filed for each (2026-12-23).
 - [Test purge](reports/2026-12-26-test-purge.md) — what `ci test` cost, which tests caught real mistakes, and the keep/trim/delete ledger (2026-12-26).
+- [Compute and tool-call audit](reports/2026-12-26-compute-and-tool-call-audit.md) — where agent sessions waited on CPU, disk, the build lock and slow tool calls, 2026-11-26 to 2026-12-26, and what changed (2026-12-26).
