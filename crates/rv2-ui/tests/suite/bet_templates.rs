@@ -4,7 +4,7 @@ use rv2_ui::{
     DirectoryTemplate, LinkButton, Step, ToolTemplate,
 };
 
-mod common;
+use crate::common;
 use common::render;
 
 #[test]

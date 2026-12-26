@@ -175,7 +175,7 @@ fn immutable_records_never_overwrite_conflicting_evidence() {
 
 #[test]
 fn example_config_keeps_static_404_and_no_public_worker_endpoint() {
-    let config = include_str!("../../../deploy/cloudflare/wrangler.toml.example");
+    let config = include_str!("../../../../deploy/cloudflare/wrangler.toml.example");
     assert!(config.contains("workers_dev = false"));
     assert!(config.contains("html_handling = \"drop-trailing-slash\""));
     assert!(config.contains("not_found_handling = \"404-page\""));
@@ -288,8 +288,8 @@ fn receipt_requires_matching_version_annotation_and_all_active_traffic() {
     );
 }
 
-const WEB_JSONC: &str = include_str!("../../../deploy/cloudflare/wrangler.jsonc.example");
-const APP_JSONC: &str = include_str!("../../../deploy/cloudflare/wrangler.app.jsonc.example");
+const WEB_JSONC: &str = include_str!("../../../../deploy/cloudflare/wrangler.jsonc.example");
+const APP_JSONC: &str = include_str!("../../../../deploy/cloudflare/wrangler.app.jsonc.example");
 
 fn configured(example: &str) -> String {
     example
@@ -326,7 +326,7 @@ fn jsonc_examples_pin_a_date_and_never_expose_workers_dev() {
     assert!(APP_JSONC.contains("\"run_worker_first\": [\"/assets/*\"]"));
 }
 
-const APP_WORKER: &str = include_str!("../../../deploy/cloudflare/app-assets-worker.js");
+const APP_WORKER: &str = include_str!("../../../../deploy/cloudflare/app-assets-worker.js");
 
 #[test]
 fn the_app_worker_turns_an_asset_miss_or_html_into_an_uncached_404() {
@@ -525,8 +525,8 @@ fn headers_refuse_more_rules_than_cloudflare_accepts() {
 
 #[test]
 fn cloudflare_csp_matches_the_nginx_fallback() {
-    let web = include_str!("../../../deploy/nginx.static.conf");
-    let app = include_str!("../../../deploy/nginx.spa.conf");
+    let web = include_str!("../../../../deploy/nginx.static.conf");
+    let app = include_str!("../../../../deploy/nginx.spa.conf");
     assert!(web.contains(&format!(
         "Content-Security-Policy \"{}\"",
         cloudflare_assets::WEB_CSP

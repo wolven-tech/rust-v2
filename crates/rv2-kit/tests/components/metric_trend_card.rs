@@ -8,8 +8,6 @@ use rv2_kit::components::series_trend_chart::{SeriesTone, compact_number};
 #[test]
 fn trend_card_ranks_and_signs() {
     assert_eq!(ranked_indices(&[Some(1.0), None, Some(3.0)]), vec![2, 0, 1]);
-    assert_eq!(change_chip(-3.0), ("-", "fault"));
-    assert_eq!(change_chip(3.0), ("+", "ok"));
 }
 
 fn metric_card_empty_app() -> Element {

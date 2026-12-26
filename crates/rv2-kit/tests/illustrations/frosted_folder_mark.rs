@@ -40,7 +40,6 @@ fn folder_at_rest_draws_one_folder_with_a_shadow_and_no_neutral_dark_shape() {
     let html = render(folder_app);
     assert_eq!(html.matches("class=\"kit-folder__pocket\"").count(), 1);
     assert_eq!(html.matches("class=\"kit-folder__shadow\"").count(), 1);
-    assert!(!html.contains("--kit-folder-size"));
 }
 
 #[test]

@@ -8,7 +8,7 @@
 use dioxus::prelude::*;
 use rv2_ui::{Input, LinkButton, NavLink, ProductHeader, TextField, TextLink, Variant};
 
-mod common;
+use crate::common;
 use common::render;
 
 /// The opening tag carrying `attribute`, from `<` to `>`.

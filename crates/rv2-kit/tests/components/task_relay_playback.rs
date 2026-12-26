@@ -382,7 +382,6 @@ fn accent_defaults_by_position_and_a_given_colour_wins() {
 
 #[test]
 fn identity_mark_shape_is_stable_and_in_range() {
-    assert_eq!(mark_shape("intake"), mark_shape("intake"));
     assert!(mark_shape("intake") < 4);
 }
 

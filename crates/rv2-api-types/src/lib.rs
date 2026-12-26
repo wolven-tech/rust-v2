@@ -242,18 +242,4 @@ mod tests {
         };
         assert_eq!(query.resolved_limit(), 1);
     }
-
-    #[test]
-    fn read_models_round_trip() {
-        let post = PostView {
-            id: Uuid::nil(),
-            author_id: Uuid::nil(),
-            title: "t".into(),
-            content: "c".into(),
-            created_at: "2026-01-15T10:30:00Z".parse().unwrap(),
-            updated_at: "2026-01-15T10:30:00Z".parse().unwrap(),
-        };
-        let json = serde_json::to_string(&post).unwrap();
-        assert_eq!(serde_json::from_str::<PostView>(&json).unwrap(), post);
-    }
 }

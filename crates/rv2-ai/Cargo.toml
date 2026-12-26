@@ -7,6 +7,11 @@ rust-version.workspace = true
 version.workspace = true
 publish = false
 
+[lib]
+# No doctests: rustdoc costs every cargo test run a pass per crate, and finds none.
+# tooling/xtask/tests/suite/no_doctests.rs refuses a new one.
+doctest = false
+
 [lints]
 workspace = true
 

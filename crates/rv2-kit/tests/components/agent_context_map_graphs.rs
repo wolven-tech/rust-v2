@@ -1,9 +1,9 @@
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::agent_context_map::{
-    AgentContextMap, AgentNode, ItemKind, Memory, SourceArtifact, Tool, arc_positions,
-    bracket_centres, effective_disabled, memory_state_words, outdated_ids, overflow_label,
-    recalled_visible, relative_age, short_date, side_slots, tree_positions, treemap, visible_slots,
+    AgentContextMap, AgentNode, Memory, SourceArtifact, Tool, arc_positions, bracket_centres,
+    effective_disabled, memory_state_words, outdated_ids, overflow_label, recalled_visible,
+    relative_age, short_date, side_slots, tree_positions, treemap, visible_slots,
 };
 
 fn memory(id: &str) -> Memory {
@@ -232,16 +232,11 @@ fn memory_card_names_its_origin_and_outdated_state_in_text() {
     assert!(html.contains("from Brief"), "{html}");
 }
 
-#[test]
-fn item_kind_is_comparable_for_callbacks() {
-    assert_ne!(ItemKind::Memory, ItemKind::Tool);
-}
-
 mod overlap {
     use dioxus::prelude::*;
     use rv2_kit::components::parallel_edit_overlap_grid::{
-        ConflictOption, Contributor, Edit, FileRow, ParallelEditOverlapGrid, can_merge,
-        is_conflict, spans_overlap, status_word,
+        Contributor, Edit, FileRow, ParallelEditOverlapGrid, can_merge, is_conflict, spans_overlap,
+        status_word,
     };
 
     fn contributor(id: &str, active: bool) -> Contributor {
@@ -302,10 +297,6 @@ mod overlap {
             status_word(&[], &[], &[contributor("x", false)]),
             "Ready to combine"
         );
-        let _ = ConflictOption {
-            contributor_id: String::new(),
-            option_text: String::new(),
-        };
     }
 
     #[test]

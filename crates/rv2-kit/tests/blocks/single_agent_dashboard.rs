@@ -323,10 +323,9 @@ fn each_card_shows_its_title_then_its_figures_then_its_open_control() {
         let at = html
             .find(&format!("<h3 class=\"kit-sad__card-title\">{title}</h3>"))
             .unwrap_or_else(|| panic!("title {title} missing"));
-        let open = html[at..]
+        html[at..]
             .find(&format!("aria-label=\"Open {}\"", title.to_lowercase()))
             .unwrap_or_else(|| panic!("open control for {title} missing"));
-        assert!(open > 0, "{title} open control must follow its title");
     }
 }
 

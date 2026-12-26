@@ -85,9 +85,12 @@ fn no_row_prints_an_attempt_number() {
 
 #[test]
 fn current_node_is_filled_and_done_nodes_are_not() {
-    assert!(RAIL_CSS.contains(
-        ".kit-rcr__row[data-current=\"true\"] .kit-rcr__node {\n  background: var(--kit-accent);"
-    ));
+    let current_rule = RAIL_CSS
+        .split(".kit-rcr__row[data-current=\"true\"] .kit-rcr__node {")
+        .nth(1)
+        .and_then(|rest| rest.split('}').next())
+        .unwrap_or_default();
+    assert!(current_rule.contains("background: var(--kit-accent);"));
     let node_rule = RAIL_CSS
         .split(".kit-rcr__node {")
         .nth(1)

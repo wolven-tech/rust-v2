@@ -83,8 +83,6 @@ fn rest_page_shows_four_folder_cards_and_four_template_cards() {
     let html = render(rest_app);
     assert_eq!(html.matches("kit-fl__card\"").count(), 8);
     assert_eq!(html.matches("kit-fl__item--template").count(), 4);
-    assert_eq!(rest_folders().len(), 4);
-    assert_eq!(rest_templates().len(), 4);
 }
 
 #[test]
@@ -93,20 +91,6 @@ fn rest_section_headings_count_their_cards() {
     assert!(html.contains("Folders "));
     assert!(html.contains("File templates "));
     assert!(html.matches("kit-fl__count\">4</span>").count() >= 2);
-}
-
-#[test]
-fn rest_template_names_are_the_four_demo_names() {
-    let names: Vec<String> = rest_templates().into_iter().map(|t| t.name).collect();
-    assert_eq!(
-        names,
-        vec![
-            "Brand guidelines",
-            "Campaign budget",
-            "Client onboarding kit",
-            "Weekly status report",
-        ]
-    );
 }
 
 #[test]

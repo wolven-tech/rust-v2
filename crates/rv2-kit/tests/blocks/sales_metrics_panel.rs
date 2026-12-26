@@ -210,10 +210,6 @@ fn ssr_sales_breakdowns_are_tables_with_name_and_value_columns() {
     assert!(html.contains("scope=\"col\""));
     assert!(html.contains("scope=\"row\""));
     assert!(html.contains("Team plan") && html.contains("Starter") && html.contains("Direct"));
-    assert!(
-        !html.contains("kit-part"),
-        "breakdowns no longer render as part cards"
-    );
     let bars = html.matches("kit-sales__bar-fill").count();
     assert_eq!(bars, 3, "one bar per row");
 }

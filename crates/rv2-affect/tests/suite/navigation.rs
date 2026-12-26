@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-mod common;
+use crate::common;
 use common::render;
 
 use dioxus::prelude::*;
@@ -805,22 +805,4 @@ fn tree_view_marks_the_selected_row() {
     });
     assert!(html.contains("aria-selected=\"true\""));
     assert!(html.contains("aria-selected=\"false\""));
-}
-
-#[test]
-fn resizable_handle_accepts_focus_blur_and_key_handlers_and_still_renders() {
-    let html = render(|| {
-        rsx! {
-            rv2_affect::resizable::ResizablePanelGroup {
-                rv2_affect::resizable::ResizableHandle {
-                    with_handle: true,
-                    onfocus: move |_| {},
-                    onblur: move |_| {},
-                    onkeydown: move |_| {},
-                }
-            }
-        }
-    });
-    assert!(html.contains("role=\"separator\""));
-    assert!(html.contains("class=\"ui-rszc__grip\""));
 }

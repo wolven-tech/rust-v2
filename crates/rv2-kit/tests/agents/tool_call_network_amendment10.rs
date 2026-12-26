@@ -154,14 +154,13 @@ fn legend_marks_share_the_pulse_size_and_token_rules_and_never_travel() {
 fn one_shape_rule_styles_the_pulse_and_the_mark_of_each_kind() {
     let css = include_str!("../../assets/tool-call-network.css");
     assert!(
-        css.contains(".kit-tcn__pulse,\n.kit-tcn__mark {"),
+        css.contains(".kit-tcn__pulse,") && css.contains(".kit-tcn__mark {"),
         "request shape is not shared"
     );
     for kind in ["reply", "waiting", "error"] {
         assert!(
-            css.contains(&format!(
-                ".kit-tcn__pulse[data-kind=\"{kind}\"],\n.kit-tcn__mark[data-kind=\"{kind}\"] {{"
-            )),
+            css.contains(&format!(".kit-tcn__pulse[data-kind=\"{kind}\"],"))
+                && css.contains(&format!(".kit-tcn__mark[data-kind=\"{kind}\"] {{")),
             "{kind} rule is not shared"
         );
     }

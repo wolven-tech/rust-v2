@@ -14,7 +14,7 @@ use rv2_affect::illustrations::enrichment_orbit::EnrichmentOrbit;
 use rv2_affect::illustrations::frost_cloud::{CloudColor, FrostCloud};
 use rv2_affect::illustrations::ghosted_chat::GhostedChat;
 use rv2_affect::illustrations::glow_cloud::GlowCloud;
-use rv2_affect::illustrations::integration_beam::{BeamCenter, BeamTool, IntegrationBeam};
+use rv2_affect::illustrations::integration_beam::{BeamCenter, IntegrationBeam};
 use rv2_affect::illustrations::integration_grid::{IntegrationGrid, fill_for, slots, width_for};
 use rv2_affect::illustrations::layer_stack::{LayerStack, layer_y};
 use rv2_affect::illustrations::lead_sourcing::LeadSourcing;
@@ -31,7 +31,7 @@ use rv2_affect::motion::number_ticker::{
 use rv2_affect::motion::shimmer_loader::{Length, ShimmerText, Skeleton, skeleton_style};
 use rv2_affect::motion::text_reveal::{Chunk, TextBy, TextReveal, chunks, timing_style};
 
-mod common;
+use crate::common;
 use common::render;
 
 #[test]
@@ -228,17 +228,6 @@ fn model_drum_is_filled_to_seven_rows_by_repeating_the_models() {
     let drum = fill_drum(&two);
     assert!(drum.len() >= 7);
     assert_eq!(drum[2].name, "A");
-}
-
-#[test]
-fn beam_tools_and_cover_items_keep_their_names() {
-    let item = CoverFlowItem::titled("1", "Night Drive");
-    assert_eq!(item.title.as_deref(), Some("Night Drive"));
-    let tool = BeamTool {
-        name: "Slack".into(),
-        logo: rsx! { svg {} },
-    };
-    assert_eq!(tool.name, "Slack");
 }
 
 #[test]

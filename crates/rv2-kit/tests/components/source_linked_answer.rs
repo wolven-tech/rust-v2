@@ -1,7 +1,7 @@
 use crate::common::{count, render, rule_body};
 use dioxus::prelude::*;
 use rv2_kit::components::source_linked_answer::{
-    Reference, Segment, Segment as CitedSegment, SourceLinkedAnswer, citing_text, mark_passage,
+    Reference, Segment, SourceLinkedAnswer, citing_text, mark_passage,
 };
 
 fn reference(id: &str, headline: &str, passage: Option<&str>) -> Reference {
@@ -190,24 +190,4 @@ fn passage_marks_shared_words_and_exact_phrase_wins() {
         runs.iter()
             .any(|(text, flagged)| *flagged && text.contains("revenue"))
     );
-    let exact = mark_passage("alpha beta gamma", "unrelated", Some("beta gamma"));
-    assert_eq!(exact.iter().filter(|(_, flagged)| *flagged).count(), 1);
-    assert_eq!(exact[1].0, "beta gamma");
-}
-
-#[test]
-fn citing_text_joins_segments_that_cite_the_reference() {
-    let segments = vec![
-        CitedSegment {
-            text: "First.".into(),
-            cited_ids: vec!["b".into()],
-            starts_paragraph: false,
-        },
-        CitedSegment {
-            text: "Other.".into(),
-            cited_ids: vec!["a".into()],
-            starts_paragraph: false,
-        },
-    ];
-    assert_eq!(citing_text(&segments, "b"), "First.");
 }

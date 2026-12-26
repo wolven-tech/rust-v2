@@ -36,7 +36,7 @@ input's `value` must be a binding.
 3. Put everything the agent needs in the action's `context`; the API keeps no
    surface state (A2UI8).
 4. Test every stream it emits with `rv2_a2ui::testing::apply_as_client`, as
-   `apps/api/tests/a2ui_runway.rs` does. It frames the messages as JSONL,
+   `apps/api/tests/suite/a2ui_runway.rs` does. It frames the messages as JSONL,
    parses them back and applies them as the client does, and fails on a
    refused component or a surface left without `root`.
 5. Mount `A2uiSurface` in `apps/app` (see `apps/app/src/runway.rs`), run

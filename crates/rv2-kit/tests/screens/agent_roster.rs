@@ -19,7 +19,6 @@ fn roster_counts_and_summary_follow_run_states() {
     assert_eq!(name_mark("ada"), "A");
     assert_eq!(name_mark(""), "?");
     assert!(!form_ready("   "));
-    let _ = Provider::Other;
 }
 
 #[test]

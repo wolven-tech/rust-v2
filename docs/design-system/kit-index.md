@@ -137,9 +137,9 @@ LinkButton {
 
 Pinned by tests:
 
-- comparison directory and tool render their data and action (`crates/rv2-ui/tests/bet_templates.rs`)
-- a disabled link button has no href to follow (`crates/rv2-ui/tests/instructions.rs`)
-- an enabled link button downloads what it names (`crates/rv2-ui/tests/instructions.rs`)
+- comparison directory and tool render their data and action (`crates/rv2-ui/tests/suite/bet_templates.rs`)
+- a disabled link button has no href to follow (`crates/rv2-ui/tests/suite/instructions.rs`)
+- an enabled link button downloads what it names (`crates/rv2-ui/tests/suite/instructions.rs`)
 
 
 ### TextLink
@@ -157,7 +157,7 @@ it.
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `crates/rv2-ui/tests/instructions.rs:30`:
+Example, `crates/rv2-ui/tests/suite/instructions.rs:30`:
 
 ```rust
 TextLink { href: "https://example.com", external: true, "Elsewhere" }
@@ -165,9 +165,9 @@ TextLink { href: "https://example.com", external: true, "Elsewhere" }
 
 Pinned by tests:
 
-- an external text link cannot reach back through window opener (`crates/rv2-ui/tests/instructions.rs`)
-- an internal text link opens in place (`crates/rv2-ui/tests/instructions.rs`)
-- sponsored text links keep the external navigation protection (`crates/rv2-ui/tests/instructions.rs`)
+- an external text link cannot reach back through window opener (`crates/rv2-ui/tests/suite/instructions.rs`)
+- an internal text link opens in place (`crates/rv2-ui/tests/suite/instructions.rs`)
+- sponsored text links keep the external navigation protection (`crates/rv2-ui/tests/suite/instructions.rs`)
 
 
 ### ArrowLink
@@ -213,8 +213,8 @@ merchant_approved: true, placement_approved: true, product_verified: true,
 
 Pinned by tests:
 
-- approved offer renders sponsored link and disclosure (`crates/rv2-ui/tests/affiliate.rs`)
-- unapproved or unsafe offers are not rendered (`crates/rv2-ui/tests/affiliate.rs`)
+- approved offer renders sponsored link and disclosure (`crates/rv2-ui/tests/suite/affiliate.rs`)
+- unapproved or unsafe offers are not rendered (`crates/rv2-ui/tests/suite/affiliate.rs`)
 
 
 ### TextField
@@ -255,8 +255,8 @@ TextField { label: "Name", value: note(), oninput: move |e: FormEvent| note.set(
 
 Pinned by tests:
 
-- a bare input and a text field both carry the focus ring (`crates/rv2-ui/tests/instructions.rs`)
-- a named field renders its name and an unnamed one renders none (`crates/rv2-ui/tests/instructions.rs`)
+- a bare input and a text field both carry the focus ring (`crates/rv2-ui/tests/suite/instructions.rs`)
+- a named field renders its name and an unnamed one renders none (`crates/rv2-ui/tests/suite/instructions.rs`)
 
 
 ### TextArea
@@ -336,7 +336,7 @@ the focus ring.
 | `onkeydown` | `Option<EventHandler<KeyboardEvent>>` | `Default` |  |
 | `onfocusin` | `Option<EventHandler<FocusEvent>>` | `Default` |  |
 
-Example, `crates/rv2-ui/tests/instructions.rs:104`:
+Example, `crates/rv2-ui/tests/suite/instructions.rs:104`:
 
 ```rust
 Input { id: "q", value: "", oninput: |_| {} }
@@ -344,8 +344,8 @@ Input { id: "q", value: "", oninput: |_| {} }
 
 Pinned by tests:
 
-- a bare input and a text field both carry the focus ring (`crates/rv2-ui/tests/instructions.rs`)
-- a named field renders its name and an unnamed one renders none (`crates/rv2-ui/tests/instructions.rs`)
+- a bare input and a text field both carry the focus ring (`crates/rv2-ui/tests/suite/instructions.rs`)
+- a named field renders its name and an unnamed one renders none (`crates/rv2-ui/tests/suite/instructions.rs`)
 
 
 ### CommandSelect
@@ -404,7 +404,7 @@ saying which ones are worth choosing.
 | `disabled` | `bool` | `false` |  |
 | `onchange` | `EventHandler<bool>` | required |  |
 
-Example, `crates/rv2-ui/tests/field_contracts.rs:150`:
+Example, `crates/rv2-ui/tests/suite/field_contracts.rs:150`:
 
 ```rust
 Checkbox { label: "Mid-size", checked: false, count: 4, basis: "headcount band, not revenue", onchange: |_| {} }
@@ -451,7 +451,7 @@ Card { surface: Surface::Slab, pad: Pad::Roomy,
 
 Pinned by tests:
 
-- a stamp and a slab take their look from operands (`crates/rv2-ui/tests/records.rs`)
+- a stamp and a slab take their look from operands (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### Section
@@ -753,7 +753,7 @@ Labels a custom control whose ID and description attributes the caller binds.
 | `error` | `Option<String>` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `crates/rv2-ui/tests/field_contracts.rs:53`:
+Example, `crates/rv2-ui/tests/suite/field_contracts.rs:53`:
 
 ```rust
 FieldShell { id: "custom", label: "Custom amount", help: "Blank means unknown",
@@ -801,7 +801,7 @@ PageEntrance { {children} }
 Loads the shared browser renderer for SSG and hydrated product adapters.
 Mount after `rv2-consent-ready`, or immediately when `window.Rv2ConsentFooter` exists.
 
-Example, `crates/rv2-ui/tests/consent_footer.rs:28`:
+Example, `crates/rv2-ui/tests/suite/consent_footer.rs:28`:
 
 ```rust
 ConsentFooter {}
@@ -941,8 +941,8 @@ ProductHeader {
 
 Pinned by tests:
 
-- only the route whose key is current is marked as the page (`crates/rv2-ui/tests/instructions.rs`)
-- the header tail is reachable from the mobile menu (`crates/rv2-ui/tests/instructions.rs`)
+- only the route whose key is current is marked as the page (`crates/rv2-ui/tests/suite/instructions.rs`)
+- the header tail is reachable from the mobile menu (`crates/rv2-ui/tests/suite/instructions.rs`)
 
 
 ### NavigationRail
@@ -1005,7 +1005,7 @@ ProcessRail {
 
 Pinned by tests:
 
-- a column rail keeps the current step semantics (`crates/rv2-ui/tests/records.rs`)
+- a column rail keeps the current step semantics (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### Footer
@@ -1161,7 +1161,7 @@ FactList {
 
 Pinned by tests:
 
-- a chosen fact is set apart from the computed total (`crates/rv2-ui/tests/catalogue.rs`)
+- a chosen fact is set apart from the computed total (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### PricingCard
@@ -1238,7 +1238,7 @@ ArticleTemplate {
 
 Pinned by tests:
 
-- article includes product owned placements and escaped content (`crates/rv2-ui/tests/bet_templates.rs`)
+- article includes product owned placements and escaped content (`crates/rv2-ui/tests/suite/bet_templates.rs`)
 
 
 ### ComparisonTemplate
@@ -1270,7 +1270,7 @@ ComparisonTemplate {
 
 Pinned by tests:
 
-- comparison directory and tool render their data and action (`crates/rv2-ui/tests/bet_templates.rs`)
+- comparison directory and tool render their data and action (`crates/rv2-ui/tests/suite/bet_templates.rs`)
 
 
 ### DirectoryTemplate
@@ -1299,8 +1299,8 @@ DirectoryTemplate {
 
 Pinned by tests:
 
-- comparison directory and tool render their data and action (`crates/rv2-ui/tests/bet_templates.rs`)
-- directory does not turn untrusted script urls into links (`crates/rv2-ui/tests/bet_templates.rs`)
+- comparison directory and tool render their data and action (`crates/rv2-ui/tests/suite/bet_templates.rs`)
+- directory does not turn untrusted script urls into links (`crates/rv2-ui/tests/suite/bet_templates.rs`)
 
 
 ### ToolTemplate
@@ -1331,7 +1331,7 @@ ToolTemplate {
 
 Pinned by tests:
 
-- comparison directory and tool render their data and action (`crates/rv2-ui/tests/bet_templates.rs`)
+- comparison directory and tool render their data and action (`crates/rv2-ui/tests/suite/bet_templates.rs`)
 
 
 ### PressButton
@@ -1361,8 +1361,8 @@ PressButton { press: Press::Offset, class: "mt-4", "Send the card" }
 
 Pinned by tests:
 
-- a press icon is hidden from assistive technology (`crates/rv2-ui/tests/tactile.rs`)
-- the two press treatments render different classes (`crates/rv2-ui/tests/tactile.rs`)
+- a press icon is hidden from assistive technology (`crates/rv2-ui/tests/suite/tactile.rs`)
+- the two press treatments render different classes (`crates/rv2-ui/tests/suite/tactile.rs`)
 
 
 ### PressLink
@@ -1388,7 +1388,7 @@ PressLink { href: "#cards", icon: STAR_ICON.to_string(), "Find an activity" }
 
 Pinned by tests:
 
-- an external press link cannot reach back through window opener (`crates/rv2-ui/tests/tactile.rs`)
+- an external press link cannot reach back through window opener (`crates/rv2-ui/tests/suite/tactile.rs`)
 
 
 ### SaveToggle
@@ -1428,7 +1428,7 @@ SaveToggle {
 
 Pinned by tests:
 
-- a save toggle reports its state as aria pressed and does not pulse on first render (`crates/rv2-ui/tests/tactile.rs`)
+- a save toggle reports its state as aria pressed and does not pulse on first render (`crates/rv2-ui/tests/suite/tactile.rs`)
 
 
 ### ChipGroup
@@ -1470,7 +1470,7 @@ ChipGroup { label: "Filter by group", class: "lib-chips",
 
 Pinned by tests:
 
-- chips sit in a named group and expose selection as aria pressed (`crates/rv2-ui/tests/tactile.rs`)
+- chips sit in a named group and expose selection as aria pressed (`crates/rv2-ui/tests/suite/tactile.rs`)
 
 
 ### Chip
@@ -1500,7 +1500,7 @@ Chip {
 
 Pinned by tests:
 
-- chips sit in a named group and expose selection as aria pressed (`crates/rv2-ui/tests/tactile.rs`)
+- chips sit in a named group and expose selection as aria pressed (`crates/rv2-ui/tests/suite/tactile.rs`)
 
 
 ### MediaCard
@@ -1550,7 +1550,7 @@ MediaCard {
 
 Pinned by tests:
 
-- a media card puts one link in the tab order (`crates/rv2-ui/tests/tactile.rs`)
+- a media card puts one link in the tab order (`crates/rv2-ui/tests/suite/tactile.rs`)
 
 
 ### Masthead
@@ -1594,7 +1594,7 @@ Masthead {
 
 Pinned by tests:
 
-- a masthead marks only the current route (`crates/rv2-ui/tests/tactile.rs`)
+- a masthead marks only the current route (`crates/rv2-ui/tests/suite/tactile.rs`)
 
 
 ### Sparkle
@@ -1654,7 +1654,7 @@ StatStrip {
 
 Pinned by tests:
 
-- a stat strip pairs every figure with its label (`crates/rv2-ui/tests/readout.rs`)
+- a stat strip pairs every figure with its label (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### ResultPanel
@@ -1703,7 +1703,7 @@ ResultPanel { label: "True cost", value: "£18.40", context: format!("per sessio
 
 Pinned by tests:
 
-- a result panel announces a changed answer politely (`crates/rv2-ui/tests/readout.rs`)
+- a result panel announces a changed answer politely (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### Meter
@@ -1744,9 +1744,9 @@ Meter { label: "Monthly budget", value: 212.0, max: 250.0, readout: "£212 of £
 
 Pinned by tests:
 
-- a meter exposes its value and turns at its thresholds (`crates/rv2-ui/tests/readout.rs`)
-- a meter with no range renders empty rather than full (`crates/rv2-ui/tests/readout.rs`)
-- a meter with a value it cannot measure renders empty and neutral (`crates/rv2-ui/tests/readout.rs`)
+- a meter exposes its value and turns at its thresholds (`crates/rv2-ui/tests/suite/readout.rs`)
+- a meter with no range renders empty rather than full (`crates/rv2-ui/tests/suite/readout.rs`)
+- a meter with a value it cannot measure renders empty and neutral (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### SplitBar
@@ -1781,9 +1781,9 @@ SplitBar {
 
 Pinned by tests:
 
-- growing marks opt in and stagger their parts (`crates/rv2-ui/tests/catalogue.rs`)
-- a split bar draws nothing for an infinite part (`crates/rv2-ui/tests/readout.rs`)
-- a split bar names every part and figure for a screen reader (`crates/rv2-ui/tests/readout.rs`)
+- growing marks opt in and stagger their parts (`crates/rv2-ui/tests/suite/catalogue.rs`)
+- a split bar draws nothing for an infinite part (`crates/rv2-ui/tests/suite/readout.rs`)
+- a split bar names every part and figure for a screen reader (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### Callout
@@ -1819,7 +1819,7 @@ Callout { verdict: Verdict::Clear, title: "Applies", "The offer clears the floor
 
 Pinned by tests:
 
-- only a stop callout interrupts as an alert (`crates/rv2-ui/tests/readout.rs`)
+- only a stop callout interrupts as an alert (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### Receipt
@@ -1860,7 +1860,7 @@ Receipt {
 
 Pinned by tests:
 
-- a receipt renders its facts as a definition list (`crates/rv2-ui/tests/readout.rs`)
+- a receipt renders its facts as a definition list (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### UnitField
@@ -1907,7 +1907,7 @@ UnitField { label: "Price per kWh, pence", value: price(), suffix: "p/kWh", onin
 
 Pinned by tests:
 
-- a unit field hides its affixes and asks for a decimal keyboard (`crates/rv2-ui/tests/readout.rs`)
+- a unit field hides its affixes and asks for a decimal keyboard (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### SegmentedControl
@@ -1943,8 +1943,8 @@ SegmentedControl {
 
 Pinned by tests:
 
-- a stacking segmented control is a column only below sm (`crates/rv2-ui/tests/catalogue.rs`)
-- a segmented control presses exactly the current option (`crates/rv2-ui/tests/readout.rs`)
+- a stacking segmented control is a column only below sm (`crates/rv2-ui/tests/suite/catalogue.rs`)
+- a segmented control presses exactly the current option (`crates/rv2-ui/tests/suite/readout.rs`)
 
 
 ### ChoiceGroup
@@ -1983,7 +1983,7 @@ ChoiceGroup {
 
 Pinned by tests:
 
-- a choice group is native radios under one name with the value checked (`crates/rv2-ui/tests/records.rs`)
+- a choice group is native radios under one name with the value checked (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### Dialog
@@ -2031,8 +2031,8 @@ Dialog {
 
 Pinned by tests:
 
-- a dialog is named by its title and described by its description (`crates/rv2-ui/tests/records.rs`)
-- a drawer is the same dialog with another kind (`crates/rv2-ui/tests/records.rs`)
+- a dialog is named by its title and described by its description (`crates/rv2-ui/tests/suite/records.rs`)
+- a drawer is the same dialog with another kind (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### ConfirmDialog
@@ -2078,8 +2078,8 @@ ConfirmDialog {
 
 Pinned by tests:
 
-- a confirm dialog is an alertdialog that focuses the safe action first (`crates/rv2-ui/tests/records.rs`)
-- a pending confirm cannot be dismissed and reports busy (`crates/rv2-ui/tests/records.rs`)
+- a confirm dialog is an alertdialog that focuses the safe action first (`crates/rv2-ui/tests/suite/records.rs`)
+- a pending confirm cannot be dismissed and reports busy (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### ArmedDeleteButton
@@ -2124,7 +2124,7 @@ ArmedDeleteButton {
 
 Pinned by tests:
 
-- an armed delete says what the next click does (`crates/rv2-ui/tests/records.rs`)
+- an armed delete says what the next click does (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### ToastProvider
@@ -2203,7 +2203,7 @@ Stamp { verdict: Verdict::Caution, "Open" }
 
 Pinned by tests:
 
-- a stamp and a slab take their look from operands (`crates/rv2-ui/tests/records.rs`)
+- a stamp and a slab take their look from operands (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### GateList
@@ -2237,7 +2237,7 @@ GateList {
 
 Pinned by tests:
 
-- a gate speaks its state and hides the glyph (`crates/rv2-ui/tests/records.rs`)
+- a gate speaks its state and hides the glyph (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### RedlineDiff
@@ -2269,7 +2269,7 @@ RedlineDiff {
 
 Pinned by tests:
 
-- a redline marks removed and inserted text semantically (`crates/rv2-ui/tests/records.rs`)
+- a redline marks removed and inserted text semantically (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### CompareTable
@@ -2310,7 +2310,7 @@ CompareTable {
 
 Pinned by tests:
 
-- every compare cell carries its column name for the stacked layout (`crates/rv2-ui/tests/records.rs`)
+- every compare cell carries its column name for the stacked layout (`crates/rv2-ui/tests/suite/records.rs`)
 
 
 ### Tally
@@ -2339,9 +2339,9 @@ Tally { value: 174 }
 
 Pinned by tests:
 
-- a tally keeps the exact number as text and hides the counter (`crates/rv2-ui/tests/catalogue.rs`)
-- a tally shows its text until the stylesheet swaps in the counter (`crates/rv2-ui/tests/catalogue.rs`)
-- a tally past the counter range still says the whole number (`crates/rv2-ui/tests/catalogue.rs`)
+- a tally keeps the exact number as text and hides the counter (`crates/rv2-ui/tests/suite/catalogue.rs`)
+- a tally shows its text until the stylesheet swaps in the counter (`crates/rv2-ui/tests/suite/catalogue.rs`)
+- a tally past the counter range still says the whole number (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### Sparkline
@@ -2368,8 +2368,8 @@ Sparkline { values: vec![61.0, 60.0, 62.0, 59.0, 58.0, 57.0], label: "Resting he
 
 Pinned by tests:
 
-- a named sparkline that cannot draw still says its name (`crates/rv2-ui/tests/catalogue.rs`)
-- a sparkline is decorative unless named (`crates/rv2-ui/tests/catalogue.rs`)
+- a named sparkline that cannot draw still says its name (`crates/rv2-ui/tests/suite/catalogue.rs`)
+- a sparkline is decorative unless named (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### LedgerTable
@@ -2408,8 +2408,8 @@ LedgerTable {
 
 Pinned by tests:
 
-- a ledger names its rows says voided in words and foots its total (`crates/rv2-ui/tests/catalogue.rs`)
-- a voided cell keeps its link inside the strike (`crates/rv2-ui/tests/catalogue.rs`)
+- a ledger names its rows says voided in words and foots its total (`crates/rv2-ui/tests/suite/catalogue.rs`)
+- a voided cell keeps its link inside the strike (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### Citation
@@ -2437,7 +2437,7 @@ Citation { source: "the school's inspection report", date_iso: "2026-09-24", dat
 
 Pinned by tests:
 
-- a citation dates its source and warns of a new tab (`crates/rv2-ui/tests/catalogue.rs`)
+- a citation dates its source and warns of a new tab (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### AttentionQueue
@@ -2477,8 +2477,8 @@ AttentionQueue {
 
 Pinned by tests:
 
-- an attention queue links go rows and words state rows (`crates/rv2-ui/tests/catalogue.rs`)
-- an attention queue refuses repeated ids (`crates/rv2-ui/tests/catalogue.rs`)
+- an attention queue links go rows and words state rows (`crates/rv2-ui/tests/suite/catalogue.rs`)
+- an attention queue refuses repeated ids (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### Popover
@@ -2536,7 +2536,7 @@ RowMenu { id: "kit-row-refund",
 
 Pinned by tests:
 
-- a row menu is a named popover button and not an aria menu (`crates/rv2-ui/tests/catalogue.rs`)
+- a row menu is a named popover button and not an aria menu (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### HelpTip
@@ -2565,7 +2565,7 @@ HelpTip { id: "kit-scope-help", label: "Explain what counts as a scope change", 
 
 Pinned by tests:
 
-- a help tip is a note named by its title (`crates/rv2-ui/tests/catalogue.rs`)
+- a help tip is a note named by its title (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### TimerReadout
@@ -2585,7 +2585,7 @@ Children are the controls: start, pause, skip.
 | `warn_pct` | `u8` | `80` |  |
 | `children` | `Element` | — |  |
 
-Example, `crates/rv2-ui/tests/catalogue.rs:161`:
+Example, `crates/rv2-ui/tests/suite/catalogue.rs:158`:
 
 ```rust
 TimerReadout { label: "Section", elapsed_secs: 130, planned_secs: 120, direction: ClockDirection::Down }
@@ -2593,7 +2593,7 @@ TimerReadout { label: "Section", elapsed_secs: 130, planned_secs: 120, direction
 
 Pinned by tests:
 
-- a timer keeps its digits quiet and announces only the pace (`crates/rv2-ui/tests/catalogue.rs`)
+- a timer keeps its digits quiet and announces only the pace (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### SectionTimer
@@ -2635,7 +2635,7 @@ SectionTimer {
 
 Pinned by tests:
 
-- a section timer says where it is in the run (`crates/rv2-ui/tests/catalogue.rs`)
+- a section timer says where it is in the run (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### BoundaryPill
@@ -2657,7 +2657,7 @@ BoundaryPill {}
 
 Pinned by tests:
 
-- the assistant boundary is said in words (`crates/rv2-ui/tests/catalogue.rs`)
+- the assistant boundary is said in words (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ### GroundingNote
@@ -2681,7 +2681,7 @@ GroundingNote { cited: 4, noun: "checklist facts" }
 
 Pinned by tests:
 
-- the assistant boundary is said in words (`crates/rv2-ui/tests/catalogue.rs`)
+- the assistant boundary is said in words (`crates/rv2-ui/tests/suite/catalogue.rs`)
 
 
 ## A2UI catalog

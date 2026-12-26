@@ -6,7 +6,7 @@ use rv2_ui::{
     Chip, ChipGroup, Masthead, MediaCard, NavLink, Press, PressButton, PressLink, SaveToggle,
 };
 
-mod common;
+use crate::common;
 use common::render;
 
 #[test]

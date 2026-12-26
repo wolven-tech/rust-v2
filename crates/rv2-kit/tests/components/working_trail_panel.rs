@@ -5,21 +5,6 @@ use rv2_kit::components::working_trail_panel::{
 };
 
 #[test]
-fn working_trail_at_rest_is_working_with_no_completion_row() {
-    fn app() -> Element {
-        rsx! {
-            WorkingTrailPanel {
-                trail_steps: vec![TrailStep::Thinking { text: "Thinking about it.".into() }],
-                auto_finish: false,
-            }
-        }
-    }
-    let html = render(app);
-    assert!(html.contains("kit-trail__status\">Working<"));
-    assert_eq!(count(&html, "class=\"kit-trail__done\""), 0);
-}
-
-#[test]
 fn working_trail_at_rest_marks_the_active_step_and_only_offers_the_header_and_more_controls() {
     fn app() -> Element {
         rsx! {

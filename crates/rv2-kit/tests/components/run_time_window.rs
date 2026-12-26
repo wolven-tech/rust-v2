@@ -416,6 +416,5 @@ fn labels_lean_inward_near_either_end_of_the_frame() {
 #[test]
 fn identity_index_is_stable_and_within_six_marks() {
     let index = identity_index("exporter");
-    assert_eq!(index, identity_index("exporter"));
     assert!((1..=6).contains(&index));
 }

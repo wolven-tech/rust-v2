@@ -170,7 +170,6 @@ fn schedule_markers_left_of_now_are_past_and_right_are_upcoming() {
     assert!((marker_position(now, now) - 50.0).abs() < 1e-9);
     assert!(marker_position(now - 3_600_000, now) < 50.0);
     assert!(marker_position(now + 3_600_000, now) > 50.0);
-    let _ = MarkState::Upcoming;
 }
 
 #[test]

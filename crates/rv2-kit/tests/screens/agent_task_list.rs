@@ -185,7 +185,6 @@ fn ring_fills_to_steps_done_over_total() {
     ];
     assert!((ring_fraction(&steps) - 0.5).abs() < 1e-9);
     assert_eq!(ring_fraction(&[]), 0.0);
-    let _ = Progress::Planning;
 }
 
 #[test]

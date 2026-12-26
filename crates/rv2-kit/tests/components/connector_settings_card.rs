@@ -46,7 +46,6 @@ fn settings_validates_scheme_and_host() {
     assert!(validate_site_url("ftp://x.y").is_err());
     assert!(validate_site_url("https://").is_err());
     assert_eq!(mask_key("abcd1234"), "••••••••••••1234");
-    let _ = ConnectorValues::default();
 }
 
 #[test]

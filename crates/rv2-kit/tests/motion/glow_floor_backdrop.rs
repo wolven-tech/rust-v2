@@ -107,6 +107,5 @@ fn glow_at_rest_draws_one_field_in_two_layers_and_no_content() {
     assert_eq!(html.matches("class=\"kit-glow__layer\"").count(), 2);
     assert_eq!(html.matches("class=\"kit-glow__wash").count(), 2);
     assert_eq!(html.matches("class=\"kit-glow__shape\"").count(), 2);
-    assert!(!html.contains("kit-glow__blob"));
     assert!(!html.contains("<button"));
 }

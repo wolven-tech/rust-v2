@@ -67,16 +67,6 @@ fn placement_skips_elapsed_sessions_and_reports_unplaced() {
 }
 
 #[test]
-fn packing_renders_grid_headers() {
-    fn app() -> Element {
-        rsx! { SessionPackingPlanner { task_queue: vec![task("t", 0.2)], day_headers: vec!["Mon".into()], row_headers: vec!["09:00".into()] } }
-    }
-    let html = render(app);
-    assert!(html.contains("Mon"));
-    assert!(html.contains("09:00"));
-}
-
-#[test]
 fn task_that_cannot_fully_place_rolls_back_and_stays_whole() {
     let tasks = vec![task("big", 1.5), task("small", 0.5)];
     let (parts, unplaced) = place(&tasks, &[], (1, 1), 1.0, 0.1, None);

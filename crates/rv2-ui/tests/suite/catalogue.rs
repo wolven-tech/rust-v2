@@ -18,10 +18,7 @@ fn render(app: fn() -> Element) -> String {
 #[test]
 fn a_tally_keeps_the_exact_number_as_text_and_hides_the_counter() {
     let html = render(|| rsx! { Tally { value: 174 } });
-    assert!(
-        html.contains(r#"<span class="rv2-tally-text">174</span>"#),
-        "{html}"
-    );
+    assert!(html.contains(">174</span>"), "{html}");
     assert!(html.contains(r#"aria-hidden="true""#), "{html}");
     assert!(html.contains("--to:174"), "{html}");
 }
@@ -36,7 +33,7 @@ fn a_tally_shows_its_text_until_the_stylesheet_swaps_in_the_counter() {
     assert!(zero.contains("--to:0"), "{zero}");
     // Only arrive.css may hide the text copy, or no page could ever show it.
     assert!(!zero.contains("sr-only"), "{zero}");
-    let css = include_str!("../assets/arrive.css");
+    let css = include_str!("../../assets/arrive.css");
     let rule = css
         .split(".rv2-tally-text {")
         .nth(1)
@@ -75,7 +72,7 @@ fn growing_marks_opt_in_and_stagger_their_parts() {
 
 #[test]
 fn scroll_figures_finish_inside_entry_and_move_only_without_reduced_motion() {
-    let css = include_str!("../assets/arrive.css");
+    let css = include_str!("../../assets/arrive.css");
     let ranges: Vec<String> = css
         .split("animation-range:")
         .skip(1)

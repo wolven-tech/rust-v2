@@ -194,7 +194,6 @@ fn memory_groups_put_about_you_first_then_projects_in_order() {
         .map(|(n, _)| n)
         .collect();
     assert_eq!(groups, vec!["About you", "Hiring", "Launch"]);
-    let _ = MemoryTab::Saved;
 }
 
 #[test]

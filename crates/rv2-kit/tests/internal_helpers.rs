@@ -32,9 +32,3 @@ fn sleep_resolves_at_once_without_a_browser() {
     let mut context = Context::from_waker(Waker::noop());
     assert_eq!(sleeping.as_mut().poll(&mut context), Poll::Ready(()));
 }
-
-#[test]
-fn focus_on_mount_lives_with_the_shared_helpers() {
-    let handler: fn(dioxus::prelude::MountedEvent) = internal::focus_on_mount;
-    let _ = handler;
-}

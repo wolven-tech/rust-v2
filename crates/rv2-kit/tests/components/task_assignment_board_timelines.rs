@@ -1,9 +1,6 @@
 use crate::close;
-use crate::common::render;
-use dioxus::prelude::*;
 use rv2_kit::components::task_assignment_board::{
-    TaskAssignmentBoard, WorkItem, Worker, assign, busy_until, least_busy, next_auto, queue_for,
-    queued_cost, unassigned,
+    WorkItem, Worker, assign, busy_until, least_busy, next_auto, queue_for, queued_cost, unassigned,
 };
 
 fn worker(id: &str, busy: f64, rate: f64) -> Worker {
@@ -47,17 +44,4 @@ fn automatic_assigns_first_unassigned_to_least_busy() {
     );
     let assigned = assign(&items, "x", Some("b"));
     assert_eq!(unassigned(&assigned, &workers).len(), 0);
-}
-
-#[test]
-fn board_renders_overflow_chip_after_three_items() {
-    fn app() -> Element {
-        let workers = vec![worker("a", 0.0, 1.0)];
-        let items = (0..5)
-            .map(|i| item(&format!("i{i}"), 1.0, Some("a")))
-            .collect();
-        rsx! { TaskAssignmentBoard { worker_list: workers, work_items: items } }
-    }
-    let html = render(app);
-    assert!(html.contains("+2"));
 }

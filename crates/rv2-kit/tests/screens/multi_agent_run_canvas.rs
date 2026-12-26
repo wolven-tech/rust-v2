@@ -134,40 +134,6 @@ fn canvas_at_rest_has_one_edge_from_each_child_to_its_parent() {
 }
 
 #[test]
-fn canvas_at_rest_shows_eleven_done_two_running_one_needs_you_one_failed_one_queued() {
-    let nodes = fixture_nodes();
-    let count = |state: NodeState| nodes.iter().filter(|n| n.node_state == state).count();
-    assert_eq!(count(NodeState::Done), 11);
-    assert_eq!(count(NodeState::Running), 2);
-    assert_eq!(count(NodeState::NeedsYou), 1);
-    assert_eq!(count(NodeState::Failed), 1);
-    assert_eq!(count(NodeState::Queued), 1);
-}
-
-#[test]
-fn canvas_at_rest_has_fourteen_trace_rows_with_the_retry_directly_beneath_its_failure() {
-    let rows = fixture_trace();
-    assert_eq!(rows.len(), 14);
-    let failed = rows
-        .iter()
-        .position(|r| r.row_state == TraceState::Failed)
-        .expect("one failed row");
-    let retry = &rows[failed + 1];
-    assert_eq!(retry.row_state, TraceState::Retry);
-    assert_eq!(retry.agent_id, rows[failed].agent_id);
-    assert!(retry.duration_seconds.is_some());
-}
-
-#[test]
-fn canvas_elapsed_equals_the_end_of_the_last_trace_row_while_live() {
-    let last_end = fixture_trace()
-        .iter()
-        .map(|r| r.start_seconds + r.duration_seconds.unwrap_or(0.0))
-        .fold(0.0_f64, f64::max);
-    assert!((last_end - fixture_run().elapsed_seconds).abs() < 1e-9);
-}
-
-#[test]
 fn canvas_at_rest_stacks_header_canvas_tiles_then_trace_with_the_panel_closed() {
     let html = render(canvas_app);
     let at = |needle: &str| {

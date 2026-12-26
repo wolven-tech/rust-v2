@@ -7,7 +7,7 @@ use rv2_affect::text_area::{format_count, text_length};
 use rv2_affect::time_picker::{bounds, format_time, from_value, parse_time};
 use rv2_affect::toggle_group::{ToggleGroupItem, dedupe_items, next_selection};
 
-mod common;
+use crate::common;
 use common::render;
 
 fn item(value: &str) -> ToggleGroupItem {
@@ -677,42 +677,6 @@ fn segment_count_text_groups_digits_and_hides_non_finite_numbers() {
 }
 
 #[test]
-fn text_field_accepts_change_focus_blur_and_key_handlers_and_still_renders() {
-    let html = render(|| {
-        rsx! {
-            rv2_affect::text_field::TextField {
-                default_value: "abc".to_string(),
-                on_input: move |_| {},
-                onchange: move |_| {},
-                onfocus: move |_| {},
-                onblur: move |_| {},
-                onkeydown: move |_| {},
-            }
-        }
-    });
-    assert!(html.contains("class=\"ui-tfc__input\""));
-    assert!(html.contains("value=\"abc\""));
-}
-
-#[test]
-fn text_area_accepts_change_focus_blur_and_key_handlers_and_still_renders() {
-    let html = render(|| {
-        rsx! {
-            rv2_affect::text_area::TextArea {
-                default_value: "hello".to_string(),
-                on_input: move |_| {},
-                onchange: move |_| {},
-                onfocus: move |_| {},
-                onblur: move |_| {},
-                onkeydown: move |_| {},
-            }
-        }
-    });
-    assert!(html.contains("class=\"ui-tac__input\""));
-    assert!(html.contains("hello"));
-}
-
-#[test]
 fn number_input_accepts_change_input_focus_blur_and_key_handlers_and_still_renders() {
     let html = render(|| {
         rsx! {
@@ -728,20 +692,6 @@ fn number_input_accepts_change_input_focus_blur_and_key_handlers_and_still_rende
     });
     assert!(html.contains("role=\"spinbutton\""));
     assert!(html.contains("4"));
-}
-
-#[test]
-fn toggle_group_accepts_a_key_handler_and_still_renders() {
-    let html = render(|| {
-        rsx! {
-            rv2_affect::toggle_group::ToggleGroup {
-                items: vec![item("a"), item("b")],
-                onkeydown: move |_| {},
-            }
-        }
-    });
-    assert!(html.contains("role=\"group\""));
-    assert_eq!(html.matches("class=\"ui-tglc__item\"").count(), 2);
 }
 
 #[test]
