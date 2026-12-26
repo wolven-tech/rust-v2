@@ -18,7 +18,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // visible. A bad `METRICS_ADDR` fails the boot on purpose: a metrics
     // endpoint that silently is not there is how a dashboard ends up showing a
     // flat line everyone reads as "no traffic".
-    observability::init_metrics()?;
+    let metrics_enabled = observability::init_metrics()?;
 
     // R6: this fails loudly and by name if ALLSOURCE_CORE_URL /
     // ALLSOURCE_QUERY_URL are unset. There is deliberately no default port.
@@ -31,7 +31,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Started before the listener so the first scrape after a boot has real
     // values rather than an absent series, which reads on a graph as a gap
     // rather than as "just started".
-    let jobs = jobs::start(Arc::clone(&state));
+    let jobs = jobs::start(Arc::clone(&state), metrics_enabled);
 
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
     tracing::info!(addr = %config.bind_addr, "listening");

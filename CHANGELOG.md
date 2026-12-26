@@ -8,6 +8,30 @@ Nothing here is released yet — the workspace is at `0.1.0` and every crate is
 
 ## [Unreleased]
 
+### Changed — cost and latency (2026-12-26)
+
+- **`dependency_health` runs only when `METRICS_ADDR` is set.** Without a
+  recorder its gauges went nowhere, and it still called Core every 30 s
+  (2,880 calls a day per instance) through Flycast, which wakes a suspended
+  Core. Other jobs still register either way.
+- **The posts worker flushes its read model every 60 s, not every 5 s.** SDK
+  0.31.1 flushes on a timer whether or not anything changed, and each flush
+  upserts every live post and tombstone, so an idle instance wrote the whole
+  read model 17,280 times a day.
+- **`PATCH /users/{id}` folds its response locally** from the state it just
+  read plus the event it appended (`rv2_allsource::fold_appended`): one Core
+  call fewer per edit. `PATCH /posts/{id}` keeps its read-back, because
+  `GET /posts` is served by the posts worker and the read-back's delay narrows
+  the window in which a list straight after an edit shows the old title.
+- **`/ready` checks Core at most once per 5 s** (`ReadyCache`), single-flight,
+  and logs "not ready" once per check rather than once per hit. The projection
+  state stays live.
+- **The default log filter is `info`**, not `info,api=debug`. No deploy sets
+  `RUST_LOG`, so production logged one line per rate-limited request. With
+  metrics also off, a 429 now leaves no trace in a stock deploy.
+- **CORS preflights are cached for 600 s.** Every JSON POST from the SPA was
+  preceded by an `OPTIONS` round-trip after the browser's 5 s default.
+
 ### Fixed — cleanup round 2 (2026-12-19)
 
 From [`docs/reports/2026-12-19-cleanup-round-2.md`](docs/reports/2026-12-19-cleanup-round-2.md):
@@ -243,7 +267,7 @@ raw control, heading or link instead of using one.
   not kill the schedule, a slow run does not pile up (missed ticks are skipped),
   jobs do not all fire together after a deploy, and shutdown awaits in-flight
   runs. It is **not** a durable queue: every instance runs every job. One job is
-  registered, `dependency_health`.
+  registered, `dependency_health` (only when `METRICS_ADDR` is set).
 - `LOG_FORMAT`, `METRICS_ADDR` and `OTEL_EXPORTER_OTLP_ENDPOINT` documented in
   `.env.example`.
 

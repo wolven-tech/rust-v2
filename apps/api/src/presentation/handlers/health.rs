@@ -44,20 +44,32 @@ pub async fn health() -> Json<HealthResponse> {
 ///
 /// Two checks, and note which one is deliberately *not* fatal:
 ///
-/// - Core must be reachable. Without it every domain route is a 502.
+/// - Core must be reachable. Without it every domain route is a 502. Checked
+///   at most once per [`crate::infrastructure::state::ReadyCache::TTL`].
 /// - The projection worker, **if it is running**, must have caught up. During
 ///   replay the instance serves data that is real but stale, and holding it out
 ///   of the load balancer for that window is the entire job of this endpoint.
 ///   A worker that never started is a supported degraded mode — `GET /posts`
 ///   folds on read — so it reports `null` and does not fail readiness.
 pub async fn ready(State(state): State<Arc<AppState>>) -> (StatusCode, Json<ReadinessResponse>) {
-    let allsource_reachable = state.allsource.core.health().await.is_ok();
+    // Reachability comes from `ReadyCache`; the projection state is a local
+    // read and stays live, because it is the replay-window gate.
+    let fresh = state.ready_cache.claim();
+    let allsource_reachable = if fresh {
+        let reachable = state.allsource.core.health().await.is_ok();
+        state.ready_cache.store(reachable);
+        reachable
+    } else {
+        state.ready_cache.reachable()
+    };
     let projection_caught_up = state.posts_handle().map(ProjectionHandle::is_caught_up);
 
     // `!= Some(false)` rather than `unwrap_or(true)` so the three states stay
     // visible: running-and-caught-up, running-and-behind, not-running.
     let ready = allsource_reachable && projection_caught_up != Some(false);
-    if !ready {
+    // Only on a fresh check, so a flood of hits during an outage logs once per
+    // TTL rather than once per hit.
+    if !ready && fresh {
         tracing::warn!(
             allsource_reachable,
             ?projection_caught_up,

@@ -267,6 +267,13 @@ pub async fn start_posts_worker(
         .checkpoint_interval(100)
         .state_flush_entities(flush_entities)
         .state_flush_every(25)
+        // SDK 0.31.1 flushes on a timer whether or not anything changed, and
+        // each flush upserts every live post and tombstone (`flush_entities`):
+        // at the 5 s default that was 17,280 full read-model writes a day per
+        // instance with no traffic at all. Live events move no checkpoint, so
+        // a restart replays them and rebuilds anything a longer interval left
+        // unflushed; `state_flush_every(25)` still bounds a replay.
+        .state_flush_interval(std::time::Duration::from_secs(60))
         .build()?;
 
     {

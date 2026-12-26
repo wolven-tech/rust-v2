@@ -28,7 +28,7 @@ use rv2_events::EventEnvelope;
 use crate::tenant_query::TenantReader;
 
 pub use crate::{
-    folders::{PostFolder, UserFolder},
+    folders::{PostFolder, SeedFolder, UserFolder, fold_appended},
     tenant_query::{READ_LIMIT, ReadError},
     workers::{PostsReadModel, start_posts_worker},
     writer::{AppendError, EventWriter},
