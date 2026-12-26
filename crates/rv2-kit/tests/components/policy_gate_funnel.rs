@@ -363,7 +363,8 @@ fn stage_without_examples_shows_parts_in_place_of_cards() {
 fn redacted_example_renders_mask_and_never_the_original_text() {
     let html = render(redacted_app);
     assert!(html.contains("**** **** **** 1111"));
-    assert!(!html.contains("4111"));
+    // The card's own digits, not a bare "4111" an instance id can contain.
+    assert!(!html.contains("4111 1111"));
     assert!(html.contains("Kept masked"));
     assert_eq!(count(&html, "class=\"kit-pgf__action\""), 0);
 }

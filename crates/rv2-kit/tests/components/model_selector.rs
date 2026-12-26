@@ -46,14 +46,6 @@ fn model_bars_clamp_and_router_text() {
     assert_eq!(bars_filled(Some(9)), 5);
     assert_eq!(bars_filled(None), 0);
     assert_eq!(price_text(None), "Varies");
-    assert_eq!(
-        first_token_text(Some(1.0), ThinkingEffort::High, true),
-        "1.6s"
-    );
-    assert_eq!(
-        first_token_text(Some(1.0), ThinkingEffort::High, false),
-        "1.0s"
-    );
 }
 
 #[test]
@@ -171,10 +163,4 @@ fn effort_scales_the_first_token_estimate_only_while_thinking() {
         first_token_text(Some(1.0), ThinkingEffort::High, false),
         "1.0s"
     );
-}
-
-#[test]
-fn ranks_outside_the_scale_fill_no_more_than_five_bars() {
-    assert_eq!(bars_filled(None), 0);
-    assert_eq!(bars_filled(Some(9)), 5);
 }

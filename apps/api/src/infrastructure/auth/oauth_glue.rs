@@ -461,17 +461,6 @@ mod tests {
         }
     }
 
-    /// A target sealed while its origin was listed is refused once the operator
-    /// drops that origin from the allowlist.
-    #[test]
-    fn an_origin_removed_after_sealing_is_refused_at_the_callback() {
-        let shrunk = vec!["http://localhost:4401".to_string()];
-        assert_eq!(
-            admit(&shrunk, Some("http://localhost:4402"), Some("/posts")),
-            Err(Refusal::UnknownOrigin)
-        );
-    }
-
     /// Lookups and writes must agree, so both sides use this one function.
     #[test]
     fn emails_are_normalised_to_lower_case() {

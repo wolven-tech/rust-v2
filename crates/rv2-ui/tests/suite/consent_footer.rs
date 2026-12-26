@@ -41,6 +41,4 @@ fn multiple_component_mounts_load_one_canonical_script_and_stylesheet() {
         && attrs.contains(&("src".into(), CONSENT_FOOTER_SCRIPT.to_string()))));
     assert!(head.iter().any(|(tag, attrs)| tag == "link"
         && attrs.contains(&("href".into(), CONSENT_FOOTER_STYLESHEET.to_string()))));
-    assert!(!CONSENT_FOOTER_JS.is_empty());
-    assert!(!CONSENT_FOOTER_CSS.is_empty());
 }

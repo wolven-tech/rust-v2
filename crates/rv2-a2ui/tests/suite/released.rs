@@ -5,7 +5,7 @@
 use rv2_a2ui::catalog_document;
 use serde_json::Value;
 
-const RELEASED: &str = include_str!("../catalog/released/v1.json");
+const RELEASED: &str = include_str!("../../catalog/released/v1.json");
 
 /// Why `new` refuses something `old` allowed, with the JSON path to it.
 fn narrowing(path: &str, old: &Value, new: &Value) -> Vec<String> {

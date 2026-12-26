@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use rv2_ui::{AffiliateLink, AffiliateOffer};
 
-mod common;
+use crate::common;
 use common::render;
 
 fn offer() -> AffiliateOffer {

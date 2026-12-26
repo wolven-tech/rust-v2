@@ -3,7 +3,7 @@
 use dioxus::prelude::*;
 use rv2_ui::{Button, Checkbox, FieldShell, TextArea, TextField, field_description};
 
-mod common;
+use crate::common;
 use common::render;
 
 fn attributes(html: &str, name: &str, value: &str) -> usize {

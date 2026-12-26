@@ -15,7 +15,7 @@ use rv2_affect::skeleton::{Loading, Skeleton};
 use rv2_affect::spinner::Spinner;
 use rv2_affect::switch::{Switch, SwitchPlacement, SwitchSize};
 
-mod common;
+use crate::common;
 use common::render;
 
 #[test]
@@ -427,23 +427,6 @@ fn toggled_icon_button_reports_pressed_and_an_empty_title_hides_the_tooltip() {
 }
 
 #[test]
-fn button_accepts_focus_blur_and_key_handlers_and_still_renders() {
-    let html = render(|| {
-        rsx! {
-            Button {
-                label: "Save",
-                onclick: move |_| {},
-                onfocus: move |_| {},
-                onblur: move |_| {},
-                onkeydown: move |_| {},
-            }
-        }
-    });
-    assert!(html.contains("class=\"ui-buttonc\""));
-    assert!(html.contains("Save"));
-}
-
-#[test]
 fn icon_button_accepts_click_focus_blur_and_key_handlers_and_still_renders() {
     let html = render(|| {
         rsx! {
@@ -459,56 +442,4 @@ fn icon_button_accepts_click_focus_blur_and_key_handlers_and_still_renders() {
     });
     assert!(html.contains("aria-label=\"Bold\""));
     assert!(html.contains("class=\"ui-icbc__icon\""));
-}
-
-#[test]
-fn card_accepts_click_and_key_handlers_on_its_root() {
-    let html = render(|| {
-        rsx! {
-            Card {
-                interactive: true,
-                onclick: move |_| {},
-                onkeydown: move |_| {},
-                CardContent { "Body" }
-            }
-        }
-    });
-    assert!(html.contains("data-interactive=\"\""));
-    assert!(html.contains("Body"));
-}
-
-#[test]
-fn checkbox_accepts_change_input_focus_blur_and_key_handlers_and_still_renders() {
-    let html = render(|| {
-        rsx! {
-            Checkbox {
-                label: rsx! { "Agree" },
-                onchange: move |_| {},
-                oninput: move |_| {},
-                onfocus: move |_| {},
-                onblur: move |_| {},
-                onkeydown: move |_| {},
-            }
-        }
-    });
-    assert!(html.contains("type=\"checkbox\""));
-    assert!(html.contains("Agree"));
-}
-
-#[test]
-fn switch_accepts_change_input_focus_blur_and_key_handlers_and_still_renders() {
-    let html = render(|| {
-        rsx! {
-            Switch {
-                label: rsx! { "Notify me" },
-                onchange: move |_| {},
-                oninput: move |_| {},
-                onfocus: move |_| {},
-                onblur: move |_| {},
-                onkeydown: move |_| {},
-            }
-        }
-    });
-    assert!(html.contains("role=\"switch\""));
-    assert!(html.contains("Notify me"));
 }

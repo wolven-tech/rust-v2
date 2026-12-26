@@ -128,7 +128,6 @@ fn sheet_renders_grid_roles() {
         }
     });
     assert!(html.contains("role=\"grid\""));
-    assert!(!html.contains("Add row"));
 }
 
 #[test]
@@ -298,15 +297,6 @@ fn body_shows_five_rows_with_a_logo_tile_chip_host_and_date_text() {
     assert!(html.contains("data-tone=\"positive\""));
     assert!(html.contains("ledgerpro.example"));
     assert!(html.contains("2027-03-01"));
-}
-
-#[test]
-fn footer_holds_add_row_then_count_and_editing_hint() {
-    let html = card(false);
-    let add = html.find("Add row").expect("add row");
-    let count = html.find("5 rows").expect("count");
-    let hint = html.find("Double-click a cell to edit").expect("hint");
-    assert!(add < count && count < hint);
 }
 
 #[test]

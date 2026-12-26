@@ -42,7 +42,7 @@ use rv2_affect::tool_call_card::{
     GroupCall, ToolCallCard, ToolCallGroup, ToolCallStatus, format_ms, group_title, highlight_json,
 };
 
-mod common;
+use crate::common;
 use common::render;
 
 fn tokens(text: &str, lang: Lang) -> Vec<(Option<TokenKind>, String)> {
@@ -748,7 +748,7 @@ fn successful_card_shows_its_result_block() {
     });
     assert!(html.contains("data-status=\"success\""));
     assert!(html.contains("ui-tclc__code"));
-    assert!(html.contains("0.4s") || html.contains("400ms"));
+    assert!(html.contains("400ms"));
     assert!(html.contains("ui-tclc__t-key"));
 }
 

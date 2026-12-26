@@ -1,4 +1,4 @@
-use crate::common::render;
+use crate::common::{render, rule_body};
 use dioxus::prelude::*;
 use rv2_kit::screens::orchestrator_thread::{
     Attachment, Connection, Decision, DecisionOption, Delivery, OrchestratorThread, Part, RowState,
@@ -139,7 +139,9 @@ fn top_row_holds_two_dot_counts_and_no_title_dock_or_attachment_row_at_rest() {
 #[test]
 fn thread_column_is_fifty_eight_percent_wide_and_centred() {
     let css = include_str!("../../assets/orchestrator-thread.css");
-    assert!(css.contains(".kit-ot__col {\n  width: 58%;\n  margin-inline: auto;\n}"));
+    let col = rule_body(css, ".kit-ot__col {");
+    assert!(col.contains("width: 58%"));
+    assert!(col.contains("margin-inline: auto"));
     assert!(css.contains("max-width: min(90%, 520px)"));
 }
 
@@ -158,7 +160,6 @@ fn option_keys_map_digits_to_options_in_range() {
     assert_eq!(option_for_key("x", 3), None);
     assert_eq!(pager_text(0, 3), "1 of 3");
     assert_eq!(group_seconds(&[]), 0.0);
-    let _ = Connection::Online;
 }
 
 #[test]

@@ -200,11 +200,9 @@ fn rest_state_opens_the_flagged_step_as_the_selected_tab() {
 #[test]
 fn flagged_row_carries_the_badge_and_is_the_selected_row() {
     let html = render(rest_app);
-    let row = html
-        .find("Holiday gift guide, 1,240 chars, needs a fix")
+    html.find("Holiday gift guide, 1,240 chars, needs a fix")
         .expect("flagged row named with its fix word");
     assert!(html.contains("kit-sir__badge"));
-    assert!(row > 0);
     assert!(html.contains("kit-sir__row is-selected"));
 }
 

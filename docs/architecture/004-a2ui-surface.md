@@ -78,7 +78,7 @@ app page.
 3. Route its surface id in `presentation/handlers/a2ui.rs`.
 4. Test it the way the client applies it: every stream the agent emits goes
    through `rv2_a2ui::testing::apply_as_client`, as
-   `apps/api/tests/a2ui_runway.rs` does. That catches a component the catalog
+   `apps/api/tests/suite/a2ui_runway.rs` does. That catches a component the catalog
    refuses and a surface left with no `root`.
 5. Mount `A2uiSurface` on a page in `apps/app`, then open the page. CI does
    not render one.

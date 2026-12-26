@@ -536,17 +536,17 @@
       "guarantees": [
         {
           "test": "comparison_directory_and_tool_render_their_data_and_action",
-          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "file": "crates/rv2-ui/tests/suite/bet_templates.rs",
           "docs": ""
         },
         {
           "test": "a_disabled_link_button_has_no_href_to_follow",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": "The export link this replaced was `pointer-events: none`, which stops a\nmouse and nothing else — it stayed in the tab order and Enter followed it."
         },
         {
           "test": "an_enabled_link_button_downloads_what_it_names",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": ""
         }
       ]
@@ -596,24 +596,24 @@
         }
       ],
       "example": {
-        "file": "crates/rv2-ui/tests/instructions.rs",
+        "file": "crates/rv2-ui/tests/suite/instructions.rs",
         "line": 30,
         "code": "TextLink { href: \"https://example.com\", external: true, \"Elsewhere\" }"
       },
       "guarantees": [
         {
           "test": "an_external_text_link_cannot_reach_back_through_window_opener",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": ""
         },
         {
           "test": "an_internal_text_link_opens_in_place",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": ""
         },
         {
           "test": "sponsored_text_links_keep_the_external_navigation_protection",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": ""
         }
       ]
@@ -679,12 +679,12 @@
       "guarantees": [
         {
           "test": "approved_offer_renders_sponsored_link_and_disclosure",
-          "file": "crates/rv2-ui/tests/affiliate.rs",
+          "file": "crates/rv2-ui/tests/suite/affiliate.rs",
           "docs": ""
         },
         {
           "test": "unapproved_or_unsafe_offers_are_not_rendered",
-          "file": "crates/rv2-ui/tests/affiliate.rs",
+          "file": "crates/rv2-ui/tests/suite/affiliate.rs",
           "docs": ""
         }
       ]
@@ -797,12 +797,12 @@
       "guarantees": [
         {
           "test": "a_bare_input_and_a_text_field_both_carry_the_focus_ring",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": "Two of the four hand-made inputs this replaced had no focus ring."
         },
         {
           "test": "a_named_field_renders_its_name_and_an_unnamed_one_renders_none",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": "A nameless input contributes nothing to a native form submission, which is\nhalf of how the login screen once shipped unable to submit."
         }
       ],
@@ -1085,19 +1085,19 @@
         }
       ],
       "example": {
-        "file": "crates/rv2-ui/tests/instructions.rs",
+        "file": "crates/rv2-ui/tests/suite/instructions.rs",
         "line": 104,
         "code": "Input { id: \"q\", value: \"\", oninput: |_| {} }"
       },
       "guarantees": [
         {
           "test": "a_bare_input_and_a_text_field_both_carry_the_focus_ring",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": "Two of the four hand-made inputs this replaced had no focus ring."
         },
         {
           "test": "a_named_field_renders_its_name_and_an_unnamed_one_renders_none",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": "A nameless input contributes nothing to a native form submission, which is\nhalf of how the login screen once shipped unable to submit."
         }
       ]
@@ -1247,7 +1247,7 @@
         }
       ],
       "example": {
-        "file": "crates/rv2-ui/tests/field_contracts.rs",
+        "file": "crates/rv2-ui/tests/suite/field_contracts.rs",
         "line": 150,
         "code": "Checkbox { label: \"Mid-size\", checked: false, count: 4, basis: \"headcount band, not revenue\", onchange: |_| {} }"
       },
@@ -1298,7 +1298,7 @@
       "guarantees": [
         {
           "test": "a_stamp_and_a_slab_take_their_look_from_operands",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ],
@@ -1738,7 +1738,7 @@
         }
       ],
       "example": {
-        "file": "crates/rv2-ui/tests/field_contracts.rs",
+        "file": "crates/rv2-ui/tests/suite/field_contracts.rs",
         "line": 53,
         "code": "FieldShell { id: \"custom\", label: \"Custom amount\", help: \"Blank means unknown\",\ninput { id: \"custom\", \"aria-describedby\": \"custom-help\" }\n}"
       },
@@ -1809,7 +1809,7 @@
       "docs": "Loads the shared browser renderer for SSG and hydrated product adapters.\nMount after `rv2-consent-ready`, or immediately when `window.Rv2ConsentFooter` exists.",
       "props": [],
       "example": {
-        "file": "crates/rv2-ui/tests/consent_footer.rs",
+        "file": "crates/rv2-ui/tests/suite/consent_footer.rs",
         "line": 28,
         "code": "ConsentFooter {}"
       },
@@ -2062,12 +2062,12 @@
       "guarantees": [
         {
           "test": "only_the_route_whose_key_is_current_is_marked_as_the_page",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": ""
         },
         {
           "test": "the_header_tail_is_reachable_from_the_mobile_menu",
-          "file": "crates/rv2-ui/tests/instructions.rs",
+          "file": "crates/rv2-ui/tests/suite/instructions.rs",
           "docs": "The desktop tail is `display: none` on narrow screens, so a sign-out placed\nthere would be unreachable on a phone unless the mobile menu carries it too."
         }
       ]
@@ -2168,7 +2168,7 @@
       "guarantees": [
         {
           "test": "a_column_rail_keeps_the_current_step_semantics",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -2359,7 +2359,7 @@
       "guarantees": [
         {
           "test": "a_chosen_fact_is_set_apart_from_the_computed_total",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -2481,7 +2481,7 @@
       "guarantees": [
         {
           "test": "article_includes_product_owned_placements_and_escaped_content",
-          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "file": "crates/rv2-ui/tests/suite/bet_templates.rs",
           "docs": ""
         }
       ]
@@ -2545,7 +2545,7 @@
       "guarantees": [
         {
           "test": "comparison_directory_and_tool_render_their_data_and_action",
-          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "file": "crates/rv2-ui/tests/suite/bet_templates.rs",
           "docs": ""
         }
       ]
@@ -2595,12 +2595,12 @@
       "guarantees": [
         {
           "test": "comparison_directory_and_tool_render_their_data_and_action",
-          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "file": "crates/rv2-ui/tests/suite/bet_templates.rs",
           "docs": ""
         },
         {
           "test": "directory_does_not_turn_untrusted_script_urls_into_links",
-          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "file": "crates/rv2-ui/tests/suite/bet_templates.rs",
           "docs": ""
         }
       ]
@@ -2657,7 +2657,7 @@
       "guarantees": [
         {
           "test": "comparison_directory_and_tool_render_their_data_and_action",
-          "file": "crates/rv2-ui/tests/bet_templates.rs",
+          "file": "crates/rv2-ui/tests/suite/bet_templates.rs",
           "docs": ""
         }
       ]
@@ -2728,12 +2728,12 @@
       "guarantees": [
         {
           "test": "a_press_icon_is_hidden_from_assistive_technology",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": ""
         },
         {
           "test": "the_two_press_treatments_render_different_classes",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": ""
         }
       ]
@@ -2797,7 +2797,7 @@
       "guarantees": [
         {
           "test": "an_external_press_link_cannot_reach_back_through_window_opener",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": ""
         }
       ]
@@ -2854,7 +2854,7 @@
       "guarantees": [
         {
           "test": "a_save_toggle_reports_its_state_as_aria_pressed_and_does_not_pulse_on_first_render",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": ""
         }
       ]
@@ -2897,7 +2897,7 @@
       "guarantees": [
         {
           "test": "chips_sit_in_a_named_group_and_expose_selection_as_aria_pressed",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": ""
         }
       ]
@@ -2947,7 +2947,7 @@
       "guarantees": [
         {
           "test": "chips_sit_in_a_named_group_and_expose_selection_as_aria_pressed",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": ""
         }
       ]
@@ -3018,7 +3018,7 @@
       "guarantees": [
         {
           "test": "a_media_card_puts_one_link_in_the_tab_order",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": "Two links per card would double every keyboard user's tab stops."
         }
       ]
@@ -3096,7 +3096,7 @@
       "guarantees": [
         {
           "test": "a_masthead_marks_only_the_current_route",
-          "file": "crates/rv2-ui/tests/tactile.rs",
+          "file": "crates/rv2-ui/tests/suite/tactile.rs",
           "docs": ""
         }
       ]
@@ -3162,7 +3162,7 @@
       "guarantees": [
         {
           "test": "a_stat_strip_pairs_every_figure_with_its_label",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ],
@@ -3242,7 +3242,7 @@
       "guarantees": [
         {
           "test": "a_result_panel_announces_a_changed_answer_politely",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ],
@@ -3343,17 +3343,17 @@
       "guarantees": [
         {
           "test": "a_meter_exposes_its_value_and_turns_at_its_thresholds",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         },
         {
           "test": "a_meter_with_no_range_renders_empty_rather_than_full",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         },
         {
           "test": "a_meter_with_a_value_it_cannot_measure_renders_empty_and_neutral",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ],
@@ -3440,17 +3440,17 @@
       "guarantees": [
         {
           "test": "growing_marks_opt_in_and_stagger_their_parts",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         },
         {
           "test": "a_split_bar_draws_nothing_for_an_infinite_part",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         },
         {
           "test": "a_split_bar_names_every_part_and_figure_for_a_screen_reader",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ]
@@ -3500,7 +3500,7 @@
       "guarantees": [
         {
           "test": "only_a_stop_callout_interrupts_as_an_alert",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ],
@@ -3594,7 +3594,7 @@
       "guarantees": [
         {
           "test": "a_receipt_renders_its_facts_as_a_definition_list",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ]
@@ -3693,7 +3693,7 @@
       "guarantees": [
         {
           "test": "a_unit_field_hides_its_affixes_and_asks_for_a_decimal_keyboard",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ],
@@ -3794,12 +3794,12 @@
       "guarantees": [
         {
           "test": "a_stacking_segmented_control_is_a_column_only_below_sm",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         },
         {
           "test": "a_segmented_control_presses_exactly_the_current_option",
-          "file": "crates/rv2-ui/tests/readout.rs",
+          "file": "crates/rv2-ui/tests/suite/readout.rs",
           "docs": ""
         }
       ]
@@ -3863,7 +3863,7 @@
       "guarantees": [
         {
           "test": "a_choice_group_is_native_radios_under_one_name_with_the_value_checked",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -3948,12 +3948,12 @@
       "guarantees": [
         {
           "test": "a_dialog_is_named_by_its_title_and_described_by_its_description",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         },
         {
           "test": "a_drawer_is_the_same_dialog_with_another_kind",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -4052,12 +4052,12 @@
       "guarantees": [
         {
           "test": "a_confirm_dialog_is_an_alertdialog_that_focuses_the_safe_action_first",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         },
         {
           "test": "a_pending_confirm_cannot_be_dismissed_and_reports_busy",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -4142,7 +4142,7 @@
       "guarantees": [
         {
           "test": "an_armed_delete_says_what_the_next_click_does",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -4223,7 +4223,7 @@
       "guarantees": [
         {
           "test": "a_stamp_and_a_slab_take_their_look_from_operands",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ],
@@ -4282,7 +4282,7 @@
       "guarantees": [
         {
           "test": "a_gate_speaks_its_state_and_hides_the_glyph",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -4318,7 +4318,7 @@
       "guarantees": [
         {
           "test": "a_redline_marks_removed_and_inserted_text_semantically",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -4375,7 +4375,7 @@
       "guarantees": [
         {
           "test": "every_compare_cell_carries_its_column_name_for_the_stacked_layout",
-          "file": "crates/rv2-ui/tests/records.rs",
+          "file": "crates/rv2-ui/tests/suite/records.rs",
           "docs": ""
         }
       ]
@@ -4404,17 +4404,17 @@
       "guarantees": [
         {
           "test": "a_tally_keeps_the_exact_number_as_text_and_hides_the_counter",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         },
         {
           "test": "a_tally_shows_its_text_until_the_stylesheet_swaps_in_the_counter",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         },
         {
           "test": "a_tally_past_the_counter_range_still_says_the_whole_number",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4450,12 +4450,12 @@
       "guarantees": [
         {
           "test": "a_named_sparkline_that_cannot_draw_still_says_its_name",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         },
         {
           "test": "a_sparkline_is_decorative_unless_named",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4519,12 +4519,12 @@
       "guarantees": [
         {
           "test": "a_ledger_names_its_rows_says_voided_in_words_and_foots_its_total",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         },
         {
           "test": "a_voided_cell_keeps_its_link_inside_the_strike",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4581,7 +4581,7 @@
       "guarantees": [
         {
           "test": "a_citation_dates_its_source_and_warns_of_a_new_tab",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4638,12 +4638,12 @@
       "guarantees": [
         {
           "test": "an_attention_queue_links_go_rows_and_words_state_rows",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         },
         {
           "test": "an_attention_queue_refuses_repeated_ids",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4747,7 +4747,7 @@
       "guarantees": [
         {
           "test": "a_row_menu_is_a_named_popover_button_and_not_an_aria_menu",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4797,7 +4797,7 @@
       "guarantees": [
         {
           "test": "a_help_tip_is_a_note_named_by_its_title",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4854,14 +4854,14 @@
         }
       ],
       "example": {
-        "file": "crates/rv2-ui/tests/catalogue.rs",
-        "line": 161,
+        "file": "crates/rv2-ui/tests/suite/catalogue.rs",
+        "line": 158,
         "code": "TimerReadout { label: \"Section\", elapsed_secs: 130, planned_secs: 120, direction: ClockDirection::Down }"
       },
       "guarantees": [
         {
           "test": "a_timer_keeps_its_digits_quiet_and_announces_only_the_pace",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4946,7 +4946,7 @@
       "guarantees": [
         {
           "test": "a_section_timer_says_where_it_is_in_the_run",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -4975,7 +4975,7 @@
       "guarantees": [
         {
           "test": "the_assistant_boundary_is_said_in_words",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]
@@ -5018,7 +5018,7 @@
       "guarantees": [
         {
           "test": "the_assistant_boundary_is_said_in_words",
-          "file": "crates/rv2-ui/tests/catalogue.rs",
+          "file": "crates/rv2-ui/tests/suite/catalogue.rs",
           "docs": ""
         }
       ]

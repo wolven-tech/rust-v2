@@ -122,7 +122,6 @@ fn line_table_header_reads_name_recurrence_amount_with_no_timing_head() {
     assert!(name < recurrence && recurrence < amount);
     assert_eq!(count(&html, "scope=\"col\""), 4);
     assert_eq!(count(&html, "<th scope=\"col\"></th>"), 1);
-    assert!(!html.contains(">Timing<"));
 }
 
 #[test]
@@ -289,7 +288,6 @@ fn charge_totals_apply_discount_minimum_and_floor() {
     assert_eq!(parse_amount("1,200.5"), Some(1200.5));
     assert_eq!(parse_amount("-3"), None);
     assert_eq!(period_end(day(2026, 1, 1), 3), Some(day(2026, 3, 31)));
-    let _ = Recurrence::Once;
 }
 
 #[test]

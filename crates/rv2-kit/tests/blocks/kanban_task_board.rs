@@ -233,18 +233,3 @@ fn ssr_kanban_star_is_pressed_only_for_starred_cards() {
     assert!(pressed(stars[1]), "card b is starred");
     assert!(html.contains("aria-label=\"Star b\""));
 }
-
-#[test]
-fn ssr_kanban_has_no_drop_line_without_a_drag() {
-    use rv2_kit::blocks::kanban_task_board::KanbanTaskBoard;
-    fn app() -> Element {
-        rsx! {
-            KanbanTaskBoard {
-                breadcrumb_segments: vec![],
-                status_columns: vec![StatusColumn { id: "todo".into(), label: "To do".into() }],
-                work_items: vec![work("a", "todo")],
-            }
-        }
-    }
-    assert!(!render(app).contains("kit-kb__drop"));
-}

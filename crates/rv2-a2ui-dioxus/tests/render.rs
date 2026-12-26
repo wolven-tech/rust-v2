@@ -100,21 +100,7 @@ fn many_bound_leaves_render_without_exposing_unreferenced_data() {
     let expected = render(messages.clone());
     assert_eq!(expected.matches("Folio").count(), 128);
     assert!(!expected.contains("XXXX"));
-    let mut times = Vec::new();
-    for _ in 0..10 {
-        let input = messages.clone();
-        let start = std::time::Instant::now();
-        let html = render(input);
-        times.push(start.elapsed());
-        assert_eq!(html, expected);
-    }
-    times.sort_unstable();
-    println!(
-        "median {:?}, {} bytes",
-        (times[4] + times[5]) / 2,
-        expected.len()
-    );
-    println!("{expected}");
+    assert_eq!(render(messages), expected);
 }
 
 #[test]

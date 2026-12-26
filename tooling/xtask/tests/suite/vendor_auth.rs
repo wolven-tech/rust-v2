@@ -41,7 +41,7 @@ fn auth_patch_preserves_published_library_sources() {
 
 #[test]
 fn root_lockfile_drops_unused_yaml_and_sql_adapter() {
-    let lockfile = include_str!("../../../Cargo.lock");
+    let lockfile = include_str!("../../../../Cargo.lock");
     for package in ["serde_yaml", "unsafe-libyaml", "sqlx"] {
         assert!(
             !lockfile.contains(&format!("name = \"{package}\"")),

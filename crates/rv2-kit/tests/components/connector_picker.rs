@@ -143,7 +143,6 @@ fn connectors_count_and_group_the_sample() {
     assert_eq!(available.len(), 7);
     let (_, none) = grouped_matches(&list, "zzz");
     assert!(none.is_empty());
-    let _: Option<&Connector> = list.first();
 }
 
 #[test]

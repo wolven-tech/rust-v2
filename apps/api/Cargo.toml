@@ -19,6 +19,9 @@ path = "src/main.rs"
 [lib]
 name = "api"
 path = "src/lib.rs"
+# No doctests: rustdoc costs every cargo test run a pass per crate, and finds none.
+# tooling/xtask/tests/suite/no_doctests.rs refuses a new one.
+doctest = false
 
 [features]
 default = []

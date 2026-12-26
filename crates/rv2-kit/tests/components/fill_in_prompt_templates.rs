@@ -57,14 +57,6 @@ fn prompt_blanks_parse_repeat_and_substitute() {
     );
     assert!(parse_body("{x}").len() == 1);
     assert_eq!(estimate_tokens("abcdefgh"), 2);
-    let _ = Template {
-        template_id: String::new(),
-        template_title: String::new(),
-        group_label: None,
-        group_key: None,
-        template_body: String::new(),
-        blank_specs: Default::default(),
-    };
 }
 
 #[test]

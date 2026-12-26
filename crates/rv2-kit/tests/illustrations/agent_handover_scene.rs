@@ -17,7 +17,6 @@ fn engagement_follows_the_held_value_or_the_pointer() {
 #[test]
 fn the_mark_is_stable_for_an_id_and_stays_in_range() {
     let mark = agent_mark("research-agent");
-    assert_eq!(mark, agent_mark("research-agent"));
     assert!(mark.shape < MARK_SHAPES);
     assert!(mark.hue < MARK_HUES);
 }

@@ -14,7 +14,6 @@ fn file_rejection_checks_type_then_size() {
             .starts_with("Too large")
     );
     assert_eq!(format_bytes(1536), "1.5 KB");
-    let _ = ItemState::Queued;
 }
 
 #[test]

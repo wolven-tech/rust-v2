@@ -1,10 +1,10 @@
 //! Keep the copied release examples aligned with the low-idle-cost, private-
 //! response-safe profile. Container smoke still proves actual Nginx behaviour.
 
-const WEB_FLY: &str = include_str!("../../../deploy/fly.web.toml.example");
-const APP_FLY: &str = include_str!("../../../deploy/fly.app.toml.example");
-const WEB_NGINX: &str = include_str!("../../../deploy/nginx.static.conf");
-const APP_NGINX: &str = include_str!("../../../deploy/nginx.spa.conf");
+const WEB_FLY: &str = include_str!("../../../../deploy/fly.web.toml.example");
+const APP_FLY: &str = include_str!("../../../../deploy/fly.app.toml.example");
+const WEB_NGINX: &str = include_str!("../../../../deploy/nginx.static.conf");
+const APP_NGINX: &str = include_str!("../../../../deploy/nginx.spa.conf");
 
 fn has_assignment(body: &str, key: &str, expected: &str) -> bool {
     body.lines().any(|line| {
@@ -50,8 +50,8 @@ fn app_html_remains_private_while_fingerprinted_assets_can_be_public() {
     assert!(!APP_NGINX.contains("expires 1y"));
 }
 
-const API_FLY: &str = include_str!("../../../deploy/fly.api.toml.example");
-const CORE_FLY: &str = include_str!("../../../deploy/fly.core.toml.example");
+const API_FLY: &str = include_str!("../../../../deploy/fly.api.toml.example");
+const CORE_FLY: &str = include_str!("../../../../deploy/fly.core.toml.example");
 
 #[test]
 fn api_and_core_scale_to_zero_by_default() {

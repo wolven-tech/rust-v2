@@ -21,7 +21,7 @@ fn run_control_marks_the_first_queued_message_as_next() {
     let html = render(app);
     assert_eq!(count(&html, "class=\"kit-rcc__next\""), 1);
     assert!(html.contains("Queued 1"));
-    assert!(html.contains("Stop</button>") || html.contains("kit-rcc__stop"));
+    assert!(html.contains("kit-rcc__stop"));
     assert!(html.contains("42%"));
     assert!(html.contains("Itinerary agent"));
 }

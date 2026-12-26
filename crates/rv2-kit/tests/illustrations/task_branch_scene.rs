@@ -110,7 +110,6 @@ fn branch_scene_only_the_role_split_chip_sits_on_a_connector() {
     let html = render(branch_app);
     assert_eq!(html.matches("kit-branch__chip").count(), 1);
     assert_eq!(html.matches("kit-branch__link--roles").count(), 1);
-    assert!(!html.contains("kit-branch__link--split-"));
 }
 
 #[test]

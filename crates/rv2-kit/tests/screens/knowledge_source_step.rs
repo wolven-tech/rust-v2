@@ -2,8 +2,8 @@ use crate::common::render;
 use crate::domains;
 use dioxus::prelude::*;
 use rv2_kit::screens::knowledge_source_step::{
-    KnowledgeSourceStep, PreviewSource, SourceStatus, can_continue as knowledge_can_continue,
-    clean_domain, count_line, split_entries, step_state,
+    KnowledgeSourceStep, SourceStatus, can_continue as knowledge_can_continue, clean_domain,
+    count_line, split_entries, step_state,
 };
 
 fn knowledge_at_rest() -> Element {
@@ -112,10 +112,6 @@ fn knowledge_count_line_and_steps() {
     assert_eq!(step_state(3, 3), "current");
     assert_eq!(step_state(4, 3), "upcoming");
     assert_eq!(SourceStatus::Learning.label(), "Learning");
-    let _row = PreviewSource {
-        domain: "a.com".into(),
-        status: SourceStatus::Queued,
-    };
 }
 
 fn knowledge_app() -> Element {

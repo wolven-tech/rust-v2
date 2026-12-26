@@ -1447,11 +1447,6 @@ mod territory {
         assert!(is_conflict(&f, &agents));
         agents[1].current_file = Some("other.rs".into());
         assert!(!is_conflict(&f, &agents));
-        let _ = Change {
-            agent_id: String::new(),
-            lines_added: None,
-            lines_removed: None,
-        };
     }
 
     #[test]

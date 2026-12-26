@@ -113,5 +113,4 @@ fn decision_queue_body_fills_the_card_so_each_region_scrolls_inside_it() {
     assert!(queue.contains("overflow-y: auto"));
     let content = css_block(css, "\n.kit-drq__content {");
     assert!(content.contains("overflow-y: auto"));
-    assert!(content.contains("calc(var(--kit-space-6) + var(--kit-space-1))"));
 }

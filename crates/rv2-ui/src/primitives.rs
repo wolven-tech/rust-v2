@@ -420,12 +420,4 @@ mod tests {
     fn the_shared_control_base_sets_no_font_weight() {
         assert!(!CONTROL_BASE.contains("font-"));
     }
-
-    /// The step marker is zero-padded so `01`..`09` stay optically aligned with
-    /// `10`+ in a grid. Regressing this silently ruins the alignment.
-    #[test]
-    fn step_markers_are_zero_padded_to_two_digits() {
-        assert_eq!(format!("{:02}", 1u8), "01");
-        assert_eq!(format!("{:02}", 12u8), "12");
-    }
 }

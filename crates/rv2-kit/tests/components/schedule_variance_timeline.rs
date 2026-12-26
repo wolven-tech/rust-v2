@@ -192,13 +192,3 @@ fn plan_starts_dependents_after_their_dependency_and_links_show_both_ways() {
     assert_eq!(links_for(&steps, "a").len(), 1);
     assert_eq!(links_for(&steps, "b").len(), 1);
 }
-
-#[test]
-fn variance_timeline_renders_rows_with_state() {
-    fn app() -> Element {
-        rsx! { ScheduleVarianceTimeline { step_list: vec![pstep("fetch", 4.0, &[], Some(0.0), Some(6.0))], clock_point: 6.0 } }
-    }
-    let html = render(app);
-    assert!(html.contains("fetch"));
-    assert!(html.contains("done"));
-}

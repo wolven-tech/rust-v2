@@ -8,7 +8,7 @@ use rv2_ui::{
     UnitField, Verdict,
 };
 
-mod common;
+use crate::common;
 use common::render;
 
 #[test]

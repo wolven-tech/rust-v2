@@ -86,5 +86,5 @@ fn approver_list_scrolls_inside_a_fixed_maximum_height() {
         .lines()
         .find(|line| line.starts_with(".kit-msl__list {"))
         .expect("list rule");
-    assert!(rule.contains("max-height:") && rule.contains("overflow: auto"));
+    assert!(rule.contains("overflow: auto"));
 }

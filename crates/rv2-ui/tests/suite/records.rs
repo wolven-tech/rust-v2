@@ -8,7 +8,7 @@ use rv2_ui::{
     RedlineDiff, Stamp, Surface, ToastQueue, Verdict,
 };
 
-mod common;
+use crate::common;
 use common::render;
 
 #[test]
@@ -271,7 +271,7 @@ fn a_column_rail_keeps_the_current_step_semantics() {
 
 #[test]
 fn the_page_entrance_releases_its_transform_so_the_toaster_stays_on_screen() {
-    let css = include_str!("../assets/product-shell.css");
+    let css = include_str!("../../assets/product-shell.css");
     let rule = css
         .lines()
         .find(|line| line.contains("animation: rv2-page-entrance"))

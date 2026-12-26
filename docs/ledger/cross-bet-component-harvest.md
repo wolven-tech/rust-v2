@@ -75,7 +75,7 @@ Decisions made while building them:
 Ready Play Days, jbt-fit and Edit Scope components with a single consumer
 count under UI8 because `003-ui-semantic-isa.md` names each. `/kit` on
 `apps/web` mounts every instruction in this section;
-`crates/rv2-ui/tests/tactile.rs`, `tests/readout.rs` and `tests/records.rs`
+`crates/rv2-ui/tests/suite/tactile.rs`, `tests/readout.rs` and `tests/records.rs`
 pin the accessibility contracts (aria-pressed, role=meter with value text,
 aria-live results, one tab stop per card, hidden affixes, dialog naming, first
 focus on the safe action, spoken gate state, `del`/`ins`, a column name on

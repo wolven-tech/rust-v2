@@ -13,7 +13,7 @@ use rv2_affect::popover::{
 use rv2_affect::select::{Select, SelectOption, list_placement, select_step, typeahead_index};
 use rv2_affect::tooltip::{Tooltip, has_label};
 
-mod common;
+use crate::common;
 use common::render;
 
 fn view() -> Size {

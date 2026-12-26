@@ -171,8 +171,10 @@ fn only_finished_rows_offer_a_choice_radio_and_scores_stay_on_them() {
         html.contains("aria-label=\"Use Retry queue, score 72\""),
         "{html}"
     );
+    // Not a bare "55": instance ids come from a process-wide counter and
+    // `kit-crb-55-title` appears whenever another test got there first.
     assert!(
-        !html.contains("55"),
+        !html.contains(">55<") && !html.contains("score 55"),
         "running row must not show its score: {html}"
     );
     assert!(

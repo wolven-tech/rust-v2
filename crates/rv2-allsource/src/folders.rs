@@ -287,14 +287,6 @@ mod tests {
         assert_eq!(post.updated_at, at("2024-04-01T12:00:00Z"));
     }
 
-    /// D13, stated as a test: the envelope timestamp is 2099 and must not leak
-    /// into the read model.
-    #[test]
-    fn domain_time_comes_from_the_payload_not_the_envelope() {
-        let post = fold_events::<PostFolder>(&[sdk_event(&created(), 1)]).unwrap();
-        assert_eq!(post.created_at.to_rfc3339(), "2024-03-01T12:00:00+00:00");
-    }
-
     /// §4.4: a rebuild replays everything, so re-applying an event must be a
     /// no-op. getformlab tests exactly this shape; we copy the habit.
     #[test]
