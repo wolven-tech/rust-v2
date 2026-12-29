@@ -11,7 +11,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id, sleep};
+use crate::internal::{KIT_CSS, class_list, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/consent-request-card.css");
 const IS_MAC: &str = "const nav = navigator; return /mac|iphone|ipad|ipod/i.test(nav.userAgentData?.platform || nav.platform || nav.userAgent || '');";
@@ -197,39 +197,33 @@ pub fn ConsentRequestCard(
             }
         },
     ));
-    {
-        let on_timeout = on_timeout.clone();
-        let on_decline = on_decline.clone();
-        use_effect(use_reactive((&cycle(),), move |(run,)| {
-            if run == 0 || timeout_seconds.is_none() {
-                return;
-            }
-            let on_timeout = on_timeout.clone();
-            let on_decline = on_decline.clone();
-            spawn(async move {
-                loop {
-                    sleep(1000).await;
-                    if *live_state.peek() != DecisionState::Pending {
-                        break;
-                    }
-                    let (next, expired) = tick(remaining(), paused());
-                    remaining.set(next);
-                    if expired {
-                        if let Some(handler) = &on_timeout {
-                            handler.call(());
-                        }
-                        cause_sig.set(DeclineCause::Timeout);
-                        decided_at.set(current_time);
-                        internal.set(DecisionState::Declined);
-                        if let Some(handler) = &on_decline {
-                            handler.call(DeclineCause::Timeout);
-                        }
-                        break;
-                    }
+    use_effect(use_reactive((&cycle(),), move |(run,)| {
+        if run == 0 || timeout_seconds.is_none() {
+            return;
+        }
+        spawn(async move {
+            loop {
+                sleep(1000).await;
+                if *live_state.peek() != DecisionState::Pending {
+                    break;
                 }
-            });
-        }));
-    }
+                let (next, expired) = tick(remaining(), paused());
+                remaining.set(next);
+                if expired {
+                    if let Some(handler) = &on_timeout {
+                        handler.call(());
+                    }
+                    cause_sig.set(DeclineCause::Timeout);
+                    decided_at.set(current_time);
+                    internal.set(DecisionState::Declined);
+                    if let Some(handler) = &on_decline {
+                        handler.call(DeclineCause::Timeout);
+                    }
+                    break;
+                }
+            }
+        });
+    }));
 
     let grant = {
         let handler = on_grant.clone();
@@ -263,12 +257,12 @@ pub fn ConsentRequestCard(
         }
     };
 
-    let title = request_title.clone();
+    let title = request_title;
     let grant_text = text_overrides.grant.clone();
     let decline_text = text_overrides.decline.clone();
     let edit_text = text_overrides.edit.clone();
     let remember_text = text_overrides.remember.clone();
-    let group_text = text_overrides.group_label.clone();
+    let group_label = text_overrides.group_label.clone();
     let risk_text = risk_level.map(risk_label);
     let risk_key = risk_level.map(risk_attr).unwrap_or("none");
     let countdown_on = pending && timeout_seconds.is_some();
@@ -305,19 +299,13 @@ pub fn ConsentRequestCard(
     let decline_hint = if show_key_hints { "Esc" } else { "" };
     let locked = processing || !pending;
     let footer = control_layout == ControlLayout::Footer;
-    let root_class = if root_class.is_empty() {
-        "kit-ccr".to_string()
-    } else {
-        format!("kit-ccr {root_class}")
-    };
+    let root_class = class_list("kit-ccr", &root_class);
     let state_attr = match state {
         DecisionState::Pending => "pending",
         DecisionState::Granted => "granted",
         DecisionState::Declined => "declined",
     };
     let paused_attr = paused().then_some("true");
-    let group_label = group_text;
-    let edit_handler = on_amend.clone();
     let detail_pairs: Vec<(String, String)> = detail_rows
         .iter()
         .map(|row| (row.key_label.clone(), row.value.clone()))
@@ -454,7 +442,7 @@ pub fn ConsentRequestCard(
                     }
                 }
                 div { class: "kit-ccr__actions", role: "group", aria_label: "{group_label}",
-                    if let Some(edit) = edit_handler {
+                    if let Some(edit) = on_amend {
                         button {
                             r#type: "button",
                             class: "kit-ccr__edit",

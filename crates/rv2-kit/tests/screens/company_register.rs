@@ -2,8 +2,8 @@ use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::sheet_grid::GridRow;
 use rv2_kit::screens::company_register::{
-    Account, Account as RegisterAccount, CompanyRecord, CompanyRegister, NavItem, NavSection,
-    changed_cell, empty_title, view_admits, view_columns, view_rows,
+    Account, CompanyRecord, CompanyRegister, NavItem, NavSection, changed_cell, empty_title,
+    view_admits, view_columns, view_rows,
 };
 
 fn record(
@@ -109,6 +109,8 @@ fn table_has_seven_headed_columns_in_order_and_ten_rows() {
         "{html}"
     );
     assert_eq!(html.matches("aria-rowindex=").count(), 10, "{html}");
+    assert!(!html.contains("Website"), "{html}");
+    assert!(!html.contains("Deal value"), "{html}");
 }
 
 #[test]
@@ -169,57 +171,6 @@ fn the_grid_fits_its_box_and_the_header_row_stays_at_the_top() {
     assert!(wrap.contains("min-height: 0;"), "{wrap}");
 }
 
-fn register_at_rest() -> Element {
-    let record = |id: &str, name: &str| CompanyRecord {
-        id: id.into(),
-        company_name: name.into(),
-        company_category: "Software".into(),
-        website_domain: format!("{id}.example"),
-        account_owner: "Ada".into(),
-        deal_value: 1200.0,
-        pipeline_stage: "Lead".into(),
-        primary_contact: "Sam Reyes".into(),
-        last_contact: "Nov 18".into(),
-        logo_url: None,
-    };
-    rsx! {
-        CompanyRegister {
-            account: Account { company_name: "Juniper Works".into(), avatar_url: None },
-            company_records: vec![
-                record("acme", "Acme Labs"),
-                record("birch", "Birch and Co"),
-                record("cobalt", "Cobalt Health"),
-                record("delta", "Delta Freight"),
-                record("ember", "Ember Foods"),
-                record("fjord", "Fjord Design"),
-                record("granite", "Granite Mining"),
-                record("harbor", "Harbor Legal"),
-                record("iris", "Iris Analytics"),
-                record("juno", "Juno Retail"),
-            ],
-        }
-    }
-}
-
-#[test]
-fn company_register_at_rest_shows_seven_headed_columns_and_ten_rows() {
-    let html = render(register_at_rest);
-    for heading in [
-        "Company",
-        "Category",
-        "Domain",
-        "Owner",
-        "Value",
-        "Stage",
-        "Last contact",
-    ] {
-        assert!(html.contains(heading), "{heading}: {html}");
-    }
-    assert!(!html.contains("Website"), "{html}");
-    assert!(!html.contains("Deal value"), "{html}");
-    assert_eq!(html.matches("aria-rowindex=").count(), 10, "{html}");
-}
-
 fn company_records() -> Vec<CompanyRecord> {
     let record = |id: &str, name: &str, value: f64, stage: &str| CompanyRecord {
         id: id.into(),
@@ -269,7 +220,7 @@ fn changed_cell_reports_the_first_edited_value_only() {
 fn register_loaded_app() -> Element {
     rsx! {
         CompanyRegister {
-            account: RegisterAccount { company_name: "Juniper Works".into(), avatar_url: None },
+            account: Account { company_name: "Juniper Works".into(), avatar_url: None },
             company_records: company_records(),
         }
     }
@@ -278,7 +229,7 @@ fn register_loaded_app() -> Element {
 fn register_deals_empty_app() -> Element {
     rsx! {
         CompanyRegister {
-            account: RegisterAccount { company_name: "Juniper Works".into(), avatar_url: None },
+            account: Account { company_name: "Juniper Works".into(), avatar_url: None },
             is_empty: true,
         }
     }
@@ -287,7 +238,7 @@ fn register_deals_empty_app() -> Element {
 fn register_loading_app() -> Element {
     rsx! {
         CompanyRegister {
-            account: RegisterAccount { company_name: "Juniper Works".into(), avatar_url: None },
+            account: Account { company_name: "Juniper Works".into(), avatar_url: None },
             is_loading: true,
         }
     }

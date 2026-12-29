@@ -4,9 +4,9 @@ use dioxus::prelude::*;
 #[component]
 pub fn BranchChoiceMapDemo() -> Element {
     use rv2_kit::components::branch_choice_map::{
-        Branch, BranchChoiceMap, Consequence, FollowUp, Fork, Risk,
+        Branch, BranchChoiceMap, Consequence, FollowUp, Fork, Risk, Selection,
     };
-    let last = use_signal(String::new);
+    let mut last = use_signal(String::new);
     let plain = |text: &str| Consequence {
         text: text.into(),
         flag_explanation: None,
@@ -97,6 +97,14 @@ pub fn BranchChoiceMapDemo() -> Element {
                 pending_forks: vec![migration.clone(), pricing],
                 heading_text: "Decisions",
                 allow_custom: true,
+                on_select: Callback::new(move |(fork, selection): (Fork, Selection)| {
+                    let picked = match selection {
+                        Selection::Branch { branch, .. } => branch.branch_label,
+                        Selection::Custom { custom_text } => custom_text,
+                    };
+                    last.set(format!("{}: {picked}", fork.fork_id));
+                    None
+                }),
             }
             div { class: "gl-out", "data-out": "branch-choice-map", "{last()}" }
         }

@@ -69,7 +69,7 @@ pub fn pending_count(decisions: &[Decision], states: &HashMap<String, DecisionSt
 }
 
 /// The first decision other than `except` that is folded and unanswered. A
-/// decision with no state counts as folded.
+/// decision with no state yet (added after mount) is folded only when it says so.
 pub fn next_folded<'a>(
     decisions: &'a [Decision],
     states: &HashMap<String, DecisionState>,
@@ -79,7 +79,7 @@ pub fn next_folded<'a>(
         .iter()
         .find(|d| {
             d.id != except
-                && !states.get(&d.id).is_some_and(|s| s.open)
+                && !states.get(&d.id).map_or(!d.collapsed, |s| s.open)
                 && states
                     .get(&d.id)
                     .and_then(|s| s.answered.as_ref())
@@ -152,7 +152,7 @@ pub fn DecisionInbox(
             div { class: "ui-dic__card",
                 for d in decisions.iter().cloned() {
                     {
-                        let s = states.get(&d.id).cloned().unwrap_or(DecisionState { open: true, ..Default::default() });
+                        let s = states.get(&d.id).cloned().unwrap_or(DecisionState { open: !d.collapsed, ..Default::default() });
                         let row_key = d.id.clone();
                         let title = d.title.clone();
                         let detail = d.detail.clone();

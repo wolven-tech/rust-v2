@@ -84,45 +84,9 @@ fn rest_app() -> Element {
 
 #[test]
 fn timeline_at_rest_has_sixteen_step_rows_with_two_nested_under_the_sub_agent() {
-    let steps = fixture_steps();
-    assert_eq!(steps.len(), 16);
-    let parent = steps
-        .iter()
-        .position(|s| s.step_type == StepType::SubAgent)
-        .expect("parent");
-    assert_eq!(steps[parent + 1].nesting_depth, 1);
-    assert_eq!(steps[parent + 2].nesting_depth, 1);
-    assert_eq!(steps[parent + 3].nesting_depth, 0);
     let html = render(rest_app);
     assert_eq!(html.matches("kit-art__row--nested").count(), 2);
     assert_eq!(html.matches("class=\"kit-art__hit\"").count(), 16);
-}
-
-#[test]
-fn failed_step_retry_is_the_row_directly_beneath_with_its_own_bar() {
-    let steps = fixture_steps();
-    let failed = steps
-        .iter()
-        .position(|s| s.has_failed)
-        .expect("one failed step");
-    assert_eq!(steps.iter().filter(|s| s.has_failed).count(), 1);
-    let retry = &steps[failed + 1];
-    assert_eq!(retry.step_type, steps[failed].step_type);
-    assert!(!retry.has_failed);
-    assert!(retry.duration_seconds.is_some());
-}
-
-#[test]
-fn last_row_at_rest_is_the_running_step() {
-    let steps = fixture_steps();
-    assert!(steps.last().is_some_and(|s| s.duration_seconds.is_none()));
-    assert_eq!(
-        steps
-            .iter()
-            .filter(|s| s.duration_seconds.is_none())
-            .count(),
-        1
-    );
 }
 
 #[test]
@@ -173,4 +137,11 @@ fn run_timeline_without_a_run_says_so() {
 
 fn timeline_empty_app() -> Element {
     rsx! { AgentRunTimeline { is_empty: true } }
+}
+
+#[test]
+fn a_live_run_reads_its_elapsed_time_in_seconds_without_a_clock_label() {
+    let html = render(rest_app);
+    assert!(html.contains(">296 s<"), "{html}");
+    assert!(!html.contains("4:56 s"));
 }

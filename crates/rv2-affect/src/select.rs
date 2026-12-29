@@ -163,17 +163,17 @@ pub fn Select(
 
     let mut show = {
         let enabled = enabled.clone();
-        move |at: Option<isize>| {
+        move || {
             if disabled || enabled.is_empty() {
                 return;
             }
             let first = enabled.iter().position(|e| *e).map_or(-1, |i| i as isize);
             let chosen = chosen_index.map_or(-1, |i| i as isize);
-            let start = at.unwrap_or(if chosen >= 0 && enabled[chosen as usize] {
+            let start = if chosen >= 0 && enabled[chosen as usize] {
                 chosen
             } else {
                 first
-            });
+            };
             active.set(start);
             open.set(true);
         }
@@ -343,7 +343,7 @@ on(window, "scroll", () => send("move"), true);"#
                     || key == Key::Character(" ".into())
                 {
                     event.prevent_default();
-                    show(None);
+                    show();
                 } else if let (true, Key::Character(c)) = (plain_char, &key) {
                     typeahead(c.clone());
                 }
@@ -459,7 +459,7 @@ on(window, "scroll", () => send("move"), true);"#
                 aria_required: required.then_some("true"),
                 disabled,
                 onmounted: move |node: MountedEvent| trigger.set(Some(node)),
-                onclick: move |_| if open() { hide(true) } else { show(None) },
+                onclick: move |_| if open() { hide(true) } else { show() },
                 onkeydown: on_key,
                 span { class: "ui-selc__value", "data-empty": chosen.is_none().then_some(""), title: chosen_label.clone().unwrap_or_default(),
                     if let Some(icon) = chosen_icon {

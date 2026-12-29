@@ -9,11 +9,7 @@ use rv2_ui::{
     Tally, TimerReadout, Verdict, clock, pace, spark_points,
 };
 
-fn render(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+use crate::common::render;
 
 #[test]
 fn a_tally_keeps_the_exact_number_as_text_and_hides_the_counter() {

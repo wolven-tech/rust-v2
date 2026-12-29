@@ -16,12 +16,15 @@ impl Theme {
     }
 }
 
-fn theme_button_style(pressed: bool) -> &'static str {
-    if pressed {
-        "font: inherit; padding: var(--kit-space-2) var(--kit-space-4); border-radius: var(--kit-radius-sm); border: 1px solid var(--kit-accent); background: var(--kit-accent); color: var(--kit-on-ink); cursor: pointer;"
+fn theme_button_style(pressed: bool) -> String {
+    let (edge, fill, ink) = if pressed {
+        ("--kit-accent", "--kit-accent", "--kit-on-ink")
     } else {
-        "font: inherit; padding: var(--kit-space-2) var(--kit-space-4); border-radius: var(--kit-radius-sm); border: 1px solid var(--kit-rule); background: var(--kit-surface); color: var(--kit-ink); cursor: pointer;"
-    }
+        ("--kit-rule", "--kit-surface", "--kit-ink")
+    };
+    format!(
+        "font: inherit; padding: var(--kit-space-2) var(--kit-space-4); border-radius: var(--kit-radius-sm); border: 1px solid var({edge}); background: var({fill}); color: var({ink}); cursor: pointer;"
+    )
 }
 
 /// A warm five-colour set for the custom palette example. Host-supplied colours, so they are

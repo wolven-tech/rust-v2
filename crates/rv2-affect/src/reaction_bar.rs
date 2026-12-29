@@ -71,25 +71,28 @@ pub fn toggled(state: ReactionState) -> ReactionState {
 
 /// Drops repeated actions, keeping the first occurrence of each.
 pub fn unique_actions(actions: &[ReactionKey]) -> Vec<ReactionKey> {
-    let mut out: Vec<ReactionKey> = Vec::with_capacity(actions.len());
-    for &key in actions {
-        if !out.contains(&key) {
-            out.push(key);
-        }
-    }
-    out
+    crate::dom::first_of_each(actions)
 }
 
 /// `1234` → `"1.2K"`. One decimal below ten, whole numbers above, half rounded up.
 pub fn compact_count(n: u64) -> String {
     const UNITS: [(u64, &str); 3] = [(1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K")];
-    for (size, suffix) in UNITS {
+    for (i, (size, suffix)) in UNITS.into_iter().enumerate() {
         if n >= size {
             let scaled = n as f64 / size as f64;
-            let number = if scaled < 10.0 {
-                format!("{:.1}", (scaled * 10.0).round() / 10.0)
+            let rounded = if scaled < 10.0 {
+                (scaled * 10.0).round() / 10.0
             } else {
-                format!("{}", scaled.round())
+                scaled.round()
+            };
+            // 999.6M rounds to 1000M: that is 1B.
+            if rounded >= 1000.0 && i > 0 {
+                return format!("1{}", UNITS[i - 1].1);
+            }
+            let number = if scaled < 10.0 {
+                format!("{rounded:.1}")
+            } else {
+                format!("{rounded}")
             };
             return format!("{}{suffix}", number.trim_end_matches(".0"));
         }
@@ -97,27 +100,14 @@ pub fn compact_count(n: u64) -> String {
     n.to_string()
 }
 
-/// The count as shown in the pill. From 10,000 to 999,999 it rounds to whole
-/// thousands first, so 999,950 reads `1M` and not `1000K`.
+/// The count as shown in the pill: 999,950 reads `1M`, not `1000K`.
 pub fn short_count(n: u64) -> String {
-    if (10_000..1_000_000).contains(&n) {
-        compact_count((n as f64 / 1000.0).round() as u64 * 1000)
-    } else {
-        compact_count(n)
-    }
+    compact_count(n)
 }
 
 /// `1234` → `"1,234"`.
 pub fn exact_count(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
+    crate::dom::group_digit_str(&n.to_string())
 }
 
 /// One `(key, char)` per character of `text`. The key counts positions from the

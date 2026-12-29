@@ -64,17 +64,6 @@ pub fn SettingsWorkspaceGeneral(
     let mut delete_open = use_signal(|| false);
     let mut typed = use_signal(String::new);
 
-    let mut commit = move || {
-        let next = current();
-        if next != saved() {
-            saved.set(next.clone());
-            if let Some(h) = &on_save {
-                h.call(next);
-            }
-            status.set("Workspace saved.".to_string());
-        }
-    };
-
     let mut commit_now = move || {
         let next = current();
         saved.set(next.clone());
@@ -82,6 +71,11 @@ pub fn SettingsWorkspaceGeneral(
             h.call(next);
         }
         status.set("Workspace saved.".to_string());
+    };
+    let mut commit = move || {
+        if current() != saved() {
+            commit_now();
+        }
     };
 
     let record = current();

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use xtask::discovery::{
     broken_internal_links, indexnow_key, parse_public_asset_url, parse_public_origin,
-    prune_unreferenced_assets, route_for_html,
+    prune_unreferenced_assets, route_for_html, validate_date,
 };
 use xtask::release_html::{
     externalize_runtime, reject_template_placeholders, replace_title, strip_runtime,
@@ -102,6 +102,20 @@ fn social_image_must_be_same_origin_public_asset() {
             parse_public_asset_url("IMAGE", origin, value).is_err(),
             "{value}"
         );
+    }
+}
+
+#[test]
+fn last_modified_must_be_a_real_calendar_date() {
+    validate_date("2028-02-29").unwrap();
+    for value in [
+        "2026-02-31",
+        "2026-04-31",
+        "2027-02-29",
+        "2026-13-01",
+        "2026-1-01",
+    ] {
+        assert!(validate_date(value).is_err(), "{value}");
     }
 }
 

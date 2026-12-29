@@ -45,9 +45,8 @@ impl EventWriter {
     /// ## The normalizer check, and why it is here
     ///
     /// `CoreClient::ingest_event` **unconditionally** runs
-    /// `normalize_event_type` on the event type before posting — verified in
-    /// `allsource-0.24.0/src/client.rs`, and unchanged since 0.23.0. The
-    /// architecture doc (D11) rejects
+    /// `normalize_event_type` on the event type before posting (the SDK's
+    /// `src/client.rs`). The architecture doc (D11) rejects
     /// that normalizer as a schema because it is lossy and non-injective
     /// (`TwoFactorCreated` → `two.factor.created`; `user_created`,
     /// `userCreated`, `UserCreated` and `user-created` all collapse to
@@ -91,8 +90,7 @@ impl EventWriter {
 
         // Builders, not a struct literal. The SDK's own docs ask for this —
         // "the builders keep compiling when a field is added, whereas a literal
-        // has to name every field" — and 0.24.0 proved the point by adding
-        // `expected_version`, which broke this call site and nothing else.
+        // has to name every field".
         let mut input = IngestEventInput::new(
             declared.to_string(),
             event.stream_id(),
@@ -102,8 +100,7 @@ impl EventWriter {
             input = input.with_metadata(metadata);
         }
 
-        // NOTE: no `with_expected_version`, so this appends unconditionally —
-        // the same behaviour as before 0.24.0, deliberately unchanged here.
+        // NOTE: no `with_expected_version`, so this appends unconditionally.
         //
         // Adopting the compare-and-swap guard is a real correctness win and a
         // separate piece of work, because it needs a version to compare

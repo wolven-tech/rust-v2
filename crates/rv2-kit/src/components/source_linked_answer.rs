@@ -11,7 +11,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, copy_to_clipboard, next_id, sleep};
+use crate::internal::{KIT_CSS, class_list, copy_to_clipboard, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/source-linked-answer.css");
 /// Chips shown before the "+N" chip.
@@ -124,11 +124,7 @@ pub fn SourceLinkedAnswer(
 
     let current_open = open_ref();
     let hovered = hover_ref();
-    let root_class = if root_class.is_empty() {
-        "kit-sla".to_string()
-    } else {
-        format!("kit-sla {root_class}")
-    };
+    let root_class = class_list("kit-sla", &root_class);
     let header_text = format!(
         "{} sources · {pages_consulted} pages read",
         reference_list.len()

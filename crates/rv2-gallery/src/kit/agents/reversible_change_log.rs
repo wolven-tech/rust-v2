@@ -1,15 +1,39 @@
 use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
+use rv2_kit::agents::reversible_change_log::{ChangeRow, ReversibleChangeLog, ValueChange};
+
+fn log_item(
+    slug: &'static str,
+    rows: Vec<ChangeRow>,
+    mut reverted: Signal<Vec<String>>,
+    mut last: Signal<String>,
+) -> Element {
+    rsx! {
+        Item { slug, name: "ReversibleChangeLog",
+            ReversibleChangeLog {
+                change_rows: rows,
+                actor_label: Some("Agent".to_string()),
+                clock_ms: Some(NOW_MS),
+                reverted_keys: Some(reverted()),
+                on_revert: move |k: Vec<String>| {
+                    last.set(format!("revert {}", k.join(",")));
+                    reverted.with_mut(|list| list.extend(k));
+                },
+                on_reapply: move |k: Vec<String>| {
+                    last.set(format!("reapply {}", k.join(",")));
+                    reverted.with_mut(|list| list.retain(|key| !k.contains(key)));
+                },
+            }
+            div { class: "gl-out", "data-out": slug, "{last()}" }
+        }
+    }
+}
 
 #[component]
 pub fn ReversibleChangeLogDemo() -> Element {
-    use rv2_kit::agents::reversible_change_log::{
-        ChangeRow, ReversibleChangeLog, RowState, ValueChange,
-    };
-    let _ = RowState::Applied;
-    let mut last = use_signal(String::new);
-    let mut reverted = use_signal(|| vec!["c1".to_string()]);
-    let mut at_rest_reverted = use_signal(Vec::<String>::new);
+    let last = use_signal(String::new);
+    let reverted = use_signal(|| vec!["c1".to_string()]);
+    let at_rest_reverted = use_signal(Vec::<String>::new);
     let price = ChangeRow {
         row_key: "c5".into(),
         verb_label: "Updated".into(),
@@ -70,39 +94,7 @@ pub fn ReversibleChangeLogDemo() -> Element {
         rename,
     ];
     rsx! {
-        Item { slug: "reversible-change-log", name: "ReversibleChangeLog",
-            ReversibleChangeLog {
-                change_rows: at_rest,
-                actor_label: Some("Agent".to_string()),
-                clock_ms: Some(NOW_MS),
-                reverted_keys: Some(at_rest_reverted()),
-                on_revert: move |k: Vec<String>| {
-                    last.set(format!("revert {}", k.join(",")));
-                    at_rest_reverted.with_mut(|list| list.extend(k));
-                },
-                on_reapply: move |k: Vec<String>| {
-                    last.set(format!("reapply {}", k.join(",")));
-                    at_rest_reverted.with_mut(|list| list.retain(|key| !k.contains(key)));
-                },
-            }
-            div { class: "gl-out", "data-out": "reversible-change-log", "{last()}" }
-        }
-        Item { slug: "reversible-change-log-branched", name: "ReversibleChangeLog",
-            ReversibleChangeLog {
-                change_rows: branched,
-                actor_label: Some("Agent".to_string()),
-                clock_ms: Some(NOW_MS),
-                reverted_keys: Some(reverted()),
-                on_revert: move |k: Vec<String>| {
-                    last.set(format!("revert {}", k.join(",")));
-                    reverted.with_mut(|list| list.extend(k));
-                },
-                on_reapply: move |k: Vec<String>| {
-                    last.set(format!("reapply {}", k.join(",")));
-                    reverted.with_mut(|list| list.retain(|key| !k.contains(key)));
-                },
-            }
-            div { class: "gl-out", "data-out": "reversible-change-log-branched", "{last()}" }
-        }
+        {log_item("reversible-change-log", at_rest, at_rest_reverted, last)}
+        {log_item("reversible-change-log-branched", branched, reverted, last)}
     }
 }

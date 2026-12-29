@@ -13,7 +13,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/decision-review-queue.css");
 
@@ -213,9 +213,36 @@ pub fn diff_lines(diff: &str) -> Vec<(char, String)> {
         .collect()
 }
 
-/// Opens the flag after the focused one and moves focus to its summary.
-fn focus_next_flag(root: &str) {
-    crate::internal::focus_next_summary(root, ".kit-drq__flag > summary");
+/// What a key press does in the queue outside the editor and the reason picker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QueueKey {
+    Approve,
+    Edit,
+    Reject,
+    Skip,
+    Next,
+    Previous,
+    Undo,
+    NextFlag,
+}
+
+/// The queue action for a character key. Ctrl or Cmd held means only Undo (with Z), so browser
+/// shortcuts such as Cmd+A never decide an item.
+pub fn queue_key(text: &str, ctrl_or_meta: bool) -> Option<QueueKey> {
+    if ctrl_or_meta {
+        return text.eq_ignore_ascii_case("z").then_some(QueueKey::Undo);
+    }
+    Some(match text {
+        "a" => QueueKey::Approve,
+        "e" => QueueKey::Edit,
+        "r" => QueueKey::Reject,
+        "s" => QueueKey::Skip,
+        "j" => QueueKey::Next,
+        "k" => QueueKey::Previous,
+        "z" => QueueKey::Undo,
+        "f" => QueueKey::NextFlag,
+        _ => return None,
+    })
 }
 
 /// Progress: decided before this session plus decided here, out of that plus what is still queued.
@@ -258,15 +285,15 @@ pub fn DecisionReviewQueue(
         .iter()
         .map(|event| event.item.item_id.clone())
         .collect();
-    let ordered = sort_items(&review_items, sort_order);
-    let remaining = ordered
-        .iter()
-        .filter(|item| !decided_ids.contains(&item.item_id))
-        .count();
-    let visible: Vec<ReviewItem> = ordered
+    let pending: Vec<ReviewItem> = sort_items(&review_items, sort_order)
         .into_iter()
         .filter(|item| !decided_ids.contains(&item.item_id))
+        .collect();
+    let remaining = pending.len();
+    let visible: Vec<ReviewItem> = pending
+        .iter()
         .filter(|item| passes_filter(item, filter(), unsure_below))
+        .cloned()
         .collect();
     let (done, total) = progress(reviewed_before, decided_here, remaining);
     let progress_text = format!("{done} of {total} reviewed");
@@ -281,24 +308,22 @@ pub fn DecisionReviewQueue(
         .max()
         .unwrap_or(0);
     let oldest_text = format!("Oldest waiting {}", format_wait(oldest_wait));
-    let count_for = |wanted: QueueFilter| {
-        review_items
+    let filter_chips: Vec<(QueueFilter, &str, usize)> = [
+        (QueueFilter::All, "All "),
+        (QueueFilter::High, "High risk "),
+        (QueueFilter::Unsure, "Unsure "),
+    ]
+    .into_iter()
+    .map(|(wanted, label)| {
+        let n = pending
             .iter()
-            .filter(|item| !decided_ids.contains(&item.item_id))
             .filter(|item| passes_filter(item, wanted, unsure_below))
-            .count()
-    };
-    let (count_all, count_high, count_unsure) = (
-        count_for(QueueFilter::All),
-        count_for(QueueFilter::High),
-        count_for(QueueFilter::Unsure),
-    );
+            .count();
+        (wanted, label, n)
+    })
+    .collect();
     let flag_root = id.clone();
-    let root_class = if root_class.is_empty() {
-        "kit-drq".to_string()
-    } else {
-        format!("kit-drq {root_class}")
-    };
+    let root_class = class_list("kit-drq", &root_class);
     let reasons: Vec<String> = reject_reasons.iter().take(4).cloned().collect();
     let reason_items: Vec<(usize, String)> = reasons
         .iter()
@@ -409,6 +434,10 @@ pub fn DecisionReviewQueue(
         })
         .collect();
 
+    let mut open_editor = move |seed: String| {
+        draft.set(seed);
+        editing.set(true);
+    };
     let key_current = current.clone();
     let mut key_decide = decide.clone();
     let mut key_undo = undo.clone();
@@ -471,7 +500,6 @@ pub fn DecisionReviewQueue(
         let reject_item = whole.clone();
         let reject_reasons = reason_items.clone();
         let reject_decide = decide.clone();
-        let seed_text = body_plain.clone();
         let edit_seed = body_plain.clone();
         let heading_text = body_heading.unwrap_or_default();
         let has_heading = !heading_text.is_empty();
@@ -480,7 +508,6 @@ pub fn DecisionReviewQueue(
         let model_text = model_name.unwrap_or_default();
         let has_model = !model_text.is_empty();
         let sources_list = cited_sources;
-        let _edit_text = seed_text.clone();
         let flagged_changes: Vec<(String, u32, u32, Option<String>)> = change_items;
         rsx! {
             article { class: "kit-drq__pane", "data-risk": risk_key,
@@ -582,10 +609,7 @@ pub fn DecisionReviewQueue(
                         r#type: "button",
                         class: "kit-drq__edit",
                         "aria-keyshortcuts": "E",
-                        onclick: move |_| {
-                            draft.set(edit_seed.clone());
-                            editing.set(true);
-                        },
+                        onclick: move |_| open_editor(edit_seed.clone()),
                         "Edit "
                         span { class: "kit-drq__key", "E" }
                     }
@@ -662,12 +686,7 @@ pub fn DecisionReviewQueue(
                     }
                     return;
                 }
-                if modified && matches!(event.key(), Key::Character(ref c) if c.eq_ignore_ascii_case("z")) {
-                    event.prevent_default();
-                    key_undo(());
-                    return;
-                }
-                if reason_open() {
+                if reason_open() && !modified {
                     if event.key() == Key::Escape {
                         event.prevent_default();
                         reason_open.set(false);
@@ -683,7 +702,7 @@ pub fn DecisionReviewQueue(
                     }
                     return;
                 }
-                if event.key() == Key::ArrowDown || event.key() == Key::ArrowUp {
+                if !reason_open() && (event.key() == Key::ArrowDown || event.key() == Key::ArrowUp) {
                     event.prevent_default();
                     key_step(if event.key() == Key::ArrowDown { 1 } else { -1 });
                     return;
@@ -691,43 +710,27 @@ pub fn DecisionReviewQueue(
                 let Key::Character(text) = event.key() else {
                     return;
                 };
+                let Some(action) = queue_key(&text, modified) else {
+                    return;
+                };
+                if action == QueueKey::Undo {
+                    event.prevent_default();
+                    key_undo(());
+                    return;
+                }
                 let Some(item) = key_current.clone() else {
                     return;
                 };
-                match text.as_str() {
-                    "a" => {
-                        event.prevent_default();
-                        key_decide(item, ReviewResult { outcome: ReviewOutcome::Approve, reason: None, edited_text: None });
-                    }
-                    "e" => {
-                        event.prevent_default();
-                        editing.set(true);
-                    }
-                    "r" => {
-                        event.prevent_default();
-                        reason_open.set(true);
-                    }
-                    "s" => {
-                        event.prevent_default();
-                        key_skip(item);
-                    }
-                    "j" => {
-                        event.prevent_default();
-                        key_step(1);
-                    }
-                    "k" => {
-                        event.prevent_default();
-                        key_step(-1);
-                    }
-                    "z" => {
-                        event.prevent_default();
-                        key_undo(());
-                    }
-                    "f" => {
-                        event.prevent_default();
-                        focus_next_flag(&flag_root);
-                    }
-                    _ => {}
+                event.prevent_default();
+                match action {
+                    QueueKey::Approve => key_decide(item, ReviewResult { outcome: ReviewOutcome::Approve, reason: None, edited_text: None }),
+                    QueueKey::Edit => open_editor(item.body_text.unwrap_or_default()),
+                    QueueKey::Reject => reason_open.set(true),
+                    QueueKey::Skip => key_skip(item),
+                    QueueKey::Next => key_step(1),
+                    QueueKey::Previous => key_step(-1),
+                    QueueKey::NextFlag => crate::internal::focus_next_summary(&flag_root, ".kit-drq__flag > summary"),
+                    QueueKey::Undo => {}
                 }
             },
             header { class: "kit-drq__head",
@@ -741,29 +744,15 @@ pub fn DecisionReviewQueue(
             div { class: "kit-drq__body",
                 div { class: "kit-drq__side",
                     div { class: "kit-drq__filters", role: "group", aria_label: "Queue filter",
-                        button {
-                            r#type: "button",
-                            class: "kit-drq__filter",
-                            "aria-pressed": if filter() == QueueFilter::All { "true" } else { "false" },
-                            onclick: move |_| filter.set(QueueFilter::All),
-                            "All "
-                            span { class: "kit-drq__count", "{count_all}" }
-                        }
-                        button {
-                            r#type: "button",
-                            class: "kit-drq__filter",
-                            "aria-pressed": if filter() == QueueFilter::High { "true" } else { "false" },
-                            onclick: move |_| filter.set(QueueFilter::High),
-                            "High risk "
-                            span { class: "kit-drq__count", "{count_high}" }
-                        }
-                        button {
-                            r#type: "button",
-                            class: "kit-drq__filter",
-                            "aria-pressed": if filter() == QueueFilter::Unsure { "true" } else { "false" },
-                            onclick: move |_| filter.set(QueueFilter::Unsure),
-                            "Unsure "
-                            span { class: "kit-drq__count", "{count_unsure}" }
+                        for (wanted, label, n) in filter_chips {
+                            button {
+                                r#type: "button",
+                                class: "kit-drq__filter",
+                                "aria-pressed": if filter() == wanted { "true" } else { "false" },
+                                onclick: move |_| filter.set(wanted),
+                                "{label}"
+                                span { class: "kit-drq__count", "{n}" }
+                            }
                         }
                     }
                     ol { class: "kit-drq__queue", aria_label: "Queue",

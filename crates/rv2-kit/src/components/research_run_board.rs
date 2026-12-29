@@ -10,6 +10,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::{clock_secs, plural};
 use crate::internal::{KIT_CSS, class_list, each_resize, focus_id, next_id};
 
 const CSS: Asset = asset!("/assets/research-run-board.css");
@@ -74,12 +75,7 @@ pub struct Section {
 
 /// `m:ss`, or `h:mm:ss` from an hour on.
 pub fn clock_label(seconds: u64) -> String {
-    let (hours, minutes, secs) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
-    if hours > 0 {
-        format!("{hours}:{minutes:02}:{secs:02}")
-    } else {
-        format!("{minutes}:{secs:02}")
-    }
+    clock_secs(seconds)
 }
 
 pub fn sections_written(sections: &[Section]) -> usize {
@@ -168,8 +164,8 @@ pub fn activity_word(status: RunStatus, sources: &[Source], sections: &[Section]
 pub fn transition_text(status: RunStatus, sources: &[Source], sections: &[Section]) -> String {
     match status {
         RunStatus::Done => format!(
-            "Report complete, {} sections written.",
-            sections_written(sections)
+            "Report complete, {} written.",
+            plural(sections_written(sections), "section", "sections")
         ),
         RunStatus::Stopped => "Research stopped.".to_string(),
         RunStatus::Running => {
@@ -257,15 +253,10 @@ pub fn mark_slot(id: &str) -> usize {
     }) % 6
 }
 
+/// The first letter or digit, upper-cased; `?` when there is none.
 fn tile_letter(title: &str) -> char {
     title
         .chars()
-        .find(|c| c.is_alphanumeric())
-        .map_or('?', |c| c.to_uppercase().next().unwrap_or(c))
-}
-
-fn agent_letter(name: &str) -> char {
-    name.chars()
         .find(|c| c.is_alphanumeric())
         .map_or('?', |c| c.to_uppercase().next().unwrap_or(c))
 }
@@ -434,7 +425,7 @@ pub fn ResearchRunBoard(
         RunStatus::Stopped => "stopped",
     };
     let agent_slot = mark_slot(&agent.id);
-    let agent_mark = agent_letter(&agent.name).to_string();
+    let agent_mark = tile_letter(&agent.name).to_string();
     let region_label = format!("Deep research: {question}");
     let progress_text = format!("{done} of {total} sections written");
     let more_attr = if measure().more_below {
@@ -680,8 +671,9 @@ pub fn ResearchRunBoard(
                                 let waiting = section.status == SectionStatus::Queued;
                                 let words_key = section.words.unwrap_or(0).to_string();
                                 let words_text = section.words.map(|w| format!("{w} words")).unwrap_or_default();
-                                let cited_count = cited_read_sources(&sources, section).len();
-                                let cite_nodes: Vec<Element> = cited_read_sources(&sources, section)
+                                let cited = cited_read_sources(&sources, section);
+                                let cited_count = cited.len();
+                                let cite_nodes: Vec<Element> = cited
                                     .into_iter()
                                     .map(|source| {
                                         let key = format!("{dom_id}-cite-{}", source.id);

@@ -4,7 +4,7 @@ use super::*;
 
 /// `count` with the singular or plural noun.
 pub fn count_text(count: usize, one: &str, many: &str) -> String {
-    format!("{count} {}", if count == 1 { one } else { many })
+    crate::internal::text::plural(count, one, many)
 }
 
 /// "A", "A and B", "A, B and C".

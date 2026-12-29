@@ -1,13 +1,5 @@
 //! Development commands.
 //!
-//! ## Why this exists
-//!
-//! Before it, "will the gate pass?" took six commands — `cargo fmt`,
-//! `cargo clippy`, `cargo test`, a wasm cross-compile, a `cargo tree` assertion
-//! and two greps — and the honest answer for most people was "run it and find
-//! out". A contributor could get `meta test` green and still be four failures
-//! away from a green gate.
-//!
 //! `cargo xtask ci` is the whole gate, and it runs on the developer's machine:
 //! no GitHub Actions workflow runs here (see `actions.rs`). Every child it
 //! starts is owned and reaped by xtask, under a per-step deadline (see
@@ -82,15 +74,19 @@ fn flag(rest: &[String], name: &str) -> Fallible<bool> {
     match rest {
         [] => Ok(false),
         [only] if only == name => Ok(true),
-        _ => Err(format!("unexpected argument(s): {}\n{USAGE}", rest.join(" ")).into()),
+        _ => Err(unexpected(rest)),
     }
+}
+
+fn unexpected(rest: &[String]) -> Box<dyn std::error::Error> {
+    format!("unexpected argument(s): {}\n{USAGE}", rest.join(" ")).into()
 }
 
 fn no_args(rest: &[String]) -> Fallible {
     if rest.is_empty() {
         Ok(())
     } else {
-        Err(format!("unexpected argument(s): {}\n{USAGE}", rest.join(" ")).into())
+        Err(unexpected(rest))
     }
 }
 
@@ -100,7 +96,7 @@ fn surface(rest: &[String]) -> Fallible<Option<&str>> {
     match rest {
         [] => Ok(None),
         [only] => Ok(Some(only)),
-        _ => Err(format!("unexpected argument(s): {}\n{USAGE}", rest.join(" ")).into()),
+        _ => Err(unexpected(rest)),
     }
 }
 

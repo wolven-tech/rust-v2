@@ -142,8 +142,6 @@ fn non_reversible_dependent_is_excluded_from_cascade_and_blocked() {
     assert_eq!(cascade_keys(&rows, "a"), vec!["a"]);
     let states = row_states(&rows, &[]);
     assert_eq!(states, vec![RowState::Applied, RowState::NotReversible]);
-    let mut child = change("c", 3, &["b"]);
-    child.reversible = true;
     let rows = vec![change("a", 1, &[]), change("b", 2, &["a"])];
     let mut blocked_rows = rows.clone();
     blocked_rows[0].reversible = false;

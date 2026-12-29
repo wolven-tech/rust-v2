@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 use crate::components::series_trend_chart::{
     ChartVariant, SeriesTone, SeriesTrendChart, TrendSeries,
 };
-use crate::internal::text::initials;
+use crate::internal::text::{group_thousands, initials};
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/revenue-overview.css");
@@ -169,14 +169,7 @@ pub fn mean_line_y(daily: &[f64]) -> f64 {
 /// Whole-unit total with grouped digits, e.g. `48,210`.
 pub fn format_total(value: f64) -> String {
     let rounded = value.round() as i64;
-    let digits = rounded.abs().to_string();
-    let mut out = String::new();
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
+    let out = group_thousands(rounded.unsigned_abs());
     if rounded < 0 { format!("-{out}") } else { out }
 }
 

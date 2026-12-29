@@ -31,8 +31,9 @@ pub fn google_personalized_consent(data: &Value, success: bool) -> bool {
             .all(|purpose| consent(&["purpose", "consents", purpose]))
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum SlotState {
+    #[default]
     Hidden,
     Loading(u64),
     Filled(u64),
@@ -43,7 +44,7 @@ pub struct AdGate {
     enabled: bool,
     consent: bool,
     generation: u64,
-    slot: Option<SlotState>,
+    slot: SlotState,
 }
 
 impl AdGate {
@@ -55,7 +56,7 @@ impl AdGate {
     }
 
     pub fn state(&self) -> SlotState {
-        self.slot.unwrap_or(SlotState::Hidden)
+        self.slot
     }
 
     /// Returns a new request generation, or invalidates any outstanding slot.
@@ -64,14 +65,14 @@ impl AdGate {
         self.consent = allowed;
         if !self.enabled || !allowed {
             self.generation = self.generation.wrapping_add(1);
-            self.slot = None;
+            self.slot = SlotState::Hidden;
             return None;
         }
         if was_allowed {
             return None;
         }
         self.generation = self.generation.wrapping_add(1);
-        self.slot = Some(SlotState::Loading(self.generation));
+        self.slot = SlotState::Loading(self.generation);
         Some(self.generation)
     }
 
@@ -81,8 +82,8 @@ impl AdGate {
             return;
         }
         match status {
-            "filled" => self.slot = Some(SlotState::Filled(generation)),
-            "unfilled" | "unfill-optimized" | "error" => self.slot = None,
+            "filled" => self.slot = SlotState::Filled(generation),
+            "unfilled" | "unfill-optimized" | "error" => self.slot = SlotState::Hidden,
             _ => {}
         }
     }

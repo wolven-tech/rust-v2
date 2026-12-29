@@ -1,4 +1,4 @@
-use crate::common::render;
+use crate::common::{duplicate_ids, render};
 use dioxus::prelude::*;
 use rv2_kit::agents::editable_step_plan::{
     EditableStepPlan, PlanPhase, PlanStep, StepState, append_step, clock_text, move_step, progress,
@@ -98,7 +98,12 @@ fn drafting_plan_is_an_ordered_list_named_by_its_heading() {
     let html = render(drafting);
     assert!(html.contains("data-phase=\"drafting\""));
     assert!(html.contains("<ol"));
-    assert!(html.contains("aria-labelledby=\"kit-plan-list\""));
+    let heading_id = html
+        .split("<h2 id=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("heading has an id");
+    assert!(html.contains(&format!("aria-labelledby=\"{heading_id}\"")));
     assert!(html.contains("Plan</h2>"));
     assert!(html.contains("placeholder=\"Add a step\""));
     assert!(html.contains("Read the brief"));
@@ -149,4 +154,18 @@ fn empty_plan_says_so_and_disables_start() {
     let html = render(empty_plan);
     assert!(html.contains("There are no steps yet."));
     assert!(html.contains("disabled"));
+}
+
+fn two_plans() -> Element {
+    rsx! {
+        EditableStepPlan { plan_heading: "One", initial_steps: steps(), on_start: move |_: Vec<PlanStep>| {} }
+        EditableStepPlan { plan_heading: "Two", initial_steps: steps(), on_start: move |_: Vec<PlanStep>| {} }
+    }
+}
+
+#[test]
+fn two_plans_on_one_page_share_no_element_id() {
+    let html = render(two_plans);
+    assert!(html.contains("kit-plan__row"));
+    assert_eq!(duplicate_ids(&html), Vec::<String>::new());
 }

@@ -37,18 +37,11 @@ fn period_picker_closed_shows_trigger_only() {
 
 #[test]
 fn period_picker_open_renders_day_cells_and_range_text_once() {
-    use rv2_affect::date_picker::Day;
-    use rv2_kit::components::period_picker::{DateRange, PeriodPicker};
     let html = render(|| {
-        let day = |d: u8| Day {
-            year: 2026,
-            month: 11,
-            day: d,
-        };
         rsx! {
             PeriodPicker {
-                starting_range: Some(DateRange { from: day(3), to: day(14) }),
-                anchor_today: Some(day(21)),
+                starting_range: Some(DateRange { from: day(2026, 11, 3), to: day(2026, 11, 14) }),
+                anchor_today: Some(day(2026, 11, 21)),
                 start_expanded: true,
             }
         }
@@ -64,7 +57,7 @@ fn period_picker_open_renders_day_cells_and_range_text_once() {
 }
 
 fn anchor() -> Day {
-    Day::new(2026, 11, 21).expect("valid date")
+    day(2026, 11, 21)
 }
 
 fn open_panel(first_weekday: u8) -> String {
@@ -177,7 +170,11 @@ fn comparison_radio_group_offers_three_options_with_previous_period_selected() {
         .filter(|chunk| chunk.contains("aria-checked=\"true\""))
         .count();
     assert_eq!(checked, 1);
-    assert!(html.find("Previous period") > html.find("kit-per__comparison"));
+    let group = html.find("kit-per__comparison").expect("comparison group");
+    let option = html
+        .find("Previous period")
+        .expect("previous period option");
+    assert!(option > group);
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::connector_settings_card::{
-    ConnectorSettingsCard, ConnectorValues, mask_key, validate_site_url,
+    ConnectorSettingsCard, ConnectorValues, discarded_enabled, mask_key, validate_site_url,
 };
 
 fn card_without_key() -> Element {
@@ -55,4 +55,23 @@ fn settings_card_renders_enabled_switch_and_fields() {
     );
     assert!(html.contains("Shop"));
     assert!(html.contains("role=\"switch\""));
+}
+
+#[test]
+fn discard_reports_the_enabled_state_it_restores_only_when_it_changes() {
+    let saved = ConnectorValues {
+        is_enabled: true,
+        ..Default::default()
+    };
+    let toggled_off = ConnectorValues {
+        is_enabled: false,
+        ..Default::default()
+    };
+    let url_edit = ConnectorValues {
+        is_enabled: true,
+        site_url: "x".into(),
+        ..Default::default()
+    };
+    assert_eq!(discarded_enabled(&saved, &toggled_off), Some(true));
+    assert_eq!(discarded_enabled(&saved, &url_edit), None);
 }

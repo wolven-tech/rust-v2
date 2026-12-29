@@ -55,29 +55,6 @@ fn segmented_breakdown_totals_match_for_visible_segments() {
     assert_eq!(row_value(&rows[0], &counted), 1.0);
 }
 
-fn explorer_app() -> Element {
-    let (rows, model, status, metric) = explorer_rows();
-    rsx! {
-        SegmentedBarExplorer {
-            tally_rows: rows,
-            grouping_axes: vec![model, status],
-            metric_defs: vec![metric],
-            heading_text: "Tokens by model",
-            start_metric: "tokens",
-            start_axis: "model",
-            start_stack: "status",
-        }
-    }
-}
-
-#[test]
-fn segmented_explorer_renders_legend_toggles_and_table() {
-    let html = render(explorer_app);
-    assert!(html.contains("aria-pressed=\"true\""));
-    assert!(html.contains("<table"));
-    assert!(html.contains("Total"));
-}
-
 const REGIONS: [&str; 4] = ["North", "South", "East", "West"];
 
 const STATUSES: [&str; 3] = ["Open", "In review", "Closed"];

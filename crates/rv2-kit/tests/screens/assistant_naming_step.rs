@@ -2,7 +2,8 @@ use crate::common::render;
 use crate::domains;
 use dioxus::prelude::*;
 use rv2_kit::screens::assistant_naming_step::{
-    AssistantNamingStep, greeting, initial_names, names_line, proposed_name,
+    AssistantNamingStep, add_names, greeting, initial_names, names_line, promote_primary,
+    proposed_name,
 };
 
 fn naming_at_rest() -> Element {
@@ -141,7 +142,6 @@ fn naming_step_count_line_is_visually_hidden_and_polite() {
 
 #[test]
 fn names_line_ends_a_short_form_that_already_ends_in_a_stop_with_one_stop() {
-    use rv2_kit::screens::assistant_naming_step::names_line;
     let names = vec!["Northwind".to_string(), "Northwind Co.".to_string()];
     assert_eq!(
         names_line(&names),
@@ -151,7 +151,6 @@ fn names_line_ends_a_short_form_that_already_ends_in_a_stop_with_one_stop() {
 
 #[test]
 fn adding_names_skips_empty_and_repeated_parts_and_keeps_order() {
-    use rv2_kit::screens::assistant_naming_step::{add_names, promote_primary};
     let list = vec!["Northwind".to_string()];
     let parts = vec![
         "Northwind Co.".to_string(),
@@ -213,7 +212,6 @@ fn naming_step_proposes_the_name_before_any_input() {
 
 #[test]
 fn make_primary_moves_the_chosen_name_to_the_front() {
-    use rv2_kit::screens::assistant_naming_step::promote_primary;
     let names = domains(&["Harbor Lane", "HL", "Harbor"]);
     assert_eq!(
         promote_primary(&names, "Harbor"),

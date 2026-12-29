@@ -61,6 +61,12 @@ pub fn segment_state(index: usize, current: usize) -> &'static str {
     }
 }
 
+/// The step on screen: the host's `current_index` when it controls the wizard, else the wizard's own,
+/// clamped to the last step.
+pub fn active_index(current_index: Option<usize>, own: usize, total: usize) -> usize {
+    current_index.unwrap_or(own).min(total.saturating_sub(1))
+}
+
 /// The next stage index, or `None` on the last stage.
 pub fn next_index(index: usize, total: usize) -> Option<usize> {
     (index + 1 < total).then_some(index + 1)
@@ -223,15 +229,13 @@ pub fn MultiStepWizardForm(
     let mut done = use_signal(|| false);
 
     let total = step_list.len();
-    let index = current_index
-        .unwrap_or(index_state())
-        .min(total.saturating_sub(1));
+    let index = active_index(current_index, index_state(), total);
     let is_last = total > 0 && index + 1 == total;
 
     let steps_next = step_list.clone();
     let scope_id = id.clone();
     let go_next = use_callback(move |_: ()| {
-        let current = index_state().min(steps_next.len().saturating_sub(1));
+        let current = active_index(current_index, index_state(), steps_next.len());
         let messages = steps_next
             .get(current)
             .and_then(|step| step.check_step)

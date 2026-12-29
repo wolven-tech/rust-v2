@@ -168,40 +168,22 @@ pub fn SettingsPrivacyControls(
         SettingsShell { current: "Privacy", title: "Privacy", description: "What is used, what is shared, and what stays on your devices.", on_navigate, docs_href: docs_href.clone(),
             document::Link { rel: "stylesheet", href: PRIVACY_CSS }
             SettingsCard { heading: "Data and cookies".to_string(),
-                div { class: "kit-prv__switch",
-                    Switch {
-                        label: rsx! { "Ad measurement" },
-                        description: rsx! { "Share hashed contact and sign-up events with ad partners." },
-                        placement: rv2_affect::switch::SwitchPlacement::End,
-                        checked: snapshot.ad_measurement,
-                        onchange: move |e: FormEvent| {
-                            let on = e.checked();
-                            apply(&|v| v.ad_measurement = on);
-                        },
-                    }
-                }
-                div { class: "kit-prv__switch",
-                    Switch {
-                        label: rsx! { "Product analytics" },
-                        description: rsx! { "Count which features are used. Never the content." },
-                        placement: rv2_affect::switch::SwitchPlacement::End,
-                        checked: snapshot.product_analytics,
-                        onchange: move |e: FormEvent| {
-                            let on = e.checked();
-                            apply(&|v| v.product_analytics = on);
-                        },
-                    }
-                }
-                div { class: "kit-prv__switch",
-                    Switch {
-                        label: rsx! { "Training on chats" },
-                        description: rsx! { "Let anonymised chat content help train later models. Off by default." },
-                        placement: rv2_affect::switch::SwitchPlacement::End,
-                        checked: snapshot.training_on_chats,
-                        onchange: move |e: FormEvent| {
-                            let on = e.checked();
-                            apply(&|v| v.training_on_chats = on);
-                        },
+                for (label, note, checked, set) in [
+                    ("Ad measurement", "Share hashed contact and sign-up events with ad partners.", snapshot.ad_measurement, (|v, on| v.ad_measurement = on) as fn(&mut PrivacyValues, bool)),
+                    ("Product analytics", "Count which features are used. Never the content.", snapshot.product_analytics, |v, on| v.product_analytics = on),
+                    ("Training on chats", "Let anonymised chat content help train later models. Off by default.", snapshot.training_on_chats, |v, on| v.training_on_chats = on),
+                ] {
+                    div { key: "{label}", class: "kit-prv__switch",
+                        Switch {
+                            label: rsx! { "{label}" },
+                            description: rsx! { "{note}" },
+                            placement: rv2_affect::switch::SwitchPlacement::End,
+                            checked,
+                            onchange: move |e: FormEvent| {
+                                let on = e.checked();
+                                apply(&|v| set(v, on));
+                            },
+                        }
                     }
                 }
                 div { class: "kit-prv__cookies",

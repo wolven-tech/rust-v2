@@ -2,8 +2,8 @@ use crate::common::{render, rule_body};
 use crate::{css_block, option};
 use dioxus::prelude::*;
 use rv2_kit::components::multi_select_lookup::{
-    LookupOption, MultiSelectLookup, highlight_parts, matching_indices, overflow, toggle_pick,
-    visible_rows,
+    LookupOption, MultiSelectLookup, OptionImage, create_offered, highlight_parts,
+    matching_indices, overflow, toggle_pick, visible_rows,
 };
 
 fn approvers() -> Vec<LookupOption> {
@@ -170,4 +170,89 @@ fn multi_select_list_is_a_grid_of_whole_rows_that_snaps_between_them() {
     assert!(list.contains("max-height: calc(var(--kit-msl-unit) * 7 + 2px)"));
     assert!(list.contains("scroll-snap-type: y mandatory"));
     assert!(css.contains(".kit-msl__list > * { scroll-snap-align: start; }"));
+}
+
+fn grouped_person(value: &str, label: &str, group: &str) -> LookupOption {
+    LookupOption {
+        option_hint: Some("Role".into()),
+        option_image: Some(OptionImage::Initials),
+        option_group: Some(group.into()),
+        match_terms: vec![label.to_lowercase()],
+        ..LookupOption::new(value, label)
+    }
+}
+
+fn grouped_approvers() -> Vec<LookupOption> {
+    vec![
+        grouped_person("ada", "Ada Lovelace", "Platform"),
+        grouped_person("ben", "Ben Carter", "Platform"),
+        grouped_person("cy", "Cy Mora", "Platform"),
+        grouped_person("dana", "Dana Ruiz", "Support"),
+        grouped_person("eli", "Eli Brandt", "Support"),
+        grouped_person("farah", "Farah Nasser", "Operations"),
+        grouped_person("gus", "Gus Holm", "Operations"),
+    ]
+}
+
+fn open_list() -> String {
+    render(|| {
+        rsx! {
+            MultiSelectLookup {
+                option_list: grouped_approvers(),
+                selected_values: Some(vec!["ben".to_string(), "dana".to_string()]),
+                field_caption: Some("Approvers".to_string()),
+                start_open: true,
+            }
+        }
+    })
+}
+
+#[test]
+fn approver_list_shows_group_headings_in_the_order_given() {
+    let html = open_list();
+    assert_eq!(html.matches("class=\"kit-msl__group\"").count(), 3);
+    let platform = html.find("Platform").expect("Platform heading");
+    let support = html.find("Support").expect("Support heading");
+    let operations = html.find("Operations").expect("Operations heading");
+    assert!(platform < support && support < operations);
+}
+
+#[test]
+fn approver_rows_show_an_initials_tile_and_a_role_line() {
+    let html = open_list();
+    assert_eq!(html.matches("class=\"kit-msl__initials\"").count(), 7);
+    assert_eq!(html.matches("class=\"kit-msl__hint\"").count(), 7);
+}
+
+#[test]
+fn picked_approvers_carry_a_check_mark_and_the_foot_counts_them() {
+    let html = open_list();
+    assert_eq!(html.matches("class=\"kit-msl__check\"").count(), 2);
+    assert!(html.contains("2 selected"));
+    assert!(html.contains("class=\"kit-msl__key\""));
+}
+
+#[test]
+fn approver_list_opens_with_no_row_active_and_no_create_row() {
+    let html = open_list();
+    assert!(!html.contains("data-active"));
+    assert!(!html.contains("kit-msl__row--create"));
+}
+
+#[test]
+fn create_row_is_offered_only_for_text_that_matches_no_option() {
+    let options = grouped_approvers();
+    assert!(create_offered(&options, "Oslo", true));
+    assert!(!create_offered(&options, "ada lovelace", true));
+    assert!(!create_offered(&options, "Oslo", false));
+}
+
+#[test]
+fn approver_list_scrolls_inside_a_fixed_maximum_height() {
+    let css = include_str!("../../assets/multi-select-lookup.css");
+    let rule = css
+        .lines()
+        .find(|line| line.starts_with(".kit-msl__list {"))
+        .expect("list rule");
+    assert!(rule.contains("overflow: auto"));
 }

@@ -128,11 +128,7 @@ pub fn spoken_duration(ms: f64) -> String {
 }
 
 fn plural(n: u64, unit: &str) -> String {
-    if n == 1 {
-        format!("1 {unit}")
-    } else {
-        format!("{n} {unit}s")
-    }
+    crate::internal::text::plural(n as usize, unit, &format!("{unit}s"))
 }
 
 /// The pill's text: the eta while running or paused, the took-time once done, else a status word.

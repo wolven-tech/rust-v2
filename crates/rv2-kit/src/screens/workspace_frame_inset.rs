@@ -26,7 +26,8 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_element_width};
+use crate::internal::text::{initial_of, toggled};
+use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id, use_element_width};
 
 mod model;
 
@@ -228,11 +229,7 @@ pub fn WorkspaceFrame(
     let scale = width_now.map_or(1.0, |w| (w / 1280.0).clamp(1.0, 1.5));
     let work_style = format!("--kit-frame-work: {}px;", work_w() * scale);
     let root_style = format!("{sidebar_style} {work_style}");
-    let class = if class_name.is_empty() {
-        "kit-frame".to_string()
-    } else {
-        format!("kit-frame {class_name}")
-    };
+    let class = class_list("kit-frame", &class_name);
 
     let groups = group_chats(&chats(), &project_list);
     let menu: Vec<MenuItem> = menu_items.clone().unwrap_or_else(|| {
@@ -251,17 +248,9 @@ pub fn WorkspaceFrame(
             },
         ]
     });
-    let letter = workspace_name
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().collect::<String>())
-        .unwrap_or_default();
+    let letter = initial_of(&workspace_name);
     let account_name = account.as_ref().map(|a| a.name.clone()).unwrap_or_default();
-    let account_initial = account_name
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().collect::<String>())
-        .unwrap_or_default();
+    let account_initial = initial_of(&account_name);
 
     let work_title = panel_heading.clone().unwrap_or_else(|| panel_title.clone());
     let reset_title = work_title.clone();
@@ -282,6 +271,77 @@ pub fn WorkspaceFrame(
         selected.set(Some(label.clone()));
         if let Some(h) = &on_navigate {
             h.call(label);
+        }
+    };
+    let menu_entry = move |item: MenuItem| {
+        let label = item.item_label.clone();
+        rsx! {
+            li { key: "{item.item_label}",
+                button {
+                    r#type: "button",
+                    class: "kit-frame__item",
+                    title: "{item.item_label}",
+                    aria_current: (selected().as_deref() == Some(item.item_label.as_str())).then_some("true"),
+                    onclick: move |_| go(label.clone()),
+                    FrameIcon { name: item.item_icon.as_str() }
+                    span { class: "kit-frame__label", "{item.item_label}" }
+                }
+            }
+        }
+    };
+    let row_projects = project_list.clone();
+    let row_prefix = frame_id.clone();
+    let chat_row = move |chat: ChatRow| {
+        rsx! {
+            ChatRowView {
+                key: "{chat.id}",
+                chat: chat.clone(),
+                menu_open: row_menu() == Some(chat.id.clone()),
+                projects: row_projects.clone(),
+                on_toggle_menu: move |id: String| {
+                    row_menu.set(if row_menu() == Some(id.clone()) { None } else { Some(id) });
+                    move_open.set(false);
+                },
+                on_close_menu: move |id: String| {
+                    row_menu.set(None);
+                    move_open.set(false);
+                    focus_after_frame(&dom_id(uid, &format!("-more-{id}")));
+                },
+                on_open: move |chat: ChatRow| {
+                    selected.set(Some(chat.title.clone()));
+                    if let Some(h) = &on_open_chat {
+                        h.call(chat);
+                    } else if let Some(h) = &on_navigate {
+                        h.call(chat.title.clone());
+                    }
+                },
+                on_action: move |(id, action): (String, String)| {
+                    row_menu.set(None);
+                    move_open.set(false);
+                    chats.with_mut(|list| {
+                        if let Some(c) = list.iter_mut().find(|c| c.id == id) {
+                            match action.as_str() {
+                                "pin" => c.pinned = !c.pinned,
+                                "unread" => c.unread = !c.unread,
+                                _ => {}
+                            }
+                        }
+                    });
+                },
+                on_move: move |(id, project): (String, Option<String>)| {
+                    row_menu.set(None);
+                    move_open.set(false);
+                    chats.with_mut(|list| {
+                        if let Some(c) = list.iter_mut().find(|c| c.id == id) {
+                            c.project_id = project.clone();
+                        }
+                    });
+                },
+                frame_prefix: row_prefix.clone(),
+                move_open: move_open(),
+                on_move_open: move |open: bool| move_open.set(open),
+                on_drag_start: move |id: String| dragging.set(Some(id)),
+            }
         }
     };
 
@@ -489,20 +549,7 @@ pub fn WorkspaceFrame(
                     nav { class: "kit-frame__nav", aria_label: "Main menu",
                         ul { class: "kit-frame__list",
                             for item in menu.clone() {
-                                li { key: "{item.item_label}",
-                                    button {
-                                        r#type: "button",
-                                        class: "kit-frame__item",
-                                        title: "{item.item_label}",
-                                        aria_current: (selected().as_deref() == Some(item.item_label.as_str())).then_some("true"),
-                                        onclick: {
-                                            let label = item.item_label.clone();
-                                            move |_| go(label.clone())
-                                        },
-                                        FrameIcon { name: item.item_icon.as_str() }
-                                        span { class: "kit-frame__label", "{item.item_label}" }
-                                    }
-                                }
+                                {menu_entry(item)}
                             }
                         }
                     }
@@ -511,20 +558,7 @@ pub fn WorkspaceFrame(
                             h2 { class: "kit-frame__heading kit-frame__label", "{group.title}" }
                             ul { class: "kit-frame__list",
                                 for item in group.items.clone() {
-                                    li { key: "{item.item_label}",
-                                        button {
-                                            r#type: "button",
-                                            class: "kit-frame__item",
-                                            title: "{item.item_label}",
-                                            aria_current: (selected().as_deref() == Some(item.item_label.as_str())).then_some("true"),
-                                            onclick: {
-                                                let label = item.item_label.clone();
-                                                move |_| go(label.clone())
-                                            },
-                                            FrameIcon { name: item.item_icon.as_str() }
-                                            span { class: "kit-frame__label", "{item.item_label}" }
-                                        }
-                                    }
+                                    {menu_entry(item)}
                                 }
                             }
                         }
@@ -558,55 +592,7 @@ pub fn WorkspaceFrame(
                                 h2 { class: "kit-frame__heading kit-frame__label", "Pinned" }
                                 ul { class: "kit-frame__list",
                                     for chat in groups.pinned.clone() {
-                                        ChatRowView {
-                                            key: "{chat.id}",
-                                            chat: chat.clone(),
-                                            menu_open: row_menu() == Some(chat.id.clone()),
-                                            projects: project_list.clone(),
-                                            on_toggle_menu: move |id: String| {
-                                                row_menu.set(if row_menu() == Some(id.clone()) { None } else { Some(id) });
-                                                move_open.set(false);
-                                            },
-                                            on_close_menu: move |id: String| {
-                                                row_menu.set(None);
-                                                move_open.set(false);
-                                                focus_after_frame(&dom_id(uid, &format!("-more-{id}")));
-                                            },
-                                            on_open: move |chat: ChatRow| {
-                                                selected.set(Some(chat.title.clone()));
-                                                if let Some(h) = &on_open_chat {
-                                                    h.call(chat);
-                                                } else if let Some(h) = &on_navigate {
-                                                    h.call(chat.title.clone());
-                                                }
-                                            },
-                                            on_action: move |(id, action): (String, String)| {
-                                                row_menu.set(None);
-                                                move_open.set(false);
-                                                chats.with_mut(|list| {
-                                                    if let Some(c) = list.iter_mut().find(|c| c.id == id) {
-                                                        match action.as_str() {
-                                                            "pin" => c.pinned = !c.pinned,
-                                                            "unread" => c.unread = !c.unread,
-                                                            _ => {}
-                                                        }
-                                                    }
-                                                });
-                                            },
-                                            on_move: move |(id, project): (String, Option<String>)| {
-                                                row_menu.set(None);
-                                                move_open.set(false);
-                                                chats.with_mut(|list| {
-                                                    if let Some(c) = list.iter_mut().find(|c| c.id == id) {
-                                                        c.project_id = project.clone();
-                                                    }
-                                                });
-                                            },
-                                            frame_prefix: frame_id.clone(),
-                                            move_open: move_open(),
-                                            on_move_open: move |open: bool| move_open.set(open),
-                                            on_drag_start: move |id: String| dragging.set(Some(id)),
-                                        }
+                                        {chat_row(chat)}
                                     }
                                 }
                             }
@@ -639,14 +625,7 @@ pub fn WorkspaceFrame(
                                             aria_expanded: is_open.to_string(),
                                             aria_controls: "{folder_id}-list",
                                             onclick: move |_| {
-                                                let name = toggle_project.clone();
-                                                folded.with_mut(|list| {
-                                                    if let Some(pos) = list.iter().position(|x| *x == name) {
-                                                        list.remove(pos);
-                                                    } else {
-                                                        list.push(name);
-                                                    }
-                                                });
+                                                folded.with_mut(|list| *list = toggled(list, &toggle_project));
                                             },
                                             FrameIcon { name: "folder" }
                                             span { class: "kit-frame__label", "{project}" }
@@ -654,55 +633,7 @@ pub fn WorkspaceFrame(
                                         if is_open {
                                             ul { id: "{folder_id}-list", class: "kit-frame__list kit-frame__children",
                                                 for chat in rows.clone() {
-                                                    ChatRowView {
-                                                        key: "{chat.id}",
-                                                        chat: chat.clone(),
-                                                        menu_open: row_menu() == Some(chat.id.clone()),
-                                                        projects: project_list.clone(),
-                                                        on_toggle_menu: move |id: String| {
-                                                            row_menu.set(if row_menu() == Some(id.clone()) { None } else { Some(id) });
-                                                            move_open.set(false);
-                                                        },
-                                                        on_close_menu: move |id: String| {
-                                                            row_menu.set(None);
-                                                            move_open.set(false);
-                                                            focus_after_frame(&dom_id(uid, &format!("-more-{id}")));
-                                                        },
-                                                        on_open: move |chat: ChatRow| {
-                                                            selected.set(Some(chat.title.clone()));
-                                                            if let Some(h) = &on_open_chat {
-                                                                h.call(chat);
-                                                            } else if let Some(h) = &on_navigate {
-                                                                h.call(chat.title.clone());
-                                                            }
-                                                        },
-                                                        on_action: move |(id, action): (String, String)| {
-                                                            row_menu.set(None);
-                                                            move_open.set(false);
-                                                            chats.with_mut(|list| {
-                                                                if let Some(c) = list.iter_mut().find(|c| c.id == id) {
-                                                                    match action.as_str() {
-                                                                        "pin" => c.pinned = !c.pinned,
-                                                                        "unread" => c.unread = !c.unread,
-                                                                        _ => {}
-                                                                    }
-                                                                }
-                                                            });
-                                                        },
-                                                        on_move: move |(id, project): (String, Option<String>)| {
-                                                            row_menu.set(None);
-                                                            move_open.set(false);
-                                                            chats.with_mut(|list| {
-                                                                if let Some(c) = list.iter_mut().find(|c| c.id == id) {
-                                                                    c.project_id = project.clone();
-                                                                }
-                                                            });
-                                                        },
-                                                        frame_prefix: frame_id.clone(),
-                                                        move_open: move_open(),
-                                                        on_move_open: move |open: bool| move_open.set(open),
-                                                        on_drag_start: move |id: String| dragging.set(Some(id)),
-                                                    }
+                                                    {chat_row(chat)}
                                                 }
                                             }
                                         }
@@ -715,55 +646,7 @@ pub fn WorkspaceFrame(
                                 h2 { class: "kit-frame__heading kit-frame__label", "Chats" }
                                 ul { class: "kit-frame__list",
                                     for chat in groups.recent.clone() {
-                                        ChatRowView {
-                                            key: "{chat.id}",
-                                            chat: chat.clone(),
-                                            menu_open: row_menu() == Some(chat.id.clone()),
-                                            projects: project_list.clone(),
-                                            on_toggle_menu: move |id: String| {
-                                                row_menu.set(if row_menu() == Some(id.clone()) { None } else { Some(id) });
-                                                move_open.set(false);
-                                            },
-                                            on_close_menu: move |id: String| {
-                                                row_menu.set(None);
-                                                move_open.set(false);
-                                                focus_after_frame(&dom_id(uid, &format!("-more-{id}")));
-                                            },
-                                            on_open: move |chat: ChatRow| {
-                                                selected.set(Some(chat.title.clone()));
-                                                if let Some(h) = &on_open_chat {
-                                                    h.call(chat);
-                                                } else if let Some(h) = &on_navigate {
-                                                    h.call(chat.title.clone());
-                                                }
-                                            },
-                                            on_action: move |(id, action): (String, String)| {
-                                                row_menu.set(None);
-                                                move_open.set(false);
-                                                chats.with_mut(|list| {
-                                                    if let Some(c) = list.iter_mut().find(|c| c.id == id) {
-                                                        match action.as_str() {
-                                                            "pin" => c.pinned = !c.pinned,
-                                                            "unread" => c.unread = !c.unread,
-                                                            _ => {}
-                                                        }
-                                                    }
-                                                });
-                                            },
-                                            on_move: move |(id, project): (String, Option<String>)| {
-                                                row_menu.set(None);
-                                                move_open.set(false);
-                                                chats.with_mut(|list| {
-                                                    if let Some(c) = list.iter_mut().find(|c| c.id == id) {
-                                                        c.project_id = project.clone();
-                                                    }
-                                                });
-                                            },
-                                            frame_prefix: frame_id.clone(),
-                                            move_open: move_open(),
-                                            on_move_open: move |open: bool| move_open.set(open),
-                                            on_drag_start: move |id: String| dragging.set(Some(id)),
-                                        }
+                                        {chat_row(chat)}
                                     }
                                 }
                             }
@@ -985,11 +868,10 @@ pub fn WorkspaceFrame(
                                 onclick: move |_| {
                                     if narrow {
                                         drawer.set(None);
-                                        focus_after_frame(&dom_id(uid, "-work-open"));
                                     } else {
                                         work_open.set(false);
-                                        focus_after_frame(&dom_id(uid, "-work-open"));
                                     }
+                                    focus_after_frame(&dom_id(uid, "-work-open"));
                                 },
                                 FrameIcon { name: "close" }
                             }

@@ -37,11 +37,7 @@ fn orchestrator() -> Agent {
 fn team_at(stage: u8) -> Vec<Agent> {
     let research = match stage {
         0 => Vec::new(),
-        1 => vec![
-            step("Pull the filings", StepState::Done),
-            step("Check the claims", StepState::Working),
-        ],
-        2 | 3 => vec![
+        1..=3 => vec![
             step("Pull the filings", StepState::Done),
             step("Check the claims", StepState::Working),
         ],
@@ -64,8 +60,7 @@ fn team_at(stage: u8) -> Vec<Agent> {
         ],
     };
     let checks = match stage {
-        0 | 1 => vec![step("Verify the totals", StepState::Waiting)],
-        2 => vec![step("Verify the totals", StepState::Waiting)],
+        0..=2 => vec![step("Verify the totals", StepState::Waiting)],
         3 => vec![step("Verify the totals", StepState::Working)],
         _ => vec![step("Verify the totals", StepState::Done)],
     };
@@ -173,8 +168,6 @@ pub fn DelegatedRunChatDemo() -> Element {
                         stage.set(4);
                     });
                 },
-                on_navigate: move |_label: String| {},
-                on_mode_change: move |_mode: String| {},
                 chats: chats(),
                 section_list: vec!["Runs".to_string(), "Agents".to_string(), "Connections".to_string()],
                 empty: empty(),

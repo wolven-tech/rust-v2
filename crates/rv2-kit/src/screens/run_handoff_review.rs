@@ -855,9 +855,6 @@ pub fn RunHandoffReview(
                                             Key::ArrowUp => -1,
                                             _ => return,
                                         };
-                                        if row_count == 0 {
-                                            return;
-                                        }
                                         let next = (focused_row() as isize + delta)
                                             .clamp(0, row_count as isize - 1) as usize;
                                         focused_row.set(next);

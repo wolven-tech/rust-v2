@@ -26,6 +26,7 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
+use crate::internal::text::plural;
 use crate::internal::{
     KIT_CSS, focus_after_frame, focus_after_frame_scrolling, next_id, prefers_reduced_motion,
     sleep, use_now_ms,
@@ -302,35 +303,15 @@ pub fn visible_order(tasks: &[TaskRecord]) -> Vec<String> {
         .collect()
 }
 
-/// The id `delta` steps from `current` in `order`, clamped at both ends.
-pub fn step_index(order: &[String], current: Option<&str>, delta: isize) -> Option<String> {
-    if order.is_empty() {
-        return None;
-    }
-    let last = order.len() as isize - 1;
-    let next = match current.and_then(|id| order.iter().position(|o| o == id)) {
-        Some(index) => (index as isize + delta).clamp(0, last),
-        None if delta >= 0 => 0,
-        None => last,
-    };
-    Some(order[next as usize].clone())
-}
+pub use super::agent_action_log::move_index as step_index;
 
 /// Live-region text after a count changes.
 pub fn announcement(needs_you: usize, running: usize) -> String {
     format!(
         "{} need you, {} running",
-        plural(needs_you, "task"),
+        plural(needs_you, "task", "tasks"),
         running
     )
-}
-
-fn plural(count: usize, noun: &str) -> String {
-    if count == 1 {
-        format!("1 {noun}")
-    } else {
-        format!("{count} {noun}s")
-    }
 }
 
 /// A new task needs a description and an agent.
@@ -492,14 +473,34 @@ pub fn AgentTaskBoard(
     let agent_options = agents.clone();
 
     let form_shown = form_open() && !read_only;
-    let actions_for_panel = move |state: TaskState| {
-        if read_only {
-            Vec::new()
-        } else {
-            actions_for(state)
+    let open_handler = on_open.filter(|_| read_only);
+
+    let card_agents = agents.clone();
+    let task_card = move |task: TaskRecord, shown_state: TaskState| {
+        let card_key = task.id.clone();
+        let is_open = open_id().as_deref() == Some(task.id.as_str());
+        rsx! {
+            TaskCard {
+                key: "{card_key}",
+                agent_name: agent_name(&card_agents, &task.agent_id),
+                agent_hue: agent_hue(&card_agents, &task.agent_id),
+                now_ms: now,
+                is_open,
+                changing: shown_state != task.task_state,
+                dom_id: card_dom_id(uid, &task.id),
+                on_open: open_handler,
+                read_only,
+                show_agent,
+                time_since,
+                on_focus: move |id| focused.set(Some(id)),
+                on_pick: move |id: String| {
+                    open_id.set(Some(id));
+                    picked.set(true);
+                },
+                task,
+            }
         }
     };
-    let open_handler = on_open.filter(|_| read_only);
 
     let mut submit = move || {
         let text = draft_text();
@@ -517,12 +518,6 @@ pub fn AgentTaskBoard(
         form_open.set(false);
         focus_after_frame(&format!("kit-tb-{uid}-new"));
     };
-
-    let counts_all = counts[0];
-    let counts_needs = counts[1];
-    let counts_running = counts[2];
-    let counts_done = counts[3];
-    let tab_counts_list = [counts_all, counts_needs, counts_running, counts_done];
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -700,7 +695,7 @@ pub fn AgentTaskBoard(
                             {
                                 let option_key = option.as_str();
                                 let option_label = option.label();
-                                let option_count = tab_counts_list[option as usize];
+                                let option_count = counts[option as usize];
                                 rsx! {
                                     button {
                                         key: "{option_key}",
@@ -787,35 +782,7 @@ pub fn AgentTaskBoard(
                                                 span { class: "kit-tb__count", "{column_count}" }
                                             }
                                             for (task, shown_state) in cards {
-                                                {
-                                                    let card_key = task.id.clone();
-                                                    let card_open = open_id().as_deref() == Some(task.id.as_str());
-                                                    let card_agent = agent_name(&agents, &task.agent_id);
-                                                    let card_hue = agent_hue(&agents, &task.agent_id);
-                                                    let card_changing = shown_state != task.task_state;
-                                                    let card_dom = card_dom_id(uid, &task.id);
-                                                    rsx! {
-                                                        TaskCard {
-                                                            key: "{card_key}",
-                                                            agent_name: card_agent,
-                                                            agent_hue: card_hue,
-                                                            now_ms: now,
-                                                            is_open: card_open,
-                                                            changing: card_changing,
-                                                            dom_id: card_dom,
-                                                            on_open: open_handler,
-                                                            read_only,
-                                                            show_agent,
-                                                            time_since,
-                                                            on_focus: move |id| focused.set(Some(id)),
-                                                            on_pick: move |id: String| {
-                                                                open_id.set(Some(id));
-                                                                picked.set(true);
-                                                            },
-                                                            task,
-                                                        }
-                                                    }
-                                                }
+                                                {task_card(task, shown_state)}
                                             }
                                             if column_count == 0 {
                                                 p { class: "kit-tb__none", "{column_empty}" }
@@ -829,36 +796,7 @@ pub fn AgentTaskBoard(
                 } else {
                     ul { class: "kit-tb__list", "data-view": "list",
                         for (task, shown_state) in shown.iter().filter(|(_, state)| active_tab.admits(*state)).cloned() {
-                            {
-                                let row_key = task.id.clone();
-                                let row_open = open_id().as_deref() == Some(task.id.as_str());
-                                let row_agent = agent_name(&agents, &task.agent_id);
-                                let row_hue = agent_hue(&agents, &task.agent_id);
-                                let row_changing = shown_state != task.task_state;
-                                let row_dom = card_dom_id(uid, &task.id);
-                                rsx! {
-                                    li { key: "{row_key}", class: "kit-tb__row",
-                                        TaskCard {
-                                            agent_name: row_agent,
-                                            agent_hue: row_hue,
-                                            now_ms: now,
-                                            is_open: row_open,
-                                            changing: row_changing,
-                                            dom_id: row_dom,
-                                            on_open: open_handler,
-                                            read_only,
-                                            show_agent,
-                                            time_since,
-                                            on_focus: move |id| focused.set(Some(id)),
-                                            on_pick: move |id: String| {
-                                                open_id.set(Some(id));
-                                                picked.set(true);
-                                            },
-                                            task,
-                                        }
-                                    }
-                                }
-                            }
+                            li { key: "{task.id}", class: "kit-tb__row", {task_card(task.clone(), shown_state)} }
                         }
                     }
                 }
@@ -874,7 +812,7 @@ pub fn AgentTaskBoard(
                         let tools = task.tool_count.unwrap_or(0);
                         let time = duration_text(live_seconds(&task, now));
                         let description = task.entry_description.clone().unwrap_or_default();
-                        let actions = actions_for_panel(task.task_state);
+                        let actions = actions_for(task.task_state);
                         rsx! {
                             aside { class: "kit-tb__panel", "aria-label": "Open task", "data-picked": picked().then_some("true"),
                                 div { class: "kit-tb__panel-head",

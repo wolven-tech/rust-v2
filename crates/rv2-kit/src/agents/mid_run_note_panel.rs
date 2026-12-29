@@ -134,13 +134,7 @@ pub fn advance(now_ms: u64, state: RunState) -> u64 {
 
 /// `m:ss`, with the hours in front past one hour.
 pub fn format_clock(ms: u64) -> String {
-    let total = ms / 1000;
-    let (h, m, s) = (total / 3600, total / 60 % 60, total % 60);
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
+    crate::internal::text::clock_secs(ms / 1000)
 }
 
 /// A done step shows its duration; the active step shows its live elapsed

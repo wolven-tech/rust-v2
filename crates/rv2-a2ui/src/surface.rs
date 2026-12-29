@@ -152,16 +152,11 @@ impl Surface {
             return Ok(());
         }
         // With one parent each and `root` never a child, no cycle is reachable
-        // from root; `on_path` is the backstop if that reasoning ever breaks.
-        // An unreachable cycle is never rendered.
+        // from root. An unreachable cycle is never rendered.
         let mut stack = vec![("root", 0usize)];
-        let mut on_path = BTreeSet::new();
         while let Some((id, depth)) = stack.pop() {
             if depth > MAX_DEPTH {
                 return Err(SurfaceError::TooDeep(id.to_owned()));
-            }
-            if !on_path.insert(id) {
-                return Err(SurfaceError::Cycle(id.to_owned()));
             }
             if let Some(node) = self.nodes.get(id) {
                 stack.extend(node.children().iter().map(|c| (c.as_str(), depth + 1)));

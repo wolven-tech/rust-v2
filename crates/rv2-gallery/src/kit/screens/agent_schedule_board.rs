@@ -8,13 +8,13 @@ use rv2_kit::screens::agent_schedule_board::{
 fn sched(
     id: &str,
     name: &str,
-    now: u64,
+    cadence: &str,
     past: &[(i64, MarkState)],
     upcoming: &[i64],
     paused: bool,
     last: Outcome,
 ) -> ScheduleRecord {
-    let at = |minutes: i64| (now as i64 + minutes * 60_000) as u64;
+    let at = |minutes: i64| (NOW_MS as i64 + minutes * 60_000) as u64;
     let mut run_times: Vec<RunTime> = past
         .iter()
         .map(|(minutes, state)| RunTime {
@@ -33,7 +33,7 @@ fn sched(
         entry_name: name.into(),
         project_name: Some("Support".into()),
         brief_summary: Some("Summarise the ticket queue".into()),
-        cadence_text: "Every 2 hours".into(),
+        cadence_text: cadence.into(),
         run_times,
         duration_seconds: Some(900),
         is_paused: paused,
@@ -52,74 +52,70 @@ pub fn AgentScheduleBoardDemo() -> Element {
     // A live clock would re-key every Skip button each tick: run times are
     // absolute, so they must not be rebuilt from the moving gallery clock.
     let now = NOW_MS;
-    let mut digest = sched(
-        "digest",
-        "Daily digest",
-        now,
-        &[(-120, MarkState::Failed)],
-        &[420],
-        false,
-        Outcome::Failed,
-    );
-    digest.cadence_text = "Daily at 09:00".into();
-    let mut churn = sched(
-        "churn",
-        "Churn watch",
-        now,
-        &[(-60, MarkState::Done)],
-        &[360],
-        false,
-        Outcome::Done,
-    );
-    churn.cadence_text = "Every 6 hours".into();
-    let mut billing = sched(
-        "billing",
-        "Billing check",
-        now,
-        &[],
-        &[480, 600],
-        false,
-        Outcome::Done,
-    );
-    billing.cadence_text = "Every hour".into();
-    let mut qa = sched("qa", "QA sweep", now, &[], &[540], false, Outcome::Done);
-    qa.cadence_text = "Weekdays at 08:30".into();
-    let mut review = sched(
-        "review",
-        "Weekly review",
-        now,
-        &[],
-        &[60, 180],
-        true,
-        Outcome::Done,
-    );
-    review.cadence_text = "Mondays at 10:00".into();
-    let mut triage = sched(
-        "tri",
-        "Triage",
-        now,
-        &[(-180, MarkState::Done)],
-        &[150],
-        false,
-        Outcome::Done,
-    );
-    triage.cadence_text = "Every 3 hours".into();
     let schedules = vec![
         sched(
             "sum",
             "Ticket summary",
-            now,
+            "Every 2 hours",
             &[(-240, MarkState::Done)],
             &[45, 105, 165, 225, 285],
             false,
             Outcome::Done,
         ),
-        triage,
-        digest,
-        churn,
-        billing,
-        qa,
-        review,
+        sched(
+            "tri",
+            "Triage",
+            "Every 3 hours",
+            &[(-180, MarkState::Done)],
+            &[150],
+            false,
+            Outcome::Done,
+        ),
+        sched(
+            "digest",
+            "Daily digest",
+            "Daily at 09:00",
+            &[(-120, MarkState::Failed)],
+            &[420],
+            false,
+            Outcome::Failed,
+        ),
+        sched(
+            "churn",
+            "Churn watch",
+            "Every 6 hours",
+            &[(-60, MarkState::Done)],
+            &[360],
+            false,
+            Outcome::Done,
+        ),
+        sched(
+            "billing",
+            "Billing check",
+            "Every hour",
+            &[],
+            &[480, 600],
+            false,
+            Outcome::Done,
+        ),
+        sched(
+            "qa",
+            "QA sweep",
+            "Weekdays at 08:30",
+            &[],
+            &[540],
+            false,
+            Outcome::Done,
+        ),
+        sched(
+            "review",
+            "Weekly review",
+            "Mondays at 10:00",
+            &[],
+            &[60, 180],
+            true,
+            Outcome::Done,
+        ),
     ];
     let mut last = use_signal(|| "no callback yet".to_string());
     rsx! {

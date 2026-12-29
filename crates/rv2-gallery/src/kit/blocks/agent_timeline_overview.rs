@@ -1,12 +1,10 @@
-use crate::kit::blocks::MIN;
+use crate::kit::blocks::{MIN, inbox_actions};
 use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
 #[component]
 pub fn TimelineItem() -> Element {
-    use rv2_kit::blocks::agent_fleet_overview::{
-        AgentStatus, InboxAction, InboxItem, InboxKind, StatusFilter,
-    };
+    use rv2_kit::blocks::agent_fleet_overview::{AgentStatus, InboxItem, InboxKind, StatusFilter};
     use rv2_kit::blocks::agent_timeline_overview::*;
     let mut filter = use_signal(StatusFilter::default);
     let mut spot = use_signal(|| None::<String>);
@@ -146,16 +144,7 @@ pub fn TimelineItem() -> Element {
             title: "Ship the release notes?".into(),
             detail: "Copy passed review. Publish to the blog?".into(),
             waiting_secs: 14 * 60,
-            actions: vec![
-                InboxAction {
-                    id: "approve".into(),
-                    label: "Approve".into(),
-                },
-                InboxAction {
-                    id: "reject".into(),
-                    label: "Reject".into(),
-                },
-            ],
+            actions: inbox_actions(&[("approve", "Approve"), ("reject", "Reject")]),
         },
         InboxItem {
             id: "i2".into(),
@@ -164,10 +153,7 @@ pub fn TimelineItem() -> Element {
             title: "Invoice batch stopped".into(),
             detail: "Ledger rejected row 212: tax code missing".into(),
             waiting_secs: 6 * 60,
-            actions: vec![InboxAction {
-                id: "retry".into(),
-                label: "Retry".into(),
-            }],
+            actions: inbox_actions(&[("retry", "Retry")]),
         },
         InboxItem {
             id: "i3".into(),
@@ -176,16 +162,7 @@ pub fn TimelineItem() -> Element {
             title: "Raise the alert threshold?".into(),
             detail: "The error budget is at 80% for the week.".into(),
             waiting_secs: 11 * 60,
-            actions: vec![
-                InboxAction {
-                    id: "approve".into(),
-                    label: "Approve".into(),
-                },
-                InboxAction {
-                    id: "reject".into(),
-                    label: "Reject".into(),
-                },
-            ],
+            actions: inbox_actions(&[("approve", "Approve"), ("reject", "Reject")]),
         },
     ];
     let mut agents_sig = use_signal(|| agents.clone());

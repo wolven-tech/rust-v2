@@ -24,12 +24,7 @@ fn safe_destination(href: &str) -> bool {
             && !href.contains('\\')
             && !href.chars().any(char::is_control);
     }
-    url::Url::parse(href).is_ok_and(|url| {
-        url.scheme() == "https"
-            && url.host_str().is_some()
-            && url.username().is_empty()
-            && url.password().is_none()
-    })
+    crate::affiliate::https_url(href)
 }
 
 /// A guide with optional product-owned advertising and partner placements.

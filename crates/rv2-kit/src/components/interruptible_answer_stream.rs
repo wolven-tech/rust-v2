@@ -17,6 +17,8 @@
 
 use dioxus::prelude::*;
 
+use crate::agents::agent_clash_map::{accent_slot, monogram};
+use crate::internal::text::group_thousands;
 use crate::internal::{KIT_CSS, class_list, copy_to_clipboard, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/interruptible-answer-stream.css");
@@ -322,18 +324,6 @@ pub fn meta_line(meta: &StreamMeta) -> Option<String> {
     }
 }
 
-fn group_thousands(value: u64) -> String {
-    let digits = value.to_string();
-    let mut out = String::new();
-    for (index, ch) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
-}
-
 fn render_part(index: usize, part: BodyPart, caret: bool) -> Element {
     match part {
         BodyPart::Paragraph(words) => rsx! {
@@ -487,15 +477,8 @@ pub fn InterruptibleAnswerStream(
     let error_line = error_message
         .clone()
         .unwrap_or_else(|| "The answer stopped early.".to_string());
-    let mark = agent
-        .name
-        .chars()
-        .find(|c| c.is_alphabetic())
-        .map_or_else(|| "?".to_string(), |c| c.to_uppercase().to_string());
-    let tone = agent.id.bytes().fold(0u32, |hash, b| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 6
-        + 1;
+    let mark = monogram(&agent.name);
+    let tone = accent_slot(&agent.id);
     let mark_style = match &agent.color {
         Some(colour) => format!("--isa-colour: {colour};"),
         None => format!("--isa-colour: var(--kit-id-{tone});"),

@@ -26,11 +26,10 @@ pub fn MultiSelectLookupDemo() -> Element {
     use rv2_kit::components::multi_select_lookup::{LookupOption, MultiSelectLookup};
     let mut last = use_signal(String::new);
     let mut picked = use_signal(|| vec!["ben".to_string()]);
-    let options = approver_options;
     rsx! {
         Item { slug: "multi-select-lookup", name: "MultiSelectLookup",
             MultiSelectLookup {
-                option_list: options(),
+                option_list: approver_options(),
                 selected_values: Some(picked()),
                 field_caption: Some("Approvers".to_string()),
                 empty_hint: "Add approvers",
@@ -42,7 +41,7 @@ pub fn MultiSelectLookupDemo() -> Element {
             div { class: "gl-out", "data-out": "multi-select-lookup", "{last()}" }
             div { class: "gl-open-demo", style: "min-height: 560px;",
                 MultiSelectLookup {
-                    option_list: options(),
+                    option_list: approver_options(),
                     selected_values: Some(vec!["ben".to_string(), "dana".to_string()]),
                     field_caption: Some("Approvers".to_string()),
                     empty_hint: "Add approvers",

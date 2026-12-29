@@ -1,10 +1,10 @@
 use crate::common::{render, rule_body};
 use dioxus::prelude::*;
 use rv2_kit::screens::assistant_chat_sidebars::{
-    ApprovalMode, AssistantChatSidebars, ChatItem, ChatMessage, OutputFile, OutputKind,
-    OutputKind as SidebarOutputKind, Project, SearchState, SearchStep, Section,
-    Section as RailSection, cell_ref, clamp_work_width, control_target, group_chats, is_phone,
-    policy_for, search_summary, sheet_rows, visible_chats,
+    ApprovalMode, AssistantChatSidebars, ChatItem, ChatMessage, OutputFile, OutputKind, Project,
+    SearchState, SearchStep, Section, cell_ref, clamp_work_width, control_target, group_chats,
+    is_phone, middle_truncate, policy_for, search_summary, section_glyph, sheet_presented,
+    sheet_rows, visible_chats,
 };
 
 fn sidebars_phone_rest() -> Element {
@@ -160,7 +160,6 @@ fn top_bar_and_work_control_are_hidden_outside_the_narrow_layout() {
 
 #[test]
 fn work_sheet_at_phone_width_is_a_sheet_and_on_desktop_a_column() {
-    use rv2_kit::screens::assistant_chat_sidebars::sheet_presented;
     assert!(sheet_presented(true, None));
     assert!(sheet_presented(true, Some((0.0, 390.0))));
     assert!(!sheet_presented(true, Some((0.0, 1280.0))));
@@ -169,7 +168,6 @@ fn work_sheet_at_phone_width_is_a_sheet_and_on_desktop_a_column() {
 
 #[test]
 fn long_output_name_keeps_its_extension_and_cuts_the_middle() {
-    use rv2_kit::screens::assistant_chat_sidebars::middle_truncate;
     let short = middle_truncate("quarterly-revenue-forecast-final-v2.xlsx", 26);
     assert_eq!(short.chars().count(), 26);
     assert!(short.starts_with("quarterly-"));
@@ -180,9 +178,6 @@ fn long_output_name_keeps_its_extension_and_cuts_the_middle() {
 
 #[test]
 fn open_work_sheet_puts_close_first_and_marks_the_rail_list_and_conversation_inert() {
-    use rv2_kit::screens::assistant_chat_sidebars::{
-        AssistantChatSidebars, OutputFile, OutputKind,
-    };
     fn app() -> Element {
         rsx! {
             AssistantChatSidebars {
@@ -206,7 +201,7 @@ fn open_work_sheet_puts_close_first_and_marks_the_rail_list_and_conversation_ine
 }
 
 fn sidebars_at_rest() -> Element {
-    let section = |id: &str, label: &str, icon: &str| RailSection {
+    let section = |id: &str, label: &str, icon: &str| Section {
         id: id.into(),
         entry_label: label.into(),
         icon_key: icon.into(),
@@ -268,12 +263,12 @@ fn sidebars_at_rest() -> Element {
             output_list: vec![
                 OutputFile {
                     entry_name: "hosting-summary.md".into(),
-                    output_kind: SidebarOutputKind::Document,
+                    output_kind: OutputKind::Document,
                     content: "Plan A.\n\nPlan B.".into(),
                 },
                 OutputFile {
                     entry_name: "pricing-sheet.xlsx".into(),
-                    output_kind: SidebarOutputKind::Sheet,
+                    output_kind: OutputKind::Sheet,
                     content: "Plan, Monthly, Seats, Region\nStarter, 49, 5, EU\nTeam, 79, 25, EU\nBusiness, 149, 80, EU\nEnterprise, 399, 500, EU".into(),
                 },
             ],
@@ -384,7 +379,6 @@ fn work_area_width_and_approval_mapping() {
 
 #[test]
 fn section_rail_glyphs_by_key_and_falls_back_to_none() {
-    use rv2_kit::screens::assistant_chat_sidebars::section_glyph;
     assert!(section_glyph("chat").is_some());
     assert!(section_glyph("folder").is_some());
     assert!(section_glyph("reports").is_some());

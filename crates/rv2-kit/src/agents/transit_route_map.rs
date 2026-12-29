@@ -411,6 +411,13 @@ pub fn visits(model: &Model, si: usize) -> Vec<(usize, usize)> {
     out
 }
 
+/// Each route that visits stop `si`, once, in route order.
+pub fn routes_through(model: &Model, si: usize) -> Vec<usize> {
+    let mut routes: Vec<usize> = visits(model, si).into_iter().map(|(r, _)| r).collect();
+    routes.dedup();
+    routes
+}
+
 fn state_of(model: &Model, si: usize) -> StopState {
     match model.stations[si].status {
         Some(StationStatus::Failed) => return StopState::Failed,
@@ -476,7 +483,7 @@ pub fn join_names(names: &[String]) -> String {
 
 fn route_names(model: &Model, si: usize) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
-    for (r, _) in visits(model, si) {
+    for r in routes_through(model, si) {
         let name = model.routes[r].name.clone();
         if !names.contains(&name) {
             names.push(name);

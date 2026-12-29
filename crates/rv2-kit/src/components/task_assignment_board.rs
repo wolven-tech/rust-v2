@@ -14,6 +14,7 @@
 
 use dioxus::prelude::*;
 
+use crate::components::series_trend_chart::non_negative;
 use crate::internal::{KIT_CSS, class_list, sleep};
 
 const CSS: Asset = asset!("/assets/task-assignment-board.css");
@@ -52,14 +53,6 @@ pub struct Proposal {
     pub worker_id: String,
 }
 
-fn minutes(value: f64) -> f64 {
-    if value.is_finite() && value > 0.0 {
-        value
-    } else {
-        0.0
-    }
-}
-
 /// Items queued for a worker, in order.
 pub fn queue_for<'a>(items: &'a [WorkItem], worker_id: &str) -> Vec<&'a WorkItem> {
     items
@@ -82,21 +75,16 @@ pub fn unassigned<'a>(items: &'a [WorkItem], workers: &[Worker]) -> Vec<&'a Work
 /// `now + busy + queued estimates`, in minutes after midnight.
 pub fn busy_until(clock_minutes: f64, worker: &Worker, queue: &[&WorkItem]) -> f64 {
     clock_minutes
-        + minutes(worker.busy_minutes)
+        + non_negative(worker.busy_minutes)
         + queue
             .iter()
-            .map(|i| minutes(i.estimate_minutes))
+            .map(|i| non_negative(i.estimate_minutes))
             .sum::<f64>()
 }
 
 /// Cost of the minutes a worker still owes: remaining busy time plus queued estimates, at its rate.
 pub fn queued_cost(worker: &Worker, queue: &[&WorkItem]) -> f64 {
-    let owed = minutes(worker.busy_minutes)
-        + queue
-            .iter()
-            .map(|i| minutes(i.estimate_minutes))
-            .sum::<f64>();
-    owed * minutes(worker.cost_per_minute)
+    busy_until(0.0, worker, queue) * non_negative(worker.cost_per_minute)
 }
 
 /// Assigns (or unassigns with `None`) a work item.
@@ -118,10 +106,10 @@ pub fn least_busy(workers: &[Worker], items: &[WorkItem]) -> Option<String> {
     workers
         .iter()
         .map(|w| {
-            let owed = minutes(w.busy_minutes)
+            let owed = non_negative(w.busy_minutes)
                 + queue_for(items, &w.worker_id)
                     .iter()
-                    .map(|i| minutes(i.estimate_minutes))
+                    .map(|i| non_negative(i.estimate_minutes))
                     .sum::<f64>();
             (owed, w.worker_id.clone())
         })
@@ -155,7 +143,7 @@ pub fn move_highlight(len: usize, current: usize, down: bool) -> usize {
 
 /// `09:05` for minutes after midnight.
 pub fn clock(minute: f64) -> String {
-    let total = minutes(minute).round() as u64 % 1440;
+    let total = non_negative(minute).round() as u64 % 1440;
     format!("{:02}:{:02}", total / 60, total % 60)
 }
 

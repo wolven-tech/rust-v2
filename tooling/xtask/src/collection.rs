@@ -103,21 +103,7 @@ pub fn collection() -> Fallible {
     ])?;
 
     step("hydrated collection");
-    fast(&[
-        "build",
-        "--package",
-        "web",
-        "--platform",
-        "web",
-        "--release",
-        "--ssg",
-        "--fullstack",
-        "true",
-        "--force-sequential",
-        "true",
-        "--debug-symbols",
-        "false",
-    ])?;
+    fast(crate::cloudflare::WEB_RELEASE_ARGS)?;
 
     step("release files");
     let last_modified = match std::env::var("PUBLIC_LAST_MODIFIED") {

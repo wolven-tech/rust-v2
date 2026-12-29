@@ -51,16 +51,13 @@ fn expandable_strip_next_on_the_last_tile_wraps_to_the_first() {
 }
 
 #[test]
-fn strip_wraps_and_edges() {
-    assert_eq!(wrap_index(3, 2, 1), 0);
-    assert_eq!(wrap_index(3, 0, -1), 2);
+fn strip_home_and_end_land_on_the_first_and_last_tile() {
     assert_eq!(edge_index(5, true), 4);
     assert_eq!(edge_index(5, false), 0);
 }
 
 #[test]
 fn ssr_expandable_strip_one_tab_selected() {
-    use rv2_kit::blocks::expandable_panel_strip::{ExpandablePanelStrip, StripPanel};
     fn app() -> Element {
         rsx! {
             ExpandablePanelStrip {

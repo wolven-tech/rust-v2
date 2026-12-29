@@ -12,7 +12,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, copy_to_clipboard, next_id, sleep};
+use crate::internal::{KIT_CSS, class_list, copy_to_clipboard, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/grounded-reply.css");
 /// Source cards shown before the "+N" tile.
@@ -260,21 +260,17 @@ pub fn GroundedReply(
     let heading_count = format!("{source_count} {source_noun}");
     let streaming = is_still_writing || (reveal_animated && shown_words() < total_words);
     let finished = !streaming && !reading;
-    let root_class = if root_class.is_empty() {
-        "kit-gr".to_string()
-    } else {
-        format!("kit-gr {root_class}")
-    };
+    let root_class = class_list("kit-gr", &root_class);
     let surface_attr = if raised_surface { "raised" } else { "inherit" };
     let current_open = open_source();
-    let cards: Vec<(String, String, String, String, bool, bool)> = source_entries
+    let cards: Vec<(String, usize, String, String, bool, bool)> = source_entries
         .iter()
         .enumerate()
         .take(VISIBLE_CARDS)
         .map(|(index, entry)| {
             (
                 entry.entry_id.clone(),
-                format!("{}", index + 1),
+                index,
                 entry.chip_text.clone(),
                 format!("Source {}: {}", index + 1, entry.chip_text),
                 current_open == Some(index),
@@ -360,23 +356,19 @@ pub fn GroundedReply(
                 span { class: "kit-gr__count", "{heading_count}" }
             }
             ul { class: "kit-gr__sources", aria_label: "Sources",
-                for (entry_key, number, chip, card_label, expanded, highlighted) in cards {
+                for (entry_key, index, chip, card_label, expanded, highlighted) in cards {
                     li { key: "{entry_key}",
                         button {
                             r#type: "button",
-                            id: "{key_focus_id}-src-{number}",
+                            id: source_card_id(&key_focus_id, index),
                             class: "kit-gr__card",
                             aria_label: "{card_label}",
                             "aria-expanded": if expanded { "true" } else { "false" },
                             "data-highlight": if highlighted { "true" } else { "false" },
-                            onmouseenter: {
-                                let index: usize = number.parse::<usize>().unwrap_or(1) - 1;
-                                move |_| hover_source.set(Some(index))
-                            },
+                            onmouseenter: move |_| hover_source.set(Some(index)),
                             onmouseleave: move |_| hover_source.set(None),
                             onclick: {
-                                let index: usize = number.parse::<usize>().unwrap_or(1) - 1;
-                                let card_id = format!("{key_focus_id}-src-{index}");
+                                let card_id = source_card_id(&key_focus_id, index);
                                 move |_| {
                                     if open_source() == Some(index) {
                                         open_source.set(None);
@@ -386,7 +378,7 @@ pub fn GroundedReply(
                                     }
                                 }
                             },
-                            span { class: "kit-gr__card-chip", "{number}" }
+                            span { class: "kit-gr__card-chip", "{index + 1}" }
                             span { class: "kit-gr__card-text", "{chip}" }
                         }
                     }
@@ -575,7 +567,14 @@ fn render_block(
             Inline::Strong(text) => nodes.push(rsx! { strong { key: "{run_key}", "{text}" } }),
             Inline::Cite(numbers) => {
                 for number in valid_cites(&numbers, source_count) {
-                    nodes.push(render_marker(number, sources, id, open_source, opener));
+                    let marker_id = format!("{run_key}-cite-{number}");
+                    nodes.push(render_marker(
+                        number,
+                        sources,
+                        marker_id,
+                        open_source,
+                        opener,
+                    ));
                 }
             }
         }
@@ -587,17 +586,23 @@ fn render_block(
     }
 }
 
+/// The DOM id of the card for source `index` (0-based); its chip shows `index + 1`.
+fn source_card_id(root: &str, index: usize) -> String {
+    format!("{root}-src-{index}")
+}
+
+/// A citation marker. `marker_id` is unique per run and number, so a source cited twice gets two
+/// ids; Escape from the preview returns focus to the marker that opened it.
 fn render_marker(
     number: usize,
     sources: &[SourceEntry],
-    id: &str,
+    marker_id: String,
     mut open_source: Signal<Option<usize>>,
     mut opener: Signal<String>,
 ) -> Element {
     let index = number - 1;
     let label = format!("Source {number}: {}", sources[index].chip_text);
-    let marker_id = format!("{id}-cite-{number}-{index}");
-    let opener_id = format!("{id}-src-{index}");
+    let opener_id = marker_id.clone();
     let text = number.to_string();
     let expanded = if open_source() == Some(index) {
         "true"

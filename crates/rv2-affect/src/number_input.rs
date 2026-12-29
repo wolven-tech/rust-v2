@@ -13,7 +13,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, sleep};
+use crate::dom::{class_list, forward, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/number-input.css");
 
@@ -81,13 +81,7 @@ pub fn format_value(value: f64, max_fraction_digits: usize) -> String {
         Some((int, frac)) => (int, frac.trim_end_matches('0')),
         None => (rest, ""),
     };
-    let mut grouped = String::new();
-    for (i, ch) in int_part.chars().enumerate() {
-        if i > 0 && (int_part.len() - i) % 3 == 0 {
-            grouped.push(',');
-        }
-        grouped.push(ch);
-    }
+    let grouped = crate::dom::group_digit_str(int_part);
     let zero = grouped == "0" && frac_part.is_empty();
     let sign = if zero { "" } else { sign };
     if frac_part.is_empty() {
@@ -331,16 +325,8 @@ pub fn NumberInput(
                             handler.call(event);
                         }
                     },
-                    onchange: move |event| {
-                        if let Some(handler) = &onchange {
-                            handler.call(event);
-                        }
-                    },
-                    onfocus: move |event| {
-                        if let Some(handler) = &onfocus {
-                            handler.call(event);
-                        }
-                    },
+                    onchange: forward(onchange),
+                    onfocus: forward(onfocus),
                     onblur: move |event: FocusEvent| {
                         commit();
                         if let Some(handler) = &onblur {

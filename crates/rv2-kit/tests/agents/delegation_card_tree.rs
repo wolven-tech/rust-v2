@@ -272,3 +272,17 @@ fn workspace_switcher_is_a_closed_listbox_button_showing_the_active_workspace() 
     assert!(html.contains("Search"));
     assert!(!html.contains("role=\"listbox\""));
 }
+
+fn two_boards() -> Element {
+    rsx! {
+        {board()}
+        {board()}
+    }
+}
+
+#[test]
+fn two_trees_sharing_agent_ids_share_no_element_id() {
+    let html = render(two_boards);
+    assert!(html.contains("kit-delg"));
+    assert_eq!(crate::common::duplicate_ids(&html), Vec::<String>::new());
+}

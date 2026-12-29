@@ -11,14 +11,14 @@
 //! Ask first and Paused map to auto, ask and off.
 //! Design choice: Disconnect needs a second press on the same button. Calls the
 //! tool made stay in the table.
-//! Design choice: arrow keys move focus between cards in display order.
+//! Design choice: the chart is one tab stop; arrow keys move focus between cards
+//! in display order.
 //! Design choice: a running call draws a flowing highlight on its connector; the
 //! card's label says "running" so reduced motion loses no information.
 //! Design choice: the call table is resized from its top edge by drag or by the
 //! arrow keys on the grip, between 120 px and 640 px and never past half the
 //! viewport. Columns drop with the table's width: run first, then input and tokens.
 //! Design choice: below 480 px the open tool is a sheet from below with a Back button.
-//! Not implemented: a single tab stop for the chart. Every card is a tab stop.
 //! Browser checks: a paused agent shows Paused and no new rows appear; a changed
 //! access updates the badge; Approve on a waiting call calls `on_resolve`; the
 //! second Disconnect press removes the card and keeps its calls; the failed-calls
@@ -230,19 +230,7 @@ pub fn card_order(tools: &[ToolInfo]) -> Vec<String> {
     tools.iter().map(|t| t.id.clone()).collect()
 }
 
-/// The id `delta` cards from `current`, clamped at both ends.
-pub fn move_card(order: &[String], current: Option<&str>, delta: isize) -> Option<String> {
-    if order.is_empty() {
-        return None;
-    }
-    let last = order.len() as isize - 1;
-    let next = match current.and_then(|id| order.iter().position(|o| o == id)) {
-        Some(index) => (index as isize + delta).clamp(0, last),
-        None if delta >= 0 => 0,
-        None => last,
-    };
-    Some(order[next as usize].clone())
-}
+pub use super::agent_action_log::move_index as move_card;
 
 /// `19 Nov 2026 14:03`, in UTC.
 pub fn clock_text(ms: u64) -> String {
@@ -345,23 +333,14 @@ pub fn AgentToolExplorer(
         "Pause agent"
     };
     let waiting = calls.iter().any(|c| c.call_state == CallState::Waiting);
-    let state_word = if paused {
-        "Paused"
+    let (state_word, state_key) = if paused {
+        ("Paused", "paused")
     } else if waiting {
-        "Needs you"
+        ("Needs you", "needs-you")
     } else if is_live {
-        "Working"
+        ("Working", "working")
     } else {
-        "Idle"
-    };
-    let state_key = if paused {
-        "paused"
-    } else if waiting {
-        "needs-you"
-    } else if is_live {
-        "working"
-    } else {
-        "idle"
+        ("Idle", "idle")
     };
     let armed = disconnect_armed();
     let open_now = open_call();
@@ -929,9 +908,6 @@ pub fn AgentToolExplorer(
 
             if paused {
                 p { class: "kit-ate__meta", "The agent is paused. No new calls start until it resumes." }
-            }
-            if let Some(agent) = agent_id {
-                input { r#type: "hidden", value: "{agent}" }
             }
             p { class: "kit-sr", role: "status", "aria-live": "polite", "{announce}" }
         }

@@ -12,7 +12,8 @@
 //! (on a 15-minute grid) that lowers the day's peak most; it never raises it.
 //! Design choice: a run counts as active at a deadline while it is within
 //! twice its tail half-life after its peak.
-//! Design choice: drag measures the track width once, on pointer down.
+//! Design choice: drag measures the track width once, on pointer down, and starts once the
+//! measure resolves: a drag scaled by a stale width moves the run faster than the pointer.
 //! Design choice: each run's number is shown beside its curve and in its row, so
 //! runs are told apart without colour.
 //! Browser checks: the curve easing after moves, the hatched overflow, the
@@ -21,6 +22,7 @@
 
 use dioxus::prelude::*;
 
+use crate::components::series_trend_chart::non_negative;
 use crate::internal::focus_on_mount;
 use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id};
 
@@ -89,14 +91,6 @@ pub struct Deadline {
     pub marker_label: String,
 }
 
-fn finite_nonneg(value: f64) -> f64 {
-    if value.is_finite() && value > 0.0 {
-        value
-    } else {
-        0.0
-    }
-}
-
 /// Starts outside the day are pulled back into it; NaN counts as midnight.
 pub fn clamp_start(minute: f64) -> f64 {
     if minute.is_finite() {
@@ -120,9 +114,9 @@ pub fn run_load(run: &PlannedRun, minute: f64) -> f64 {
     if minute < start {
         return 0.0;
     }
-    let peak = finite_nonneg(run.peak_tokens_per_min);
-    let rise = finite_nonneg(run.rise_minutes);
-    let half = finite_nonneg(run.tail_half_life_minutes);
+    let peak = non_negative(run.peak_tokens_per_min);
+    let rise = non_negative(run.rise_minutes);
+    let half = non_negative(run.tail_half_life_minutes);
     let elapsed = minute - start;
     if rise > 0.0 && elapsed < rise {
         return peak * elapsed / rise;
@@ -244,8 +238,7 @@ pub fn active_at(runs: &[PlannedRun], minute: f64) -> Vec<String> {
     runs.iter()
         .filter(|r| {
             let start = clamp_start(r.start_minute);
-            let span =
-                finite_nonneg(r.rise_minutes) + 2.0 * finite_nonneg(r.tail_half_life_minutes);
+            let span = non_negative(r.rise_minutes) + 2.0 * non_negative(r.tail_half_life_minutes);
             minute >= start && minute < start + span
         })
         .map(|r| r.run_name.clone())
@@ -386,7 +379,7 @@ pub fn QuotaLoadScheduler(
     };
 
     let slot_of = |index: usize| index % 6 + 1;
-    let mut run_lines: Vec<(usize, String)> = Vec::new();
+    let mut run_lines: Vec<(String, usize, String)> = Vec::new();
     let mut run_tags: Vec<(usize, String, String)> = Vec::new();
     for (index, run) in runs.iter().enumerate() {
         if !applies(run.run_days, day_kind) {
@@ -396,6 +389,7 @@ pub fn QuotaLoadScheduler(
         let own = display_curve(&values, window);
         let (own_peak, own_value) = peak_of(&own);
         run_lines.push((
+            run.run_id.clone(),
             slot_of(index),
             points(own.iter().copied().enumerate(), scale),
         ));
@@ -607,8 +601,8 @@ pub fn QuotaLoadScheduler(
                         if !overflow.is_empty() {
                             path { class: "kit-quota__overflow", d: "{overflow}", fill: "url(#{hatch_id})" }
                         }
-                        for (slot, line) in run_lines.iter() {
-                            polyline { key: "{slot}-{line.len()}", class: "kit-quota__run", "data-slot": "{slot}", points: "{line}", fill: "none" }
+                        for (run_id, slot, line) in run_lines.iter() {
+                            polyline { key: "{run_id}-{line.len()}", class: "kit-quota__run", "data-slot": "{slot}", points: "{line}", fill: "none" }
                         }
                         polyline { class: "kit-quota__total", "data-part": total_part, points: "{total_line}", fill: "none" }
                         if let Some(line) = measured_line.as_ref() {
@@ -656,8 +650,8 @@ pub fn QuotaLoadScheduler(
                                 if locked { ", started" } else { "" }
                             );
                             let left = x_of(index_of(run.start_minute));
-                            let span_pct = (finite_nonneg(run.rise_minutes)
-                                + 2.0 * finite_nonneg(run.tail_half_life_minutes))
+                            let span_pct = (non_negative(run.rise_minutes)
+                                + 2.0 * non_negative(run.tail_half_life_minutes))
                                 / (DAY - 1) as f64
                                 * 100.0;
                             let bar_style = format!(
@@ -723,18 +717,18 @@ pub fn QuotaLoadScheduler(
                                             let x0 = event.client_coordinates().x;
                                             let element = drag_slider.clone();
                                             let measure = format!(
-                                                "document.getElementById({element:?})?.parentElement?.getBoundingClientRect().width || 600"
+                                                "return document.getElementById({element:?})?.parentElement?.getBoundingClientRect().width || 600;"
                                             );
+                                            let drag_id = drag_id.clone();
                                             spawn(async move {
                                                 let width = document::eval(&measure)
                                                     .await
                                                     .ok()
                                                     .and_then(|v| v.as_f64())
-                                                    .unwrap_or(600.0);
+                                                    .unwrap_or_else(|| *track_width.peek());
                                                 track_width.set(width);
+                                                drag.set(Some((drag_id, x0, start, width)));
                                             });
-                                            let width = track_width();
-                                            drag.set(Some((drag_id.clone(), x0, start, width)));
                                             }
                                         },
                                         onkeydown: {

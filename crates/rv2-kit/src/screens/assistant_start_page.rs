@@ -116,6 +116,18 @@ pub fn active_after_close(closed: usize, count_before: usize) -> usize {
     }
 }
 
+/// Index of the selected tab after the tab at `closed` is removed from `count_before` tabs while
+/// the tab at `active` was selected.
+pub fn active_index_after_close(closed: usize, active: usize, count_before: usize) -> usize {
+    if closed == active {
+        active_after_close(closed, count_before)
+    } else if closed < active {
+        active - 1
+    } else {
+        active
+    }
+}
+
 /// The start page: greeting, composer, tool shortcuts, apps, suggestions, and the work area.
 #[component]
 pub fn AssistantStartPage(
@@ -491,7 +503,12 @@ fn close_tab(
     let Some(index) = tabs.peek().iter().position(|t| t.id == tab_id) else {
         return;
     };
-    let next_index = active_after_close(index, before);
+    let active_index = tabs
+        .peek()
+        .iter()
+        .position(|t| t.id == *active.peek())
+        .unwrap_or(index);
+    let next_index = active_index_after_close(index, active_index, before);
     tabs.write().remove(index);
     if tabs.peek().is_empty() {
         area_open.set(false);

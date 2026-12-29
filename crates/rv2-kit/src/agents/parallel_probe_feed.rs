@@ -20,6 +20,8 @@
 
 use dioxus::prelude::*;
 
+use crate::agents::delegation_card_tree::accent_hue;
+use crate::agents::single_run_status_card::initial_of;
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/parallel-probe-feed.css");
@@ -161,14 +163,7 @@ pub fn toggle_filter(current: Option<&str>, clicked: &str) -> Option<String> {
 
 /// `"Ns ago"`, `"Nm ago"` or `"Nh ago"`; a result from after `clock_ms` reads as now.
 pub fn relative_text(found_ms: u64, clock_ms: u64) -> String {
-    let secs = clock_ms.saturating_sub(found_ms) / 1000;
-    if secs < 60 {
-        format!("{secs}s ago")
-    } else if secs < 3600 {
-        format!("{}m ago", secs / 60)
-    } else {
-        format!("{}h ago", secs / 3600)
-    }
+    crate::agents::parallel_span_timeline::format_ago(clock_ms.saturating_sub(found_ms))
 }
 
 /// The polite line for a result that has just appeared.
@@ -186,20 +181,6 @@ fn worker_name(workers: &[ProbeWorker], id: &str) -> String {
         .iter()
         .find(|w| w.id == id)
         .map_or_else(|| id.to_string(), |w| w.name.clone())
-}
-
-/// Stable hue (0..360) per worker id, so a worker keeps its tint across renders.
-fn worker_hue(id: &str) -> u32 {
-    id.bytes().fold(0u32, |hash, b| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 360
-}
-
-fn monogram(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_else(|| "?".to_string())
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -291,8 +272,8 @@ pub fn ParallelProbeFeed(
             WorkerRow {
                 id: w.id.clone(),
                 name: w.name.clone(),
-                initial: monogram(&w.name),
-                hue: worker_hue(&w.id),
+                initial: initial_of(&w.name),
+                hue: accent_hue(&w.id),
                 state_key: state.as_str(),
                 is_failed: state == WorkerState::Failed,
                 is_done: state == WorkerState::Done,
@@ -317,8 +298,8 @@ pub fn ParallelProbeFeed(
         .map(|result| ResultRow {
             title: result.title.clone(),
             worker: worker_name(&workers, &result.worker_id),
-            initial: monogram(&worker_name(&workers, &result.worker_id)),
-            hue: worker_hue(&result.worker_id),
+            initial: initial_of(&worker_name(&workers, &result.worker_id)),
+            hue: accent_hue(&result.worker_id),
             severity_key: result.severity.as_str(),
             severity_label: result.severity.label(),
             time: relative_text(result.found_ms, clock),

@@ -12,6 +12,7 @@
 use dioxus::prelude::*;
 
 use crate::dom::{class_list, next_id, sleep};
+use crate::popover::{glide_js, glide_release_js};
 
 const CSS: Asset = asset!("/assets/email-draft.css");
 
@@ -337,23 +338,11 @@ pub fn EmailDraft(
     let outer_for_sync = outer_id.clone();
     let inner_for_sync = inner_id.clone();
     use_effect(move || {
-        document::eval(&format!(
-            "const o = document.getElementById({outer_for_sync:?});
-             const i = document.getElementById({inner_for_sync:?});
-             if (!o || !i) return;
-             const sync = () => {{ o.style.height = i.offsetHeight + 'px'; }};
-             sync();
-             const ro = new ResizeObserver(sync);
-             ro.observe(i);
-             requestAnimationFrame(() => o.setAttribute('data-smooth', ''));
-             o.__sync = ro;"
-        ));
+        document::eval(&glide_js(&outer_for_sync, &inner_for_sync));
     });
     let outer_for_drop = outer_id.clone();
     use_drop(move || {
-        document::eval(&format!(
-            "document.getElementById({outer_for_drop:?})?.__sync?.disconnect();"
-        ));
+        document::eval(&glide_release_js(&outer_for_drop));
     });
 
     let current_to = to();

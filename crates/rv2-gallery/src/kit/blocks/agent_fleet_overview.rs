@@ -1,4 +1,4 @@
-use crate::kit::blocks::MIN;
+use crate::kit::blocks::{MIN, inbox_actions};
 use crate::kit::{Item, NOW_MS};
 use dioxus::prelude::*;
 
@@ -104,16 +104,7 @@ pub fn FleetItem() -> Element {
             title: "Send the launch email to 240 accounts?".into(),
             detail: "The list is final and the send window opens at 10 AM.".into(),
             waiting_secs: 840,
-            actions: vec![
-                InboxAction {
-                    id: "reject".into(),
-                    label: "Reject".into(),
-                },
-                InboxAction {
-                    id: "approve".into(),
-                    label: "Approve".into(),
-                },
-            ],
+            actions: inbox_actions(&[("reject", "Reject"), ("approve", "Approve")]),
         },
         InboxItem {
             id: "i2".into(),
@@ -122,16 +113,7 @@ pub fn FleetItem() -> Element {
             title: "Rotate the webhook secret now?".into(),
             detail: "The old secret stays valid for 24 hours after rotation.".into(),
             waiting_secs: 660,
-            actions: vec![
-                InboxAction {
-                    id: "reject".into(),
-                    label: "Reject".into(),
-                },
-                InboxAction {
-                    id: "approve".into(),
-                    label: "Approve".into(),
-                },
-            ],
+            actions: inbox_actions(&[("reject", "Reject"), ("approve", "Approve")]),
         },
         InboxItem {
             id: "i3".into(),
@@ -140,16 +122,7 @@ pub fn FleetItem() -> Element {
             title: "Reply draft blocked by policy check".into(),
             detail: "The draft quotes a price that is not in the approved list.".into(),
             waiting_secs: 360,
-            actions: vec![
-                InboxAction {
-                    id: "retry".into(),
-                    label: "Retry".into(),
-                },
-                InboxAction {
-                    id: "dismiss".into(),
-                    label: "Dismiss".into(),
-                },
-            ],
+            actions: inbox_actions(&[("retry", "Retry"), ("dismiss", "Dismiss")]),
         },
     ];
     let event = |minutes: u64, agent: &str, outcome: Outcome| ActivityPoint {

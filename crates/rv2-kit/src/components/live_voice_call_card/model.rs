@@ -307,13 +307,7 @@ pub fn announcement(turns: &[Turn], agent_name: &str, person_name: &str) -> Opti
 
 /// `m:ss`, or `h:mm:ss` from an hour.
 pub fn format_clock(ms: u64) -> String {
-    let secs = ms / 1000;
-    let (h, m, s) = (secs / 3600, secs % 3600 / 60, secs % 60);
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
+    crate::internal::text::clock_secs(ms / 1000)
 }
 
 /// `1,180 ms`.
@@ -390,4 +384,12 @@ pub fn agent_tone(agent: &Agent) -> Option<u8> {
 pub fn checked_now(item: &SettingsItem, overrides: &BTreeMap<String, bool>) -> Option<bool> {
     item.checked
         .map(|base| overrides.get(&item.id).copied().unwrap_or(base))
+}
+
+/// Records the viewer flipping a checkable item, keyed by the item's `id` that
+/// [`checked_now`] reads. A plain item is left alone.
+pub fn toggle_checked(item: &SettingsItem, overrides: &mut BTreeMap<String, bool>) {
+    if let Some(now) = checked_now(item, overrides) {
+        overrides.insert(item.id.clone(), !now);
+    }
 }

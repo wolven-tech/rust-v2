@@ -80,10 +80,6 @@ fn step_for(
     events
 }
 
-fn phase(run: &Run, id: &str) -> Phase {
-    run.phase(id)
-}
-
 /// The three-claim sample the gallery shows, with the first case at rest.
 fn sample_cases() -> Vec<CaseFile> {
     let intake = || {
@@ -254,7 +250,7 @@ fn task_with_two_entries_waits_until_both_items_arrive() {
     );
     let mut run = Run::fresh(&case, &BTreeSet::new(), 0);
     run.advance(&case, RULES, 200, false, 0);
-    assert_eq!(phase(&run, "read"), Phase::Waiting);
+    assert_eq!(run.phase("read"), Phase::Waiting);
     assert_eq!(
         waits_of(&case, &run, &case.tasks[0].entry),
         vec![
@@ -264,7 +260,7 @@ fn task_with_two_entries_waits_until_both_items_arrive() {
     );
 
     run.advance(&case, RULES, 200, false, 1_000);
-    assert_eq!(phase(&run, "read"), Phase::Waiting);
+    assert_eq!(run.phase("read"), Phase::Waiting);
     assert_eq!(
         waits_of(&case, &run, &case.tasks[0].entry),
         vec![
@@ -274,7 +270,7 @@ fn task_with_two_entries_waits_until_both_items_arrive() {
     );
 
     run.advance(&case, RULES, 200, false, 2_000);
-    assert_eq!(phase(&run, "read"), Phase::Ready);
+    assert_eq!(run.phase("read"), Phase::Ready);
 }
 
 #[test]
@@ -286,7 +282,7 @@ fn ready_task_starts_and_works_without_any_action() {
     );
     let mut run = Run::fresh(&case, &BTreeSet::new(), 0);
     step_for(&mut run, &case, RULES, 1_400, false, 0);
-    assert_eq!(phase(&run, "read"), Phase::Working);
+    assert_eq!(run.phase("read"), Phase::Working);
 }
 
 #[test]
@@ -304,9 +300,9 @@ fn person_task_waits_for_its_approve_action_when_auto_approve_is_off() {
     );
     let mut run = Run::fresh(&case, &BTreeSet::new(), 0);
     step_for(&mut run, &case, MANUAL, 10_000, false, 0);
-    assert_eq!(phase(&run, "payout"), Phase::Awaiting);
+    assert_eq!(run.phase("payout"), Phase::Awaiting);
     run.approve("payout");
-    assert_eq!(phase(&run, "payout"), Phase::Done);
+    assert_eq!(run.phase("payout"), Phase::Done);
 }
 
 #[test]
@@ -324,9 +320,9 @@ fn auto_approve_completes_a_person_task_after_a_pause() {
     );
     let mut run = Run::fresh(&case, &BTreeSet::new(), 0);
     step_for(&mut run, &case, RULES, 2_000, false, 0);
-    assert_eq!(phase(&run, "payout"), Phase::Awaiting);
+    assert_eq!(run.phase("payout"), Phase::Awaiting);
     step_for(&mut run, &case, RULES, 2_000, false, 0);
-    assert_eq!(phase(&run, "payout"), Phase::Done);
+    assert_eq!(run.phase("payout"), Phase::Done);
 }
 
 #[test]
@@ -336,10 +332,10 @@ fn optional_task_stays_dormant_until_planned_then_waits() {
     let case = single(vec![visit], vec![], vec![]);
     let mut run = Run::fresh(&case, &BTreeSet::new(), 0);
     step_for(&mut run, &case, RULES, 5_000, false, 0);
-    assert_eq!(phase(&run, "visit"), Phase::Dormant);
+    assert_eq!(run.phase("visit"), Phase::Dormant);
 
     run.plan("visit");
-    assert_eq!(phase(&run, "visit"), Phase::Waiting);
+    assert_eq!(run.phase("visit"), Phase::Waiting);
     assert!(run.planned.contains("visit"));
 }
 
@@ -385,7 +381,7 @@ fn held_run_changes_no_state() {
     let events = step_for(&mut run, &case, RULES, 5_000, true, 0);
     assert!(events.is_empty());
     assert_eq!(run.elapsed_ms, 0);
-    assert_eq!(phase(&run, "read"), Phase::Waiting);
+    assert_eq!(run.phase("read"), Phase::Waiting);
 }
 
 #[test]
@@ -419,7 +415,7 @@ fn closed_case_starts_again_with_loop() {
     assert!(run.closed);
     step_for(&mut run, &case, RULES, 1_600, false, 0);
     assert!(!run.closed);
-    assert_ne!(phase(&run, "read"), Phase::Done);
+    assert_ne!(run.phase("read"), Phase::Done);
 }
 
 #[test]

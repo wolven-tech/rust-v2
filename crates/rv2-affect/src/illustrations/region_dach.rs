@@ -57,11 +57,9 @@ impl Region {
         }
     }
 
+    /// The region's row in `OPTIONS`, which lists them in declaration order.
     fn index(self) -> usize {
-        OPTIONS
-            .iter()
-            .position(|(region, _, _)| *region == self)
-            .unwrap_or(0)
+        self as usize
     }
 
     /// Centre and radius of the neighbours' fade, in viewBox units.
@@ -268,6 +266,7 @@ fn pick_option(index: usize, on_pick: EventHandler<Region>, mut open: Signal<boo
 fn Switcher(value: Region, on_pick: EventHandler<Region>) -> Element {
     let root = use_hook(|| format!("ui-rd-menu-{}", next_id()));
     let mut open = use_signal(|| false);
+    let mut focus_moves = use_signal(|| 0u32);
     let mut active = use_signal(|| value.index());
     let mut shown = use_signal(|| false);
     let selected = value.index();
@@ -293,22 +292,31 @@ fn Switcher(value: Region, on_pick: EventHandler<Region>) -> Element {
     let panel_trigger = trigger_id.clone();
     let menu_inert = (!open()).then_some("");
     let open_attr = if open() { "true" } else { "false" };
-    let expanded = if open() { "true" } else { "false" };
     let selected_name = OPTIONS[selected].1;
     let trigger_label = format!("Region: {selected_name}");
     let active_option = format!("{root}-{}", active());
 
     rsx! {
         div { class: "ui-rd-switch",
+            // Focus moving between the trigger and the list leaves one part and enters
+            // another: close only when no focusin follows the focusout.
             onfocusout: move |_| {
-                open.set(false);
+                let token = focus_moves() + 1;
+                focus_moves.set(token);
+                spawn(async move {
+                    sleep(0).await;
+                    if focus_moves() == token {
+                        open.set(false);
+                    }
+                });
             },
+            onfocusin: move |_| focus_moves.set(focus_moves() + 1),
             button {
                 id: "{trigger_id}",
                 r#type: "button",
                 class: "ui-rd-trigger",
                 "aria-haspopup": "listbox",
-                "aria-expanded": expanded,
+                "aria-expanded": open_attr,
                 "aria-controls": "{list_id}",
                 "aria-label": "{trigger_label}",
                 onclick: move |_| {

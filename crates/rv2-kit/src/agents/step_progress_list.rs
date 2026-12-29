@@ -16,6 +16,7 @@
 use dioxus::prelude::*;
 
 use crate::agents::single_run_status_card::{format_mm_ss, initial_of};
+use crate::internal::text::toggled;
 use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_now_ms};
 
 const CSS: Asset = asset!("/assets/step-progress-list.css");
@@ -210,7 +211,6 @@ pub fn item_name(title: &str, state_text: &str, time: &str) -> String {
 
 #[derive(Clone, PartialEq, Debug)]
 struct SubView {
-    key: String,
     text: String,
     state: &'static str,
     fact: Option<String>,
@@ -240,15 +240,8 @@ pub fn StepProgressList(
     let open_now = open_keys.unwrap_or_else(|| open_local());
     let on_toggle = {
         let open_now = open_now.clone();
-        let on_open_change = on_open_change;
         Callback::new(move |key: String| {
-            let mut next = open_now.clone();
-            match next.iter().position(|k| *k == key) {
-                Some(at) => {
-                    next.remove(at);
-                }
-                None => next.push(key),
-            }
+            let next = toggled(&open_now, &key);
             if !controlled {
                 open_local.set(next.clone());
             }
@@ -258,13 +251,7 @@ pub fn StepProgressList(
         })
     };
     let on_expand = Callback::new(move |key: String| {
-        let mut next = expanded_subs();
-        match next.iter().position(|k| *k == key) {
-            Some(at) => {
-                next.remove(at);
-            }
-            None => next.push(key),
-        }
+        let next = toggled(&expanded_subs(), &key);
         expanded_subs.set(next);
     });
     let on_panel = Callback::new(move |key: String| {
@@ -294,15 +281,6 @@ pub fn StepProgressList(
         .clone()
         .unwrap_or_else(|| wording.list_heading_fallback.clone());
     let heading_id = format!("{id}-heading");
-    let rows: Vec<(String, String)> = progress_items
-        .iter()
-        .map(|item| {
-            (
-                item.item_key.clone(),
-                format!("{id}-item-{}", item.item_key),
-            )
-        })
-        .collect();
     let class = format!("kit-spl {class_name}");
     let empty_text = wording.empty.clone();
     let badge_name = agent_badge.as_ref().map(|badge| badge.display_name.clone());
@@ -334,32 +312,21 @@ pub fn StepProgressList(
                 ol {
                     class: "kit-spl__list",
                     "aria-label": "{heading_label}",
-                    for (key, row_id) in rows {
+                    for item in progress_items.iter().cloned() {
                         ProgressStep {
-                            key: "{key}",
-                            row_id: row_id,
-                            item: progress_items.iter().find(|item| item.item_key == key).cloned().unwrap_or(ProgressItem {
-                                item_key: key.clone(),
-                                title_text: String::new(),
-                                item_state: ItemState::Queued,
-                                took_ms: None,
-                                began_at_ms: None,
-                                live_note: None,
-                                needs_approval: false,
-                                tool_badge: None,
-                                approval_request: None,
-                                sub_items: Vec::new(),
-                            }),
+                            key: "{item.item_key}",
+                            row_id: format!("{id}-item-{}", item.item_key),
                             wording: wording.clone(),
-                            open: open_now.contains(&key),
-                            subs_all: expanded_subs().contains(&key),
-                            panel_open: panel().as_deref() == Some(key.as_str()),
+                            open: open_now.contains(&item.item_key),
+                            subs_all: expanded_subs().contains(&item.item_key),
+                            panel_open: panel().as_deref() == Some(item.item_key.as_str()),
                             now_ms: now,
                             on_toggle: on_toggle,
                             on_expand: on_expand,
                             on_panel: on_panel,
                             on_confirm: on_confirm,
                             on_refuse: on_refuse,
+                            item,
                         }
                     }
                 }
@@ -423,7 +390,6 @@ fn ProgressStep(
             (
                 sub.sub_key.clone(),
                 SubView {
-                    key: sub.sub_key.clone(),
                     text: sub.text.clone(),
                     state: sub.sub_state.map_or("", SubState::as_str),
                     fact: sub.fact_text.clone(),

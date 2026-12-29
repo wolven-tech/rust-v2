@@ -133,9 +133,8 @@ pub fn DailyUsageBars(
         None
     };
     let (ceiling, ticks) = axis_for(&day_values);
-    let plot_bottom = plot_height;
     let y_of =
-        |v: f64| plot_bottom - (v / ceiling.max(f64::EPSILON)).min(1.0) * (plot_bottom - PLOT_TOP);
+        |v: f64| plot_height - (v / ceiling.max(f64::EPSILON)).min(1.0) * (plot_height - PLOT_TOP);
     let slot = WIDTH / n.max(1) as f64;
     let bar_width = (slot * 0.6).min(24.0);
 
@@ -145,7 +144,7 @@ pub fn DailyUsageBars(
     if visible {
         for (i, day) in day_values.iter().enumerate() {
             let fraction = bar_fraction(day.day_value, ceiling);
-            let height = fraction * (plot_bottom - PLOT_TOP);
+            let height = fraction * (plot_height - PLOT_TOP);
             let x = i as f64 * slot + (slot - bar_width) / 2.0;
             let is_live = live_index == Some(i);
             let tone = if is_live {
@@ -154,7 +153,7 @@ pub fn DailyUsageBars(
                 palette_tone(&bar_palette, i, n).as_str()
             };
             let delay = format!("--kit-i: {i}");
-            bars.push((i, x, plot_bottom - height, height, delay, tone, is_live));
+            bars.push((i, x, plot_height - height, height, delay, tone, is_live));
             hits.push((i, i as f64 * slot));
         }
     }
@@ -298,7 +297,7 @@ pub fn DailyUsageBars(
                                         x: x,
                                         y: PLOT_TOP,
                                         width: slot,
-                                        height: plot_bottom - PLOT_TOP,
+                                        height: plot_height - PLOT_TOP,
                                         onmouseenter: move |_| active.set(Some(i)),
                                     }
                                 }

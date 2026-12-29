@@ -16,6 +16,7 @@
 
 use dioxus::prelude::*;
 
+use crate::components::series_trend_chart::finite_or_zero;
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/schedule-variance-timeline.css");
@@ -62,10 +63,6 @@ pub struct Scheduled {
     pub expected_end: f64,
 }
 
-fn sane(value: f64) -> f64 {
-    if value.is_finite() { value } else { 0.0 }
-}
-
 /// Planned start and end for each step, from dependencies alone.
 pub fn plan(steps: &[PlanStep]) -> Vec<(f64, f64)> {
     let mut ends: Vec<(String, f64)> = Vec::new();
@@ -76,7 +73,7 @@ pub fn plan(steps: &[PlanStep]) -> Vec<(f64, f64)> {
             .iter()
             .filter_map(|k| ends.iter().find(|(key, _)| key == k).map(|(_, e)| *e))
             .fold(0.0_f64, f64::max);
-        let end = start + sane(step.planned_span).max(0.0);
+        let end = start + finite_or_zero(step.planned_span).max(0.0);
         ends.push((step.step_key.clone(), end));
         out.push((start, end));
     }
@@ -94,28 +91,28 @@ pub fn project(steps: &[PlanStep], clock: f64) -> Vec<Scheduled> {
             .iter()
             .filter_map(|k| expected.iter().find(|(key, _)| key == k).map(|(_, e)| *e))
             .fold(0.0_f64, f64::max);
-        let planned_span = sane(step.planned_span).max(0.0);
+        let planned_span = finite_or_zero(step.planned_span).max(0.0);
         let (state, start, bar_end, expected_end) = match (step.actual_start, step.actual_end) {
             (Some(s), Some(e)) => (StepState::Done, s, e, e),
             (Some(s), None) => {
-                let start = sane(s);
-                let grown = (sane(clock) - start).max(0.0);
+                let start = finite_or_zero(s);
+                let grown = (finite_or_zero(clock) - start).max(0.0);
                 (
                     StepState::Running,
                     start,
                     start + grown,
-                    (start + planned_span).max(sane(clock)),
+                    (start + planned_span).max(finite_or_zero(clock)),
                 )
             }
             (None, _) => {
                 let start = dep_end;
-                let state = if sane(clock) > start {
+                let state = if finite_or_zero(clock) > start {
                     StepState::Running
                 } else {
                     StepState::Waiting
                 };
                 let grown = if state == StepState::Running {
-                    (sane(clock) - start).max(0.0)
+                    (finite_or_zero(clock) - start).max(0.0)
                 } else {
                     0.0
                 };
@@ -123,13 +120,12 @@ pub fn project(steps: &[PlanStep], clock: f64) -> Vec<Scheduled> {
                     state,
                     start,
                     start + grown,
-                    (start + planned_span).max(sane(clock)),
+                    (start + planned_span).max(finite_or_zero(clock)),
                 )
             }
         };
         let actual_span = match state {
-            StepState::Done => bar_end - start,
-            StepState::Running => bar_end - start,
+            StepState::Done | StepState::Running => bar_end - start,
             StepState::Waiting => 0.0,
         };
         let variance = match state {
@@ -209,14 +205,14 @@ pub fn links_for(steps: &[PlanStep], key: &str) -> Vec<(String, String)> {
 
 /// Default formatter: seconds as `m:ss`.
 pub fn default_format(seconds: f64) -> String {
-    let total = sane(seconds).max(0.0).round() as u64;
+    let total = finite_or_zero(seconds).max(0.0).round() as u64;
     format!("{}:{:02}", total / 60, total % 60)
 }
 
 /// A round step, from 1, 2, 5 or 10 times a power of ten, giving at most five
 /// intervals across `span`.
 pub fn tick_step(span: f64) -> f64 {
-    let raw = (sane(span) / 5.0).max(f64::MIN_POSITIVE);
+    let raw = (finite_or_zero(span) / 5.0).max(f64::MIN_POSITIVE);
     let magnitude = 10f64.powf(raw.log10().floor());
     [1.0, 2.0, 5.0, 10.0]
         .iter()
@@ -274,7 +270,7 @@ pub fn ScheduleVarianceTimeline(
     let axis_max = rows
         .iter()
         .flat_map(|r| [r.bar_end, r.expected_end])
-        .chain([planned_finish, sane(clock_point), 1.0])
+        .chain([planned_finish, finite_or_zero(clock_point), 1.0])
         .fold(1.0_f64, f64::max);
     let fmt = |v: f64| match format_time {
         Some(cb) => cb.call(v),
@@ -283,7 +279,7 @@ pub fn ScheduleVarianceTimeline(
     let pct = |v: f64| v / axis_max * 100.0;
     let summary = format!(
         "Elapsed {} against planned finish {}; estimated finish {} ({} vs plan)",
-        fmt(sane(clock_point)),
+        fmt(finite_or_zero(clock_point)),
         fmt(planned_finish),
         fmt(expected_finish),
         signed_time(finish_delta, &fmt)

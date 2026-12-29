@@ -748,11 +748,17 @@ pub fn WaitChainTimeline(
     let base_id = use_hook(|| format!("kit-wct-{}", next_id()));
     let spans = normalize(&spans, &lanes);
     let lane_ids: Vec<String> = lanes.iter().map(|lane| lane.id.clone()).collect();
-    let base = use_hook(|| RunState::supplied(&spans, &lanes));
+    let base = RunState::supplied(&spans, &lanes);
     let base_end = schedule(&spans, &base).run_end;
     let first = first_span(&lane_ids, &base).unwrap_or_default();
 
-    let state = use_signal(|| base.clone());
+    let mut state = use_signal(|| base.clone());
+    // The host owns the run: new or changed spans replace the what-if edits made on the old one.
+    let mut seen_base = use_signal(|| base.clone());
+    if *seen_base.peek() != base {
+        seen_base.set(base.clone());
+        state.set(base.clone());
+    }
     let toast = use_signal(String::new);
     let last_edit = use_signal(|| None::<String>);
     let focus = use_signal(|| first);

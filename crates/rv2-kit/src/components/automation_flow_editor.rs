@@ -439,8 +439,7 @@ pub fn AutomationFlowEditor(
 
     let current = steps();
     let count = count_steps(&current);
-    let runnable = can_run(&current);
-    let not_runnable = !runnable;
+    let not_runnable = !can_run(&current);
     let class = class_list("kit-afe", &extra_class);
     let is_empty = current.is_empty();
     let triggers = trigger_templates.clone();
@@ -450,6 +449,16 @@ pub fn AutomationFlowEditor(
         .unwrap_or_default();
     let running_now = running;
     let base_insert = base.clone();
+    let mut undo = move || {
+        let Some(prev) = history.write().pop() else {
+            return false;
+        };
+        steps.set(prev.clone());
+        if let Some(h) = on_flow_change {
+            h.call(prev);
+        }
+        true
+    };
 
     rsx! {
             document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -525,13 +534,7 @@ pub fn AutomationFlowEditor(
                         }
                         Key::Character(c) if (mods.meta() || mods.ctrl()) && (c == "z" || c == "Z") => {
                             event.prevent_default();
-                            let mut stack = history.write();
-                            if let Some(prev) = stack.pop() {
-                                drop(stack);
-                                steps.set(prev.clone());
-                                if let Some(h) = on_flow_change {
-                                    h.call(prev);
-                                }
+                            if undo() {
                                 announce.set("Undone".to_string());
                             }
                         }
@@ -557,14 +560,7 @@ pub fn AutomationFlowEditor(
                             r#type: "button", class: "kit-afe__undo", "aria-label": "Undo",
                             disabled: history().is_empty(),
                             onclick: move |_| {
-                                let mut stack = history.write();
-                                if let Some(prev) = stack.pop() {
-                                    drop(stack);
-                                    steps.set(prev.clone());
-                                    if let Some(h) = on_flow_change {
-                                        h.call(prev);
-                                    }
-                                }
+                                undo();
                             },
                             "Undo"
                         }

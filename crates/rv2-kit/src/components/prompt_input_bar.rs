@@ -11,7 +11,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/prompt-input-bar.css");
 /// Services shown as marks in the context row.
@@ -226,12 +226,7 @@ pub fn PromptInputBar(
         .collect();
     let linked_count = linked_now.len();
     let can_send = sendable(&draft()).is_some();
-    let root_class = if root_class.is_empty() {
-        "kit-pib".to_string()
-    } else {
-        format!("kit-pib {root_class}")
-    };
-    let context_row = show_context_row;
+    let root_class = class_list("kit-pib", &root_class);
     let menu = open_menu();
     let recording_now = recording();
     let placeholder = if recording_now {
@@ -245,7 +240,7 @@ pub fn PromptInputBar(
     } else {
         "Start dictation"
     };
-    let context_visible = context_row && custom_footer.is_none();
+    let context_visible = show_context_row && custom_footer.is_none();
     let has_custom_footer = custom_footer.is_some();
     let has_help = on_help_open.is_some();
     let model_mark = model.as_ref().and_then(|m| m.model_mark.clone());
@@ -330,7 +325,7 @@ pub fn PromptInputBar(
                     Row::Attach(action),
                 ));
             }
-            if !context_row {
+            if !show_context_row {
                 for service in &service_options {
                     let checked = linked_now.contains(&service.service_id);
                     rows.push((
@@ -427,7 +422,7 @@ pub fn PromptInputBar(
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
-        section { id: "{id}", class: "{root_class}", "data-context": if context_row { "shown" } else { "hidden" },
+        section { id: "{id}", class: "{root_class}", "data-context": if show_context_row { "shown" } else { "hidden" },
             div { class: "kit-pib__field", onclick: move |_| crate::internal::focus_id(&input_id),
                 textarea {
                     id: "{id}-input",

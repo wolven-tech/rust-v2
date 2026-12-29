@@ -9,8 +9,8 @@
 //! Design choice: `@` mentions match a participant's display name with spaces
 //! removed, case-insensitively; with no mention, a reply goes to the entry's
 //! sender, and otherwise to `all`.
-//! Design choice: the feed follows new entries while `is_running`; it does not
-//! detect that the reader scrolled up.
+//! Design choice: the feed follows new entries while `is_running`, and stops
+//! following while the reader is scrolled up, offering a jump to the latest.
 //! Design choice: the composer is a native textarea; Shift+Enter inserts a line.
 //! Browser checks: the preview dialog's focus trap, the flash on a quote jump,
 //! the @ listbox rise, the wrap of bubbles at phone width, and the tab scroll.
@@ -341,6 +341,23 @@ pub fn InterAgentMessageFeed(
     } else {
         internal_focus()
     };
+    // Each one updates local state only when the host does not control it, and tells the host.
+    let set_pick = use_callback(move |next: Option<String>| {
+        if !pick_controlled {
+            internal_pick.set(next.clone());
+        }
+        if let Some(handler) = on_pick_change {
+            handler.call(next);
+        }
+    });
+    let set_focus = use_callback(move |next: Option<String>| {
+        if !focus_controlled {
+            internal_focus.set(next.clone());
+        }
+        if let Some(handler) = on_focus_change {
+            handler.call(next);
+        }
+    });
     let visible = visible_indices(&entries, focused_now.as_deref());
     let roving_index = roving().min(visible.len().saturating_sub(1));
     let reply = reply_to();
@@ -439,19 +456,9 @@ pub fn InterAgentMessageFeed(
                 Key::Escape => {
                     event.prevent_default();
                     if picked_key.is_some() {
-                        if !pick_controlled {
-                            internal_pick.set(None);
-                        }
-                        if let Some(handler) = on_pick_change {
-                            handler.call(None);
-                        }
+                        set_pick.call(None);
                     } else if focused_key.is_some() {
-                        if !focus_controlled {
-                            internal_focus.set(None);
-                        }
-                        if let Some(handler) = on_focus_change {
-                            handler.call(None);
-                        }
+                        set_focus.call(None);
                     }
                     return;
                 }
@@ -526,14 +533,7 @@ pub fn InterAgentMessageFeed(
                         r#type: "button",
                         class: "kit-feed__tab",
                         "aria-pressed": "{all_pressed}",
-                        onclick: move |_| {
-                            if !focus_controlled {
-                                internal_focus.set(None);
-                            }
-                            if let Some(handler) = on_focus_change {
-                                handler.call(None);
-                            }
-                        },
+                        onclick: move |_| set_focus.call(None),
                         "All"
                     }
                     for (position, participant) in participants.iter().enumerate() {
@@ -553,13 +553,7 @@ pub fn InterAgentMessageFeed(
                                     "data-tone": "{tone}",
                                     "aria-pressed": "{pressed_attr}",
                                     onclick: move |_| {
-                                        let next = if was_focused { None } else { Some(id.clone()) };
-                                        if !focus_controlled {
-                                            internal_focus.set(next.clone());
-                                        }
-                                        if let Some(handler) = on_focus_change {
-                                            handler.call(next);
-                                        }
+                                        set_focus.call(if was_focused { None } else { Some(id.clone()) });
                                     },
                                     "{name}"
                                 }
@@ -671,13 +665,7 @@ pub fn InterAgentMessageFeed(
                                     "aria-label": "{label}",
                                     "aria-selected": "{aria_selected}",
                                     onclick: move |_| {
-                                        let next = if is_picked { None } else { Some(pick_value.clone()) };
-                                        if !pick_controlled {
-                                            internal_pick.set(next.clone());
-                                        }
-                                        if let Some(handler) = on_pick_change {
-                                            handler.call(next);
-                                        }
+                                        set_pick.call(if is_picked { None } else { Some(pick_value.clone()) });
                                     },
                                     header { class: "kit-feed__meta",
                                         span { class: "kit-feed__badge", "aria-hidden": "true",
@@ -889,7 +877,10 @@ pub fn InterAgentMessageFeed(
                             "aria-modal": "true",
                             "aria-label": "{preview_label}",
                             onkeydown: move |event: KeyboardEvent| {
-                                if matches!(event.key(), Key::Escape) {
+                                // Close is the dialog's only control, so holding Tab on it is the trap.
+                                if matches!(event.key(), Key::Tab) {
+                                    event.prevent_default();
+                                } else if matches!(event.key(), Key::Escape) {
                                     event.prevent_default();
                                     preview.set(None);
                                     if let Some(id) = key_return.clone() {
@@ -903,6 +894,7 @@ pub fn InterAgentMessageFeed(
                                     r#type: "button",
                                     class: "kit-feed__cancel-reply",
                                     "aria-label": "Close preview",
+                                    onmounted: crate::internal::focus_on_mount,
                                     onclick: move |_| {
                                         preview.set(None);
                                         if let Some(id) = close_return.clone() {

@@ -325,3 +325,19 @@ fn plan_switch_is_a_styled_switch_and_totals_state_their_units() {
     );
     assert!(!html.contains("1 sources"), "{html}");
 }
+
+#[test]
+fn a_question_about_one_point_or_bar_names_a_half_open_range() {
+    use rv2_kit::screens::ai_spend_chat_planner::{AskRequest, FocusRange};
+    assert_eq!(
+        AskRequest::about("Why?".to_string(), 3).focus_range,
+        Some(FocusRange { start: 3, end: 4 })
+    );
+}
+
+#[test]
+fn the_forecast_label_names_the_number_of_months() {
+    use rv2_kit::screens::ai_spend_chat_planner::forecast_title;
+    assert_eq!(forecast_title(6), "Six-month forecast against baseline");
+    assert_eq!(forecast_title(12), "12-month forecast against baseline");
+}

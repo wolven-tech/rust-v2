@@ -130,18 +130,7 @@ fn dangling_place_id_is_rejected_and_announced() {
 
 #[test]
 fn partial_inputs_show_count_and_do_not_fire() {
-    let places = vec![
-        Place::new("a", "Brief", 0.0, 0.0).with_tokens(1),
-        Place::new("b", "Spec", 0.0, 1.0),
-        Place::new("out", "Done", 2.0, 0.0).end(),
-    ];
-    let transitions = vec![
-        Transition::new("join", "Integrate", 1.0, 0.0)
-            .takes(&["a", "b"])
-            .gives(&["out"])
-            .by_agent("qa", "QA agent", None),
-    ];
-    let mut net = Net::new(&places, &transitions, &[], true, 1200).unwrap();
+    let mut net = Net::new(&join_places(0), &join_transitions(), &[], true, 1200).unwrap();
     net.advance(100);
     assert_eq!(net.held_inputs(0), 1);
     assert_eq!(inputs_text(1, 2), "1/2 inputs");

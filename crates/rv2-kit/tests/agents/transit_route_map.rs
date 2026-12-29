@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use rv2_kit::agents::transit_route_map::{
     LabelPos, LabelSide, Model, Route, RouteStatus, Station, StationStatus, StopState,
     TransitRouteMap, join_names, label_box, label_order, place_labels, position_text, resolve,
-    route_color, route_segments, station_aria, station_states, visits,
+    route_color, route_segments, routes_through, station_aria, station_states, visits,
 };
 
 fn gallery_stations() -> Vec<Station> {
@@ -129,10 +129,6 @@ fn waiting_review() -> Element {
     }
 }
 
-fn model_of(stations: Vec<Station>, routes: Vec<Route>) -> Model {
-    resolve(&stations, &routes)
-}
-
 fn index_of(model: &Model, id: &str) -> usize {
     model
         .stations
@@ -164,7 +160,7 @@ fn the_gallery_names_the_run_and_lists_six_routes_in_order() {
 fn every_route_marker_sits_at_the_stop_its_name_gives() {
     let html = render(gallery);
     assert_eq!(html.matches("class=\"kit-trm__marker\"").count(), 6);
-    let model = model_of(gallery_stations(), gallery_routes());
+    let model = resolve(&gallery_stations(), &gallery_routes());
     let support = model
         .routes
         .iter()
@@ -190,7 +186,7 @@ fn a_shared_stop_is_an_interchange_with_a_ring_per_route() {
     let html = render(gallery);
     assert!(html.contains("data-interchange=\"true\""));
     assert!(html.contains("Review, interchange, Planner, Coder, Writer and QA routes"));
-    let model = model_of(gallery_stations(), gallery_routes());
+    let model = resolve(&gallery_stations(), &gallery_routes());
     assert_eq!(visits(&model, index_of(&model, "review")).len(), 4);
     assert_eq!(visits(&model, index_of(&model, "question")).len(), 1);
 }
@@ -204,7 +200,7 @@ fn stops_before_the_marker_are_passed_and_the_marker_stop_is_current() {
         Station::new("c", "C", 2, 0),
         Station::new("d", "D", 3, 0),
     ];
-    let model = model_of(stations, vec![route]);
+    let model = resolve(&stations, &[route]);
     let states = station_states(&model);
     assert_eq!(
         states,
@@ -231,7 +227,7 @@ fn an_idle_route_has_no_marker_and_a_done_route_is_fully_passed() {
         Station::new("b", "B", 1, 0),
         Station::new("c", "C", 2, 0),
     ];
-    let model = model_of(stations, vec![idle, done]);
+    let model = resolve(&stations, &[idle, done]);
     assert!(model.routes.iter().all(|r| r.marker.is_none()));
     let states = station_states(&model);
     assert_eq!(states[index_of(&model, "a")], StopState::NotReached);
@@ -243,7 +239,7 @@ fn an_idle_route_has_no_marker_and_a_done_route_is_fully_passed() {
 fn a_stop_listed_twice_is_drawn_once() {
     let mut stations = gallery_stations();
     stations.push(Station::new("track", "Track again", 0, 6));
-    let model = model_of(stations, gallery_routes());
+    let model = resolve(&stations, &gallery_routes());
     assert_eq!(model.stations.len(), 21);
     assert_eq!(model.stations[index_of(&model, "track")].label, "Track");
 }
@@ -259,7 +255,7 @@ fn stops_without_a_grid_place_are_left_off_and_unknown_route_stops_are_skipped()
         Route::new("ok", "Ok", &["a", "missing", "b"]),
         Route::new("none", "None", &["missing"]),
     ];
-    let model = model_of(stations, routes);
+    let model = resolve(&stations, &routes);
     assert_eq!(model.stations.len(), 2);
     assert_eq!(model.routes.len(), 1);
     assert_eq!(model.routes[0].stops.len(), 2);
@@ -269,9 +265,9 @@ fn stops_without_a_grid_place_are_left_off_and_unknown_route_stops_are_skipped()
 fn a_marker_that_is_not_one_of_the_stops_is_not_shown() {
     let mut route = Route::new("r", "Run", &["a", "b"]);
     route.at = Some("zzz".to_string());
-    let model = model_of(
-        vec![Station::new("a", "A", 0, 0), Station::new("b", "B", 1, 0)],
-        vec![route],
+    let model = resolve(
+        &[Station::new("a", "A", 0, 0), Station::new("b", "B", 1, 0)],
+        &[route],
     );
     assert_eq!(model.routes[0].marker, None);
     assert_eq!(model.routes[0].status, RouteStatus::Idle);
@@ -292,7 +288,7 @@ fn two_routes_between_the_same_pair_are_drawn_on_separate_lanes() {
         Route::new("x", "X", &["a", "b"]),
         Route::new("y", "Y", &["b", "a"]),
     ];
-    let model = model_of(stations, routes);
+    let model = resolve(&stations, &routes);
     let segs = route_segments(&model);
     let first = segs[0][0];
     let second = segs[1][0];
@@ -309,13 +305,13 @@ fn two_routes_between_the_same_pair_are_drawn_on_separate_lanes() {
 #[test]
 fn a_segment_is_filled_once_the_route_has_travelled_it() {
     let route = running(Route::new("r", "Run", &["a", "b", "c"]), "b");
-    let model = model_of(
-        vec![
+    let model = resolve(
+        &[
             Station::new("a", "A", 0, 0),
             Station::new("b", "B", 1, 0),
             Station::new("c", "C", 2, 0),
         ],
-        vec![route],
+        &[route],
     );
     let segs = route_segments(&model);
     assert!(segs[0][0].filled);
@@ -324,7 +320,7 @@ fn a_segment_is_filled_once_the_route_has_travelled_it() {
 
 #[test]
 fn position_text_counts_stops_passed_and_names_the_marker_stop() {
-    let model = model_of(gallery_stations(), gallery_routes());
+    let model = resolve(&gallery_stations(), &gallery_routes());
     let planner = model
         .routes
         .iter()
@@ -341,7 +337,7 @@ fn position_text_counts_stops_passed_and_names_the_marker_stop() {
 
 #[test]
 fn a_stop_name_reads_its_label_interchange_and_state() {
-    let model = model_of(gallery_stations(), gallery_routes());
+    let model = resolve(&gallery_stations(), &gallery_routes());
     let review = index_of(&model, "review");
     let states = station_states(&model);
     let name = station_aria(&model, review, states[review]);
@@ -356,7 +352,7 @@ fn a_failed_stop_reads_failed_and_a_waiting_stop_reads_waiting() {
     let staging = index_of_station(&stations, "staging");
     stations[question].status = Some(StationStatus::Failed);
     stations[staging].status = Some(StationStatus::Waiting);
-    let model = model_of(stations, gallery_routes());
+    let model = resolve(&stations, &gallery_routes());
     let states = station_states(&model);
     assert_eq!(states[index_of(&model, "question")], StopState::Failed);
     assert_eq!(states[index_of(&model, "staging")], StopState::Waiting);
@@ -373,9 +369,9 @@ fn index_of_station(stations: &[Station], id: &str) -> usize {
 fn a_label_avoids_the_route_that_leaves_its_stop() {
     let mut first = Station::new("a", "Alpha", 0, 0);
     first.label_side = LabelSide::Right;
-    let model = model_of(
-        vec![first, Station::new("b", "B", 2, 0)],
-        vec![Route::new("r", "R", &["a", "b"])],
+    let model = resolve(
+        &[first, Station::new("b", "B", 2, 0)],
+        &[Route::new("r", "R", &["a", "b"])],
     );
     let positions = place_labels(&model);
     assert_ne!(
@@ -444,4 +440,11 @@ fn the_legend_wraps_and_the_map_has_no_fixed_page_width() {
     let html = render(gallery);
     assert!(html.contains("class=\"kit-trm__legend\""));
     assert!(html.contains("aspect-ratio: 864 / 512; max-width: 864px"));
+}
+
+#[test]
+fn a_route_that_revisits_a_stop_passes_through_it_once() {
+    let stations = vec![Station::new("a", "A", 0, 0), Station::new("b", "B", 1, 0)];
+    let model = resolve(&stations, &[Route::new("r", "Planner", &["a", "b", "a"])]);
+    assert_eq!(routes_through(&model, 0), vec![0]);
 }

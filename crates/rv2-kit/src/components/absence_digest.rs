@@ -12,7 +12,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/absence-digest.css");
 
@@ -216,11 +216,7 @@ pub fn AbsenceDigest(
     let divider_text = format!("{} · {elapsed}", text_overrides.divider_expand);
     let acknowledge_text = text_overrides.acknowledge.clone();
     let nothing_new = text_overrides.nothing_new.clone();
-    let root_class = if root_class.is_empty() {
-        "kit-ad".to_string()
-    } else {
-        format!("kit-ad {root_class}")
-    };
+    let root_class = class_list("kit-ad", &root_class);
     let body_id = format!("{id}-body");
     let divider_id = format!("{id}-divider");
     let region_label = heading.clone();
@@ -336,8 +332,8 @@ fn DigestRow(entry: DigestEntry, busy: bool, on_action: Option<EventHandler<Stri
         EntryButton::Label(text) => Some(text.clone()),
         EntryButton::Hidden => None,
     };
+    let button_text = button_label.clone().unwrap_or_default();
     let action_label = button_label.map(|label| format!("{label}: {name}"));
-    let button_text = button_label_text(&entry.button_text, state);
     let state_word = state.as_str().replace('_', " ");
     rsx! {
         li { class: "kit-ad__row", "data-state": state.as_str(), "aria-busy": busy.then_some("true"),
@@ -370,13 +366,5 @@ fn DigestRow(entry: DigestEntry, busy: bool, on_action: Option<EventHandler<Stri
                 }
             }
         }
-    }
-}
-
-fn button_label_text(button: &EntryButton, state: EntryState) -> String {
-    match button {
-        EntryButton::Default => state.default_button().to_string(),
-        EntryButton::Label(text) => text.clone(),
-        EntryButton::Hidden => String::new(),
     }
 }

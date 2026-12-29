@@ -4,7 +4,7 @@ use dioxus::html::FileData;
 use dioxus::prelude::*;
 use rv2_kit::screens::orchestrator_thread::{
     Attachment, Connection, Decision, DecisionOption, Delivery, OrchestratorThread, Part, RowState,
-    ThreadMessage, ToolRow, UploadState,
+    ThreadMessage, UploadState,
 };
 
 const MINUTE: u64 = 60_000;
@@ -25,20 +25,8 @@ fn main_thread() -> Vec<ThreadMessage> {
             parts: vec![
                 Part::Text("I will start with the support tickets.".into()),
                 Part::Tools(vec![
-                    ToolRow {
-                        id: "x1".into(),
-                        entry_label: "Read tickets".into(),
-                        row_state: RowState::Done,
-                        duration_ms: Some(820),
-                        error_text: None,
-                    },
-                    ToolRow {
-                        id: "x2".into(),
-                        entry_label: "Count topics".into(),
-                        row_state: RowState::Done,
-                        duration_ms: Some(430),
-                        error_text: None,
-                    },
+                    tool("x1", "Read tickets", RowState::Done, Some(820)),
+                    tool("x2", "Count topics", RowState::Done, Some(430)),
                 ]),
                 Part::Task {
                     id: "task-1".into(),

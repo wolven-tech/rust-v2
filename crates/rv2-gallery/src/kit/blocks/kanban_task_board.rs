@@ -212,7 +212,6 @@ pub fn KanbanItem() -> Element {
                     MemberOption { id: "ana".into(), name: "Ana Lopez".into(), avatar: "AL".into() },
                     MemberOption { id: "ben".into(), name: "Ben Ortiz".into(), avatar: "BO".into() },
                 ],
-                on_items_update: move |_: Vec<WorkItem>| {},
             }
             p { "Read only: no drag, quick add, star toggle or panel. Clicking a card reports it." }
             KanbanTaskBoard {
@@ -221,7 +220,6 @@ pub fn KanbanItem() -> Element {
                 status_columns: read_only_columns,
                 work_items: read_only_items,
                 read_only: true,
-                on_items_update: move |_: Vec<WorkItem>| {},
                 on_open: move |item: WorkItem| opened.set(item.title),
             }
             p { "Opened: {opened}" }

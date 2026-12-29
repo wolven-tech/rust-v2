@@ -40,13 +40,6 @@ impl IntegrationStatus {
             Self::Paused => "paused",
         }
     }
-
-    fn word(self) -> &'static str {
-        match self {
-            Self::Live => "live",
-            Self::Paused => "paused",
-        }
-    }
 }
 
 #[derive(Clone, PartialEq)]
@@ -173,7 +166,7 @@ pub fn IntegrationArcFlow(
                         let centred = offset == 0;
                         let highlighted = lit.as_deref() == Some(item.id.as_str());
                         let is_active = active_id.as_deref() == Some(item.id.as_str());
-                        let aria = format!("{} integration, {}", item.label, item.status.word());
+                        let aria = format!("{} integration, {}", item.label, item.status.as_str());
                         let id = item.id.clone();
                         let content = rsx! {
                             span { class: "kit-arc__logo", {item.logo.clone()} }

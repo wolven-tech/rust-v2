@@ -1,4 +1,4 @@
-use crate::common::render;
+use crate::common::{css_block, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::issue_board_screen::{
     BoardColumn, Issue, IssueBoardScreen, IssueStatus, PriorityTone, SortKey, Target, before_for,
@@ -6,18 +6,6 @@ use rv2_kit::screens::issue_board_screen::{
 };
 
 const CSS: &str = include_str!("../../assets/issue-board-screen.css");
-
-/// The CSS block for one selector, from its opening brace to the closing brace.
-fn rule<'a>(css: &'a str, selector: &str) -> &'a str {
-    let start = css
-        .find(&format!("{selector} {{"))
-        .unwrap_or_else(|| panic!("no rule for {selector}"));
-    let end = css[start..]
-        .find('}')
-        .map(|i| start + i)
-        .unwrap_or(css.len());
-    &css[start..end]
-}
 
 fn columns() -> Vec<BoardColumn> {
     [
@@ -133,10 +121,10 @@ fn sort_button_reads_sort_by_with_the_active_key() {
 
 #[test]
 fn board_region_has_no_bottom_gap_so_columns_reach_its_edge() {
-    let wrap = rule(CSS, ".kit-ib__boardwrap");
+    let wrap = css_block(CSS, ".kit-ib__boardwrap");
     assert!(wrap.contains("flex: 1 1 auto"));
     assert!(!wrap.contains("padding-bottom"));
-    let board = rule(CSS, ".kit-ib__board");
+    let board = css_block(CSS, ".kit-ib__board");
     assert!(board.contains("flex: 1 1 auto"));
     assert!(board.contains("width: 100%"));
 }

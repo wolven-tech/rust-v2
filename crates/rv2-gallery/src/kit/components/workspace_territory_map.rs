@@ -6,7 +6,6 @@ pub fn WorkspaceTerritoryMapDemo() -> Element {
     use rv2_kit::components::workspace_territory_map::{
         AgentAction, Change, RepoAgent, RepoFile, WorkspaceTerritoryMap,
     };
-    let last = use_signal(String::new);
     let change = |agent: &str, added: u32, removed: u32| Change {
         agent_id: agent.into(),
         lines_added: Some(added),
@@ -82,7 +81,6 @@ pub fn WorkspaceTerritoryMapDemo() -> Element {
                 branch_name: Some("fix/cent-rounding".to_string()),
                 folder_depth: 2,
             }
-            div { class: "gl-out", "data-out": "workspace-territory-map", "{last()}" }
         }
     }
 }

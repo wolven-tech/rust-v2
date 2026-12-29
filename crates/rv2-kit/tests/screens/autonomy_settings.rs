@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use rv2_kit::screens::autonomy_settings::{
     ActionClass, ActionRule, AmountLimit, AppEntry, AutonomyLevel, AutonomySettings, Outcome,
     RecentEvent, Setting, WeekCounts, action_counts, app_counts, apply_level, implied_setting,
-    is_changed, lately, limit_sentence, menu_options, parse_limit, setting_counts,
+    is_changed, lately, limit_draft, limit_sentence, menu_options, parse_limit, setting_counts,
 };
 
 fn rule(
@@ -385,24 +385,14 @@ fn limit_sentence_names_the_currency_and_the_threshold() {
 }
 
 fn autonomy_rule(id: &str, class: ActionClass, setting: Setting, fixed: bool) -> ActionRule {
-    ActionRule {
-        id: id.into(),
-        app_id: "mailroom".into(),
-        action_name: format!("Action {id}"),
-        detail_text: None,
-        mark: None,
-        rule_setting: setting,
-        default_setting: setting,
-        action_class: class,
-        is_fixed: fixed,
-        amount_limit: None,
-        week_counts: WeekCounts {
-            done: 3,
-            asked: 1,
-            blocked: 0,
-        },
-        recent_events: Vec::new(),
-    }
+    rule(
+        "mailroom",
+        id,
+        class,
+        setting,
+        fixed,
+        &format!("Action {id}"),
+    )
 }
 
 fn autonomy_rules() -> Vec<ActionRule> {
@@ -470,13 +460,16 @@ fn limit_must_be_a_non_negative_number() {
     assert_eq!(parse_limit(""), None);
 }
 
+#[test]
+fn a_limit_draft_typed_on_one_rule_is_not_read_by_another_rule() {
+    let draft = Some(("rule-a".to_string(), "50".to_string()));
+    assert_eq!(limit_draft(&draft, "rule-a"), Some("50"));
+    assert_eq!(limit_draft(&draft, "rule-b"), None);
+    assert_eq!(limit_draft(&None, "rule-a"), None);
+}
+
 fn autonomy_mailroom() -> Vec<AppEntry> {
-    vec![AppEntry {
-        id: "mailroom".into(),
-        entry_name: "Mailroom".into(),
-        account: Some("ops@juniper.example".into()),
-        mark: None,
-    }]
+    vec![app("mailroom", "Mailroom", "ops@juniper.example")]
 }
 
 fn autonomy_loaded_app() -> Element {

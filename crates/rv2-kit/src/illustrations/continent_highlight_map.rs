@@ -147,15 +147,11 @@ pub fn ContinentHighlightMap(
     let land_for_paths = land.clone();
     let is_open = open() && !disabled;
     let hover_ref = hovered();
-    let outline_ref = hover_ref
+    let outline_d = hover_ref
         .as_deref()
-        .and_then(|id| regions.iter().find(|r| r.id == id).cloned());
-    let outline_ref = outline_ref.map(|r| r.geometry_ref);
-    let outline_d = outline_ref
-        .as_ref()
-        .and_then(|g| land.iter().find(|p| &p.geometry_ref == g))
+        .and_then(|id| regions.iter().find(|r| r.id == id))
+        .and_then(|r| land.iter().find(|p| p.geometry_ref == r.geometry_ref))
         .map(|p| polygons_path(&p.polygons));
-    let legend = show_legend;
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
@@ -293,7 +289,7 @@ pub fn ContinentHighlightMap(
                         path { class: "kit-map__outline", d: "{d}" }
                     }
                 }
-                if legend {
+                if show_legend {
                     ul { class: "kit-map__legend",
                         for region in regions.iter() {
                             li { "data-selected": (Some(&region.id) == selected.as_ref()).then_some("true"), {region.label.clone()} }

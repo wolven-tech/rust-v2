@@ -45,3 +45,35 @@ fn grounded_reply_renders_markers_for_existing_sources_only() {
     assert!(html.contains("Source 1: Report"));
     assert!(!html.contains("Source 9"));
 }
+
+#[test]
+fn a_source_cited_twice_gets_two_distinct_marker_ids() {
+    fn app() -> Element {
+        rsx! {
+            rv2_kit::components::grounded_reply::GroundedReply {
+                heading_text: "Q",
+                source_entries: vec![rv2_kit::components::grounded_reply::SourceEntry {
+                    entry_id: "a".into(),
+                    chip_text: "Report".into(),
+                    link_target: None,
+                    leading_mark: None,
+                    snippet: None,
+                }],
+                answer_text: "First [1] and again [1].\n\nLater [1].",
+                reveal_animated: false,
+            }
+        }
+    }
+    let html = render(app);
+    let ids: Vec<&str> = html
+        .split("id=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .filter(|id| id.contains("-cite-"))
+        .collect();
+    assert_eq!(ids.len(), 3, "{ids:?}");
+    let mut unique = ids.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), ids.len(), "{ids:?}");
+}

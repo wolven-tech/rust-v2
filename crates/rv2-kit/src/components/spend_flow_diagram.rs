@@ -225,6 +225,19 @@ fn panel_side(key: Option<CardKey>) -> Side {
     }
 }
 
+/// The parts of a card's frame that do not depend on its column.
+struct CardFrame {
+    key: CardKey,
+    amount: Amount,
+    ratio: f64,
+    aria: String,
+    id: String,
+    style: String,
+    open: bool,
+    dim: bool,
+    overflow: bool,
+}
+
 /// Three-column flow of one agent run: sources, models and outcomes joined by bands,
 /// with a unit switch, a change badge against the previous run, and a detail panel.
 #[component]
@@ -325,28 +338,47 @@ pub fn SpendFlowDiagram(
         },
     ];
 
-    let mut source_cards: Vec<Element> = Vec::new();
-    for (index, source) in sources.iter().enumerate() {
-        let key = CardKey {
-            column: Column::Source,
-            index,
-        };
-        let Some(card) = geometry.cards.iter().find(|c| c.key == key).cloned() else {
-            continue;
-        };
+    // What every card needs regardless of its column; `None` for a card the layout dropped.
+    let frame = |column: Column, index: usize, label: &str, price: Option<f64>| {
+        let key = CardKey { column, index };
+        let card = geometry.cards.iter().find(|c| c.key == key).cloned()?;
         let amount = flow_amount(key, &drawn);
         let ratio = share(amount.of(unit_now), total_value);
         let routes = routes_for(key, &drawn, &sources, &models, &outcomes, unit_now);
-        let aria = card_name(&source.label, amount, ratio, None, &routes);
-        let id = card_id(&base, key);
-        let style = format!(
-            "left: {}%; top: {:.1}px; height: {:.1}px",
-            Column::Source.left(),
-            card.top,
-            card.height
-        );
-        let open = open_key == Some(key);
-        let dim = dimmed && !lit_cards.contains(&key);
+        Some(CardFrame {
+            key,
+            aria: card_name(label, amount, ratio, price, &routes),
+            id: card_id(&base, key),
+            style: format!(
+                "left: {}%; top: {:.1}px; height: {:.1}px",
+                column.left(),
+                card.top,
+                card.height
+            ),
+            open: open_key == Some(key),
+            dim: dimmed && !lit_cards.contains(&key),
+            overflow: card.overflow,
+            amount,
+            ratio,
+        })
+    };
+
+    let mut source_cards: Vec<Element> = Vec::new();
+    for (index, source) in sources.iter().enumerate() {
+        let Some(CardFrame {
+            key,
+            amount,
+            ratio,
+            aria,
+            id,
+            style,
+            open,
+            dim,
+            overflow,
+        }) = frame(Column::Source, index, &source.label, None)
+        else {
+            continue;
+        };
         let label = source.label.clone();
         let kind = source.kind.label();
         let glyph = source.kind.glyph();
@@ -366,7 +398,6 @@ pub fn SpendFlowDiagram(
             .total
             .unwrap_or(source.apps.len())
             .saturating_sub(tiles.len());
-        let overflow = card.overflow;
         let base_for = base.clone();
         let nav = Rc::clone(&navigable);
         source_cards.push(rsx! {
@@ -433,26 +464,20 @@ pub fn SpendFlowDiagram(
 
     let mut model_cards: Vec<Element> = Vec::new();
     for (index, model) in models.iter().enumerate() {
-        let key = CardKey {
-            column: Column::Model,
-            index,
-        };
-        let Some(card) = geometry.cards.iter().find(|c| c.key == key).cloned() else {
+        let Some(CardFrame {
+            key,
+            amount,
+            ratio,
+            aria,
+            id,
+            style,
+            open,
+            dim,
+            overflow,
+        }) = frame(Column::Model, index, &model.label, model.price)
+        else {
             continue;
         };
-        let amount = flow_amount(key, &drawn);
-        let ratio = share(amount.of(unit_now), total_value);
-        let routes = routes_for(key, &drawn, &sources, &models, &outcomes, unit_now);
-        let aria = card_name(&model.label, amount, ratio, model.price, &routes);
-        let id = card_id(&base, key);
-        let style = format!(
-            "left: {}%; top: {:.1}px; height: {:.1}px",
-            Column::Model.left(),
-            card.top,
-            card.height
-        );
-        let open = open_key == Some(key);
-        let dim = dimmed && !lit_cards.contains(&key);
         let label = model.label.clone();
         let initial: String = label.chars().take(1).collect::<String>().to_uppercase();
         let logo = model.logo.clone();
@@ -463,7 +488,6 @@ pub fn SpendFlowDiagram(
         let figure_text = figure(unit_now, amount);
         let share_text = share_label(ratio);
         let tone = tone_key(model.color);
-        let overflow = card.overflow;
         let base_for = base.clone();
         let nav = Rc::clone(&navigable);
         model_cards.push(rsx! {
@@ -505,33 +529,26 @@ pub fn SpendFlowDiagram(
 
     let mut outcome_cards: Vec<Element> = Vec::new();
     for (index, outcome) in outcomes.iter().enumerate() {
-        let key = CardKey {
-            column: Column::Outcome,
-            index,
-        };
-        let Some(card) = geometry.cards.iter().find(|c| c.key == key).cloned() else {
+        let Some(CardFrame {
+            key,
+            amount,
+            ratio,
+            aria,
+            id,
+            style,
+            open,
+            dim,
+            overflow,
+        }) = frame(Column::Outcome, index, &outcome.label, None)
+        else {
             continue;
         };
-        let amount = flow_amount(key, &drawn);
-        let ratio = share(amount.of(unit_now), total_value);
-        let routes = routes_for(key, &drawn, &sources, &models, &outcomes, unit_now);
-        let aria = card_name(&outcome.label, amount, ratio, None, &routes);
-        let id = card_id(&base, key);
-        let style = format!(
-            "left: {}%; top: {:.1}px; height: {:.1}px",
-            Column::Outcome.left(),
-            card.top,
-            card.height
-        );
-        let open = open_key == Some(key);
-        let dim = dimmed && !lit_cards.contains(&key);
         let label = outcome.label.clone();
         let mark = outcome.tone.map_or("•", |t| t.mark());
         let outcome_name = outcome.tone.map_or("neutral", |t| t.name());
         let figure_text = figure(unit_now, amount);
         let share_text = share_label(ratio);
         let tone = tone_key(outcome.color);
-        let overflow = card.overflow;
         let base_for = base.clone();
         let nav = Rc::clone(&navigable);
         outcome_cards.push(rsx! {

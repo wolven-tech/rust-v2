@@ -221,10 +221,8 @@ pub fn range_summary(values: &[f64], from: usize, to: usize) -> (f64, f64) {
     let Some(slice) = values.get(lo.min(end)..=end) else {
         return (0.0, 0.0);
     };
-    let (Some(first), Some(last)) = (slice.first(), slice.last()) else {
-        return (0.0, 0.0);
-    };
-    let change = if *first == 0.0 {
+    let (first, last) = (slice[0], slice[slice.len() - 1]);
+    let change = if first == 0.0 {
         0.0
     } else {
         (last - first) / first * 100.0
@@ -255,6 +253,16 @@ fn range_label(x_labels: &[String], from: usize, to: usize) -> String {
         first
     } else {
         format!("{first} to {last}")
+    }
+}
+
+fn range_selection(block_id: &str, x_labels: &[String], a: usize, b: usize) -> Selection {
+    let (lo, hi) = range_bounds(a, b);
+    Selection {
+        block_id: block_id.to_string(),
+        from_index: lo,
+        to_index: hi,
+        label: range_label(x_labels, lo, hi),
     }
 }
 
@@ -401,16 +409,9 @@ fn TrendBlock(
     let tip = shown.map(|i| {
         let x = x_pct(i, last);
         let y = y_pct(values[i], axis_lo, axis_hi);
-        let comparison_y = comparison
-            .get(i)
-            .copied()
-            .flatten()
-            .map(|v| y_pct(v, axis_lo, axis_hi));
-        let comparison_text = comparison
-            .get(i)
-            .copied()
-            .flatten()
-            .map(|v| format!("{comparison_label} {}", group_digits(v)));
+        let compared = comparison.get(i).copied().flatten();
+        let comparison_y = compared.map(|v| y_pct(v, axis_lo, axis_hi));
+        let comparison_text = compared.map(|v| format!("{comparison_label} {}", group_digits(v)));
         (
             x_labels[i].clone(),
             format!("{series_label} {}", group_digits(values[i])),
@@ -433,13 +434,7 @@ fn TrendBlock(
             onpointerup: move |_| {
                 if let (Some(a), Some(b)) = (anchor(), hover()) {
                     if a != b {
-                        let (lo, hi) = range_bounds(a, b);
-                        on_select.call(Some(Selection {
-                            block_id: drag_block.clone(),
-                            from_index: lo,
-                            to_index: hi,
-                            label: range_label(&drag_labels, lo, hi),
-                        }));
+                        on_select.call(Some(range_selection(&drag_block, &drag_labels, a, b)));
                     }
                 }
                 anchor.set(None);
@@ -458,23 +453,12 @@ fn TrendBlock(
                     if e.modifiers().shift() {
                         let from = selection_anchor(anchor(), current);
                         anchor.set(Some(from));
-                        let (lo, hi) = range_bounds(from, next);
-                        on_select.call(Some(Selection {
-                            block_id: key_block.clone(),
-                            from_index: lo,
-                            to_index: hi,
-                            label: range_label(&key_labels, lo, hi),
-                        }));
+                        on_select.call(Some(range_selection(&key_block, &key_labels, from, next)));
                     }
                 }
                 if e.key() == Key::Enter {
                     if let Some(c) = cursor() {
-                        on_select.call(Some(Selection {
-                            block_id: key_block.clone(),
-                            from_index: c,
-                            to_index: c,
-                            label: range_label(&key_labels, c, c),
-                        }));
+                        on_select.call(Some(range_selection(&key_block, &key_labels, c, c)));
                     }
                 }
             },

@@ -295,3 +295,10 @@ fn grouped_list_renders_singular_and_plural_heading_counts() {
     assert!(html.contains("Hiring, 0 tasks"), "{html}");
     assert!(html.contains("role=\"tree\""), "{html}");
 }
+
+#[test]
+fn the_tab_arrows_move_from_either_tab_to_the_other() {
+    use rv2_kit::screens::agent_task_list::TaskTab;
+    assert_eq!(TaskTab::Active.other(), TaskTab::Done);
+    assert_eq!(TaskTab::Done.other(), TaskTab::Active);
+}

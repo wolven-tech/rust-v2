@@ -15,6 +15,7 @@
 use dioxus::prelude::*;
 
 use crate::dom::{class_list, next_id, sleep};
+use crate::popover::{glide_js, glide_release_js};
 
 const CSS: Asset = asset!("/assets/comment-thread.css");
 
@@ -75,13 +76,7 @@ pub fn ago(time_ms: u64, now_ms: u64) -> String {
 }
 
 /// Two initials from whole letters. Skips emoji and stray spaces, so `🦊 Fox` gives `F`.
-pub fn initials(name: &str) -> String {
-    name.split_whitespace()
-        .filter_map(|word| word.chars().find(|c| c.is_alphanumeric()))
-        .take(2)
-        .collect::<String>()
-        .to_uppercase()
-}
+pub use crate::email_draft::initials;
 
 /// The text after a leading `/edit`, when the message is an edit command. The
 /// command must end at a word boundary, so `/editor` is not one.
@@ -102,12 +97,14 @@ pub fn edit_command(text: &str) -> Option<&str> {
     Some(rest.trim_start())
 }
 
-async fn now_ms() -> u64 {
-    dioxus::document::eval("return Date.now();")
-        .await
-        .ok()
-        .and_then(|value| value.as_f64())
-        .map_or(0, |ms| ms as u64)
+/// The id of a reply the viewer posts at `now`. Unique even when the clock
+/// reads 0 (no browser, or two replies in one millisecond): it keys the row.
+pub fn reply_id(now: u64) -> String {
+    format!("m-{now}-{}", next_id())
+}
+
+fn now_ms() -> u64 {
+    crate::dom::now_ms() as u64
 }
 
 #[component]
@@ -150,7 +147,7 @@ pub fn CommentThread(
     use_effect(move || {
         spawn(async move {
             loop {
-                now.set(now_ms().await);
+                now.set(now_ms());
                 sleep(30_000).await;
             }
         });
@@ -171,24 +168,11 @@ pub fn CommentThread(
     let morph_for_sync = morph_id.clone();
     let list_for_sync = list_id.clone();
     use_effect(move || {
-        let script = format!(
-            "const o = document.getElementById({morph_for_sync:?});
-             const i = document.getElementById({list_for_sync:?});
-             if (!o || !i) return;
-             const sync = () => {{ o.style.height = i.offsetHeight + 'px'; }};
-             sync();
-             const ro = new ResizeObserver(sync);
-             ro.observe(i);
-             requestAnimationFrame(() => o.setAttribute('data-smooth', ''));
-             o.__sync = ro;"
-        );
-        document::eval(&script);
+        document::eval(&glide_js(&morph_for_sync, &list_for_sync));
     });
     let morph_drop = morph_id.clone();
     use_drop(move || {
-        document::eval(&format!(
-            "document.getElementById({morph_drop:?})?.__sync?.disconnect();"
-        ));
+        document::eval(&glide_release_js(&morph_drop));
     });
 
     let lock = {
@@ -350,10 +334,10 @@ pub fn CommentThread(
                     lock(true);
                     let author = current_user.clone();
                     spawn(async move {
-                        let t = now_ms().await;
+                        let t = now_ms();
                         now.set(t);
                         messages_state.write().push(ThreadMessage {
-                            id: format!("m-{t}"),
+                            id: reply_id(t),
                             author,
                             created_at: t,
                             text: text.clone(),

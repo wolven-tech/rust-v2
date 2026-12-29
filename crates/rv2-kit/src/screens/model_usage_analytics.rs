@@ -31,13 +31,14 @@ pub use rv2_affect::date_picker::Day;
 mod figures;
 mod view;
 
+use crate::internal::text::initials;
 pub use figures::{
     ChangeUnit, DayTokens, Delta, Earlier, Headline, LineColor, Model, ModelFeed, PERIOD_MENU,
     Period, ProjectOption, Setup, Tab, apply_draft, axis_marks, can_toggle, chart_days, delta,
     drawn_lines, earlier_headline, headline, long_day, most_used, parse_iso, percent_change,
     period_index, point_change, preset, relative_time, short_day, toggle_line,
 };
-use figures::{initials, money, percent_text};
+use figures::{money, percent_text};
 use view::{LegendView, RowView, chart_view, rows_view};
 
 use crate::components::series_trend_chart::{IndexMove, compact_number, group_digits, step_index};
@@ -141,6 +142,23 @@ pub fn ModelUsageAnalytics(
     let nav_id = base_id("nav");
     let body_id = base_id("navbody");
 
+    let choose_period = {
+        let (trigger, from) = (period_btn.clone(), from_id.clone());
+        move |index: usize| {
+            menu_open.set(false);
+            match preset(index) {
+                Some(p) => {
+                    period.set(p);
+                    custom_open.set(false);
+                    focus_id(&trigger);
+                }
+                None => {
+                    open_custom();
+                    focus_after_frame(&from);
+                }
+            }
+        }
+    };
     let feed = models;
     let current = period();
     let models: Vec<Model> = match &feed {
@@ -156,34 +174,17 @@ pub fn ModelUsageAnalytics(
     let totals = headline(&models);
     let earlier = earlier_headline(&models);
     let figures = !loading && !empty && !models.is_empty();
-    let dash = "–".to_string();
-    let runs_text = if figures {
-        group_digits(totals.runs)
-    } else {
-        dash.clone()
+    let or_dash = |text: &dyn Fn() -> Option<String>| {
+        figures
+            .then(text)
+            .flatten()
+            .unwrap_or_else(|| "–".to_string())
     };
-    let tokens_text = if figures {
-        compact_number(totals.tokens)
-    } else {
-        dash.clone()
-    };
-    let success_text = if figures {
-        percent_text(totals.success_rate)
-    } else {
-        dash.clone()
-    };
-    let cost_text = if figures {
-        money(&currency_symbol, totals.cost)
-    } else {
-        dash.clone()
-    };
-    let top_text = if figures {
-        most_used(&models)
-            .map(|i| models[i].name.clone())
-            .unwrap_or_else(|| dash.clone())
-    } else {
-        dash.clone()
-    };
+    let runs_text = or_dash(&|| Some(group_digits(totals.runs)));
+    let tokens_text = or_dash(&|| Some(compact_number(totals.tokens)));
+    let success_text = or_dash(&|| Some(percent_text(totals.success_rate)));
+    let cost_text = or_dash(&|| Some(money(&currency_symbol, totals.cost)));
+    let top_text = or_dash(&|| most_used(&models).map(|i| models[i].name.clone()));
     let runs_delta =
         earlier.and_then(|e| delta(percent_change(totals.runs, e.runs), ChangeUnit::Percent));
     let tokens_delta =
@@ -456,7 +457,7 @@ pub fn ModelUsageAnalytics(
                                 ul { id: "{period_list}", class: "kit-mua__menu", role: "listbox", tabindex: "-1",
                                     "aria-label": "Period", "aria-activedescendant": "{period_list}-{menu_index()}",
                                     onkeydown: {
-                                        let (trigger, from) = (period_btn.clone(), from_id.clone());
+                                        let mut choose = choose_period.clone();
                                         move |event: KeyboardEvent| {
                                             let last = PERIOD_MENU.len() - 1;
                                             match event.key() {
@@ -478,18 +479,7 @@ pub fn ModelUsageAnalytics(
                                                 }
                                                 Key::Enter => {
                                                     event.prevent_default();
-                                                    menu_open.set(false);
-                                                    match preset(menu_index()) {
-                                                        Some(p) => {
-                                                            period.set(p);
-                                                            custom_open.set(false);
-                                                            focus_id(&trigger);
-                                                        }
-                                                        None => {
-                                                            open_custom();
-                                                            focus_after_frame(&from);
-                                                        }
-                                                    }
+                                                    choose(menu_index());
                                                 }
                                                 _ => {}
                                             }
@@ -500,21 +490,8 @@ pub fn ModelUsageAnalytics(
                                             "aria-selected": "{i == menu_index()}",
                                             class: if i == menu_index() { "kit-mua__opt is-active" } else { "kit-mua__opt" },
                                             onclick: {
-                                                let (trigger, from) = (period_btn.clone(), from_id.clone());
-                                                move |_| {
-                                                    menu_open.set(false);
-                                                    match preset(i) {
-                                                        Some(p) => {
-                                                            period.set(p);
-                                                            custom_open.set(false);
-                                                            focus_id(&trigger);
-                                                        }
-                                                        None => {
-                                                            open_custom();
-                                                            focus_after_frame(&from);
-                                                        }
-                                                    }
-                                                }
+                                                let mut choose = choose_period.clone();
+                                                move |_| choose(i)
                                             },
                                             "{label}"
                                         }

@@ -161,6 +161,24 @@ pub fn reorder_in_column(items: &[WorkItem], id: &str, step: i64) -> Option<Vec<
     Some(next)
 }
 
+/// What a screen reader hears after a keyboard move: the card's column and its place in it,
+/// read from the board after the move. Empty when the card is not on the board.
+pub fn keyboard_move_words(items: &[WorkItem], columns: &[StatusColumn], id: &str) -> String {
+    let Some(card) = items.iter().find(|i| i.id == id) else {
+        return String::new();
+    };
+    let column: Vec<&WorkItem> = items
+        .iter()
+        .filter(|i| i.status_id == card.status_id)
+        .collect();
+    let place = column.iter().position(|i| i.id == id).unwrap_or(0) + 1;
+    format!(
+        "Moved to {}, position {place} of {}",
+        column_label(columns, &card.status_id),
+        column.len()
+    )
+}
+
 /// Index after one step through a radio group of `len` options, clamped at both ends.
 pub fn radio_step(current: usize, len: usize, forward: bool) -> usize {
     let last = len.saturating_sub(1);
@@ -207,10 +225,7 @@ fn column_label(columns: &[StatusColumn], id: &str) -> String {
         .unwrap_or_default()
 }
 
-fn toggle_id(mut ids: Signal<Vec<String>>, id: &str, read_only: bool) {
-    if read_only {
-        return;
-    }
+fn toggle_id(mut ids: Signal<Vec<String>>, id: &str) {
     let mut next = ids.peek().clone();
     match next.iter().position(|s| s == id) {
         Some(at) => {
@@ -823,7 +838,6 @@ pub fn KanbanTaskBoard(
                                             class: "kit-kb__add",
                                             "aria-label": "Add a task to {column.label}",
                                             onclick: move |_| {
-                                                if read_only { return; }
                                                 adding.set(Some(quick_cid.clone()));
                                                 new_title.set(String::new());
                                                 focus_after_frame_scrolling(&format!("kit-kb-{quick_cid}-field"));
@@ -895,7 +909,6 @@ pub fn KanbanTaskBoard(
                                             let focus_id = card.id.clone();
                                             let key_board = if read_only { Vec::new() } else { items() };
                                             let key_columns = columns.clone();
-                                            let key_cid = card.id.clone();
                                             let star_id = card.id.clone();
                                             let line_here = dragging_now.is_some() && drop_now == Some((cid.clone(), Some(card.id.clone())));
                                             let is_starred = starred_now.contains(&card.id);
@@ -1022,7 +1035,7 @@ pub fn KanbanTaskBoard(
                                                             if let Some(next) = next {
                                                                 e.prevent_default();
                                                                 let mut announce = announce;
-                                                                announce.set(format!("Moved {}", key_cid));
+                                                                announce.set(keyboard_move_words(&next, &key_columns, &key_id));
                                                                 sink.commit_move(next);
                                                                 focus_after_frame(&format!("kit-kb-card-{key_id}"));
                                                             }
@@ -1062,7 +1075,7 @@ pub fn KanbanTaskBoard(
                                                             class: "kit-kb__star",
                                                             "aria-pressed": if is_starred { "true" } else { "false" },
                                                             "aria-label": "{star_label}",
-                                                            onclick: move |_| toggle_id(starred, &star_id, read_only),
+                                                            onclick: move |_| toggle_id(starred, &star_id),
                                                             span { "aria-hidden": "true", "★" }
                                                         }
                                                     } else if is_starred {
@@ -1232,7 +1245,7 @@ pub fn KanbanTaskBoard(
                                 r#type: "button",
                                 class: "kit-kb__chip",
                                 "aria-pressed": if panel_starred { "true" } else { "false" },
-                                onclick: move |_| toggle_id(starred, &star_key, read_only),
+                                onclick: move |_| toggle_id(starred, &star_key),
                                 "Star task"
                             }
                             p { class: "kit-kb__meta", "Assignee: {assignee_name}" }

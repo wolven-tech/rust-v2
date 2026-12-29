@@ -13,7 +13,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/inline-edit-review.css");
 
@@ -241,11 +241,7 @@ pub fn InlineEditReview(
 
     let current = decisions();
     let pending = pending_count(&current);
-    let class = if extra_class.is_empty() {
-        "kit-ier".to_string()
-    } else {
-        format!("kit-ier {extra_class}")
-    };
+    let class = class_list("kit-ier", &extra_class);
     let review_words = if pending == 0 {
         "All changes reviewed"
     } else {

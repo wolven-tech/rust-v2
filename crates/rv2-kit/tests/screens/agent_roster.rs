@@ -167,3 +167,37 @@ fn mark_icon_draws_the_host_element_in_place_of_the_initial() {
         "without mark_icon the initial renders: {mark}"
     );
 }
+
+fn open_panel_app() -> Element {
+    rsx! {
+        AgentRoster {
+            roster_entries: vec![entry("rb", "Research Bot", RunState::Idle)],
+            initial_open_id: Some("rb".to_string()),
+        }
+    }
+}
+
+#[test]
+fn the_open_panel_mark_shows_the_initial_not_the_full_name() {
+    let html = render(open_panel_app);
+    let mark = html
+        .split("kit-ro__mark--lg")
+        .nth(1)
+        .and_then(|rest| rest.split("</span>").next())
+        .unwrap_or_default();
+    assert!(mark.ends_with(">R"), "{mark}");
+}
+
+#[test]
+fn a_pause_request_clears_once_the_host_state_catches_up() {
+    use rv2_kit::screens::agent_roster::{shown_state, waiting_requests};
+    let pending = vec![("rev".to_string(), true)];
+    let before = [entry("rev", "Reviewer", RunState::Working)];
+    assert_eq!(waiting_requests(&pending, &before), pending);
+    assert_eq!(shown_state(&before[0], &pending), RunState::Paused);
+    let caught_up = [entry("rev", "Reviewer", RunState::Paused)];
+    assert!(waiting_requests(&pending, &caught_up).is_empty());
+    let resumed = entry("rev", "Reviewer", RunState::Idle);
+    assert_eq!(shown_state(&resumed, &[]), RunState::Idle);
+    assert!(waiting_requests(&pending, &[]).is_empty());
+}

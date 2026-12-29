@@ -6,8 +6,8 @@
 //! messages first; the rest wait with their timers frozen. Timers tick every 100 ms through
 //! `internal::sleep`.
 //!
-//! Browser checks: swipe to dismiss is not implemented; the focus key is not bound; the stack
-//! fans out on hover and focus; a loading message turns into success or error in place.
+//! Browser checks: a swipe dismisses a card; `focus_key` moves focus to the newest card; the
+//! stack fans out on hover and focus; a loading message turns into success or error in place.
 
 use std::{future::Future, pin::Pin};
 
@@ -124,6 +124,26 @@ pub fn visible_split(
     (matching[..split].to_vec(), matching[split..].to_vec())
 }
 
+/// Ticks the timers of the notices that show now and drops the ones that run out. Waiting
+/// notices keep their time: a notice past the visible limit must not expire unseen.
+pub fn tick_shown(notices: &mut Vec<Notice>, key: Option<&str>, limit: usize, dt: u32) {
+    let (shown, _) = visible_split(notices, key, limit);
+    let mut index = 0;
+    notices.retain_mut(|n| {
+        let expired = shown.contains(&index) && tick(&mut n.remaining_ms, n.hold, dt);
+        index += 1;
+        !expired
+    });
+}
+
+/// The window keydown listener behind `focus_key`. It removes itself on the first key after
+/// the region `region_id` leaves the document, so a remount does not stack listeners.
+pub fn focus_key_script(key: &str, region_id: &str) -> String {
+    format!(
+        "const h = (e) => {{ const el = document.getElementById({region_id:?}); if (!el) {{ window.removeEventListener('keydown', h); return; }} if (e.key === {key:?} && !e.ctrlKey && !e.metaKey && !e.altKey) {{ const newest = el.querySelector('[data-newest]'); if (newest) newest.focus(); }} }}; window.addEventListener('keydown', h);"
+    )
+}
+
 /// Removes `dt` from a finite timer. `true` when it has run out.
 pub fn tick(remaining_ms: &mut u32, hold: HoldTime, dt: u32) -> bool {
     match hold {
@@ -153,6 +173,8 @@ pub struct Notifier {
     next_id: Signal<usize>,
     frozen: Signal<bool>,
     ticking: Signal<bool>,
+    stack_key: Signal<Option<String>>,
+    visible_limit: usize,
     default_hold: HoldTime,
 }
 
@@ -237,15 +259,16 @@ impl Notifier {
         ticking.set(true);
         let mut notices = self.notices;
         let frozen = self.frozen;
+        let stack_key = self.stack_key;
+        let limit = self.visible_limit;
         spawn(async move {
             while !notices().is_empty() {
                 sleep(TICK_MS).await;
                 if frozen() {
                     continue;
                 }
-                notices.with_mut(|list| {
-                    list.retain_mut(|n| !tick(&mut n.remaining_ms, n.hold, TICK_MS));
-                });
+                let key = stack_key();
+                notices.with_mut(|list| tick_shown(list, key.as_deref(), limit, TICK_MS));
             }
             ticking.set(false);
         });
@@ -376,11 +399,14 @@ pub fn NoticeHost(
     let next_id = use_signal(|| 1usize);
     let mut frozen = use_signal(|| false);
     let ticking = use_signal(|| false);
+    let key_signal = use_signal(|| stack_key.clone());
     let notifier = use_hook(|| Notifier {
         notices,
         next_id,
         frozen,
         ticking,
+        stack_key: key_signal,
+        visible_limit,
         default_hold: default_hold_time,
     });
     use_context_provider(|| notifier);
@@ -388,10 +414,7 @@ pub fn NoticeHost(
     let focus_region = region_id.clone();
     use_effect(move || {
         if let Some(key) = focus_key.clone() {
-            let js = format!(
-                "window.addEventListener('keydown', (e) => {{ if (e.key === {key:?} && !e.ctrlKey && !e.metaKey && !e.altKey) {{ const el = document.getElementById({focus_region:?}); const newest = el && el.querySelector('[data-newest]'); if (newest) newest.focus(); }} }});"
-            );
-            document::eval(&js);
+            document::eval(&focus_key_script(&key, &focus_region));
         }
     });
 

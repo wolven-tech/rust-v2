@@ -866,6 +866,22 @@ fn is_current(generation: Signal<u64>, run: u64) -> bool {
     *generation.peek() == run
 }
 
+/// Puts `request` on screen and starts checking it against `rules`.
+fn show(
+    mut shown: Signal<Request>,
+    control: Control,
+    inputs: &[InputColumn],
+    rules: &[Rule],
+    request: &Request,
+    hit_policy: HitPolicy,
+    on_decide: Option<EventHandler<Vec<String>>>,
+) {
+    shown.set(request.clone());
+    let evals = evaluate_rules(inputs, rules, request, hit_policy);
+    let matched = matched_ids(&evals, rules);
+    begin(control, evals, matched, on_decide);
+}
+
 /// Starts a check, cancelling any run in progress. Under reduced motion the settled result is written at once.
 fn begin(
     mut control: Control,
@@ -950,7 +966,7 @@ pub fn PolicyRuleTable(
     #[props(default)] class_name: String,
 ) -> Element {
     let base = use_hook(|| format!("kit-prt-{}", next_id()));
-    let mut shown = use_signal(|| request.clone());
+    let shown = use_signal(|| request.clone());
     let phase = use_signal(|| {
         if checked_on_mount {
             Phase::Settled
@@ -977,13 +993,17 @@ pub fn PolicyRuleTable(
     let effect_rules = rules.clone();
     let effect_decide = on_decide.clone();
     use_effect(use_reactive((&effect_id,), move |(id,)| {
-        if shown.peek().id == id {
-            return;
+        if shown.peek().id != id {
+            show(
+                shown,
+                control,
+                &effect_inputs,
+                &effect_rules,
+                &effect_request,
+                hit_policy,
+                effect_decide,
+            );
         }
-        shown.set(effect_request.clone());
-        let evals = evaluate_rules(&effect_inputs, &effect_rules, &effect_request, hit_policy);
-        let matched = matched_ids(&evals, &effect_rules);
-        begin(control, evals, matched, effect_decide.clone());
     }));
 
     let current = shown();
@@ -1286,13 +1306,9 @@ pub fn PolicyRuleTable(
                                                 if let Some(handler) = pick_handler.as_ref() {
                                                     handler.call(picked.id.clone());
                                                 }
-                                                if shown.peek().id == picked.id {
-                                                    return;
+                                                if shown.peek().id != picked.id {
+                                                    show(shown, control, &pick_inputs, &pick_rules, &picked, hit_policy, pick_decide);
                                                 }
-                                                shown.set(picked.clone());
-                                                let evals = evaluate_rules(&pick_inputs, &pick_rules, &picked, hit_policy);
-                                                let matched = matched_ids(&evals, &pick_rules);
-                                                begin(control, evals, matched, pick_decide.clone());
                                             },
                                             span { class: "kit-prt__avatar", "aria-hidden": "true", "{face_initials}" }
                                             span { class: "kit-prt__face-name", "{face_name}" }

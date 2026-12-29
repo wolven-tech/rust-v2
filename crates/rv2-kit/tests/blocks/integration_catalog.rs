@@ -64,18 +64,7 @@ fn integration_catalog_at_rest_counts_essentials_and_discovers_the_rest() {
 }
 
 fn catalog_app() -> Element {
-    use rv2_kit::blocks::integration_catalog::{CategoryOption, Integration, IntegrationCatalog};
-    let integrations = vec![Integration {
-        id: "slack".into(),
-        name: "Slack".into(),
-        vendor: "Slack".into(),
-        description: "Team chat".into(),
-        category_ids: vec!["chat".into()],
-        connected: true,
-        logo: rsx! { span {} },
-        badges: vec![],
-        error: None,
-    }];
+    let integrations = vec![integration("slack", "Slack", &["chat"], true)];
     rsx! {
         IntegrationCatalog {
             integrations,
@@ -102,29 +91,11 @@ fn catalog_category_strip_scrolls_alone_with_edge_cues_and_dark_card_edges() {
     assert!(css.contains("--kit-cat-edge: color-mix"));
 }
 
-fn integ(id: &str, name: &str, cats: &[&str], connected: bool) -> Integration {
-    Integration {
-        id: id.into(),
-        name: name.into(),
-        vendor: "v".into(),
-        description: "desc".into(),
-        category_ids: cats.iter().map(|c| c.to_string()).collect(),
-        connected,
-        logo: rsx_empty(),
-        badges: vec![],
-        error: None,
-    }
-}
-
-fn rsx_empty() -> Element {
-    rsx! { span {} }
-}
-
 #[test]
 fn catalog_search_narrows_and_counts() {
     let items = vec![
-        integ("slack", "Slack", &["chat"], true),
-        integ("gcal", "Calendar", &["calendar"], false),
+        integration("slack", "Slack", &["chat"], true),
+        integration("gcal", "Calendar", &["calendar"], false),
     ];
     let featured = vec!["slack".to_string()];
     assert_eq!(
@@ -141,11 +112,10 @@ fn catalog_search_narrows_and_counts() {
 
 #[test]
 fn ssr_catalog_connect_and_connected_badge() {
-    use rv2_kit::blocks::integration_catalog::IntegrationCatalog;
     fn app() -> Element {
         rsx! {
             IntegrationCatalog {
-                integrations: vec![integ("slack", "Slack", &["chat"], true), integ("gcal", "Calendar", &["calendar"], false)],
+                integrations: vec![integration("slack", "Slack", &["chat"], true), integration("gcal", "Calendar", &["calendar"], false)],
                 categories: vec![],
                 featured_ids: vec!["slack".into(), "gcal".into()],
             }
@@ -159,11 +129,10 @@ fn ssr_catalog_connect_and_connected_badge() {
 
 #[test]
 fn ssr_catalog_connecting_region_exists_before_and_during_connect() {
-    use rv2_kit::blocks::integration_catalog::IntegrationCatalog;
     fn idle() -> Element {
         rsx! {
             IntegrationCatalog {
-                integrations: vec![integ("gcal", "Calendar", &["calendar"], false)],
+                integrations: vec![integration("gcal", "Calendar", &["calendar"], false)],
                 categories: vec![],
                 featured_ids: vec!["gcal".into()],
             }
@@ -172,7 +141,7 @@ fn ssr_catalog_connecting_region_exists_before_and_during_connect() {
     fn pending() -> Element {
         rsx! {
             IntegrationCatalog {
-                integrations: vec![integ("gcal", "Calendar", &["calendar"], false)],
+                integrations: vec![integration("gcal", "Calendar", &["calendar"], false)],
                 categories: vec![],
                 featured_ids: vec!["gcal".into()],
                 pending_id: Some("gcal".to_string()),

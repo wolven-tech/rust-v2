@@ -20,6 +20,8 @@
 
 use dioxus::prelude::*;
 
+use crate::components::series_trend_chart::finite_or_zero;
+use crate::internal::text::initial_of;
 use crate::internal::{KIT_CSS, class_list, next_id, use_element_width};
 
 const CSS: Asset = asset!("/assets/run-time-window.css");
@@ -37,10 +39,6 @@ const MAX_TICKS: f64 = 200.0;
 /// Shift-held key moves, in minutes.
 const SHIFT_MINUTES: f64 = 30.0;
 
-fn finite(value: f64) -> f64 {
-    if value.is_finite() { value } else { 0.0 }
-}
-
 /// A usable grid: at least one minute.
 fn grid(step: f64) -> f64 {
     if step.is_finite() && step >= 1.0 {
@@ -52,8 +50,8 @@ fn grid(step: f64) -> f64 {
 
 /// Ordered ruler bounds with a non-empty span.
 fn bounds(range: [f64; 2]) -> (f64, f64) {
-    let lo = finite(range[0]);
-    let hi = finite(range[1]);
+    let lo = finite_or_zero(range[0]);
+    let hi = finite_or_zero(range[1]);
     (lo, hi.max(lo + 1.0))
 }
 
@@ -66,18 +64,18 @@ fn min_length(range: [f64; 2], step: f64) -> f64 {
 /// Snaps a minute value to the nearest multiple of `step`.
 pub fn snap(minutes: f64, step: f64) -> f64 {
     let step = grid(step);
-    (finite(minutes) / step).round() * step
+    (finite_or_zero(minutes) / step).round() * step
 }
 
 /// Clock time of a minute count, wrapped to the day: `1560` reads `02:00`.
 pub fn clock_label(minutes: f64) -> String {
-    let total = (finite(minutes).round() as i64).rem_euclid(1440);
+    let total = (finite_or_zero(minutes).round() as i64).rem_euclid(1440);
     format!("{:02}:{:02}", total / 60, total % 60)
 }
 
 /// A length as words: `45 min`, `1 h`, `1 h 30 min`.
 pub fn length_label(minutes: f64) -> String {
-    let total = finite(minutes).max(0.0).round() as i64;
+    let total = finite_or_zero(minutes).max(0.0).round() as i64;
     match (total / 60, total % 60) {
         (0, m) => format!("{m} min"),
         (h, 0) => format!("{h} h"),
@@ -100,8 +98,10 @@ pub fn joins_edge_times(block_px: f64) -> bool {
 pub fn fit_window(start: f64, end: f64, range: [f64; 2], step: f64) -> (f64, f64) {
     let (lo, hi) = bounds(range);
     let min = min_length(range, step);
-    let len = (finite(end) - finite(start)).max(min).min(hi - lo);
-    let start = finite(start).clamp(lo, hi - len);
+    let len = (finite_or_zero(end) - finite_or_zero(start))
+        .max(min)
+        .min(hi - lo);
+    let start = finite_or_zero(start).clamp(lo, hi - len);
     (start, start + len)
 }
 
@@ -157,7 +157,7 @@ impl WindowPhase {
 
 /// The phase for `now`; `None` when the host supplied no `now`.
 pub fn phase(now: Option<f64>, start: f64, end: f64) -> Option<WindowPhase> {
-    let now = finite(now?);
+    let now = finite_or_zero(now?);
     Some(if now < start {
         WindowPhase::Before
     } else if now > end {
@@ -172,7 +172,7 @@ pub fn phase(now: Option<f64>, start: f64, end: f64) -> Option<WindowPhase> {
 pub fn phase_phrase(now: Option<f64>, start: f64, end: f64) -> Option<String> {
     Some(match phase(now, start, end)? {
         WindowPhase::Before => format!("Starts at {}", clock_label(start)),
-        WindowPhase::Running => format!("{} left", length_label(end - finite(now?))),
+        WindowPhase::Running => format!("{} left", length_label(end - finite_or_zero(now?))),
         WindowPhase::Done => "Done".to_string(),
     })
 }
@@ -181,7 +181,7 @@ pub fn phase_phrase(now: Option<f64>, start: f64, end: f64) -> Option<String> {
 pub fn progress_percent(now: Option<f64>, start: f64, end: f64) -> f64 {
     let len = end - start;
     match now {
-        Some(now) if len > 0.0 => ((finite(now) - start) / len * 100.0).clamp(0.0, 100.0),
+        Some(now) if len > 0.0 => ((finite_or_zero(now) - start) / len * 100.0).clamp(0.0, 100.0),
         _ => 0.0,
     }
 }
@@ -189,7 +189,7 @@ pub fn progress_percent(now: Option<f64>, start: f64, end: f64) -> f64 {
 /// Share of the ruler span at `value`, 0 to 100.
 pub fn percent_of(value: f64, range: [f64; 2]) -> f64 {
     let (lo, hi) = bounds(range);
-    ((finite(value) - lo) / (hi - lo) * 100.0).clamp(0.0, 100.0)
+    ((finite_or_zero(value) - lo) / (hi - lo) * 100.0).clamp(0.0, 100.0)
 }
 
 /// Tick spacing and label spacing in minutes for a span: every fifteen minutes on a short
@@ -293,6 +293,16 @@ struct Drag {
     from: (f64, f64),
 }
 
+/// The window after moving the part `grab` holds by `delta` minutes from `from`.
+fn shifted(grab: Grab, from: (f64, f64), delta: f64, range: [f64; 2], step: f64) -> (f64, f64) {
+    let (start, end) = from;
+    match grab {
+        Grab::Block => move_window(start, end, delta, range, step),
+        Grab::Start => drag_start(start, end, start + delta, range, step),
+        Grab::End => drag_end(start, end, end + delta, range, step),
+    }
+}
+
 /// Ends the drag and reports the preview window when it differs from where the drag began.
 fn settle_drag(
     mut drag: Signal<Option<Drag>>,
@@ -335,7 +345,7 @@ pub fn RunTimeWindow(
     let track_id = format!("{base}-track");
     let measured = use_element_width(track_id.clone()).filter(|w| *w > 0.0);
     let track_px = measured.unwrap_or(0.0);
-    let mut drag = use_signal(|| None::<Drag>);
+    let drag = use_signal(|| None::<Drag>);
     let mut preview = use_signal(|| None::<(f64, f64)>);
 
     let movable = on_change.is_some();
@@ -376,7 +386,7 @@ pub fn RunTimeWindow(
     let window_min = lo;
     let window_max = hi - len;
 
-    let ruler: Vec<(String, String, bool, bool, &'static str)> = ruler_marks(range)
+    let ruler: Vec<(f64, String, bool, bool, &'static str)> = ruler_marks(range)
         .into_iter()
         .filter(|m| {
             !(m.labelled && !m.edge && label_steps_aside(m.minutes, shown_start, shown_end, range))
@@ -384,7 +394,7 @@ pub fn RunTimeWindow(
         .map(|m| {
             let share = percent_of(m.minutes, range);
             (
-                format!("{}", m.minutes),
+                m.minutes,
                 format!("left: {share:.3}%;"),
                 m.labelled,
                 m.edge,
@@ -394,19 +404,18 @@ pub fn RunTimeWindow(
         .collect();
     let ticks: Vec<(String, String)> = ruler
         .iter()
-        .map(|(key, style, _, _, _)| (key.clone(), style.clone()))
+        .map(|(minutes, style, _, _, _)| (minutes.to_string(), style.clone()))
         .collect();
     let labels: Vec<(String, String, bool, &'static str, String)> = ruler
         .iter()
         .filter(|(_, _, labelled, _, _)| *labelled)
-        .map(|(key, style, _, edge, anchor)| {
-            let minutes: f64 = key.parse().unwrap_or(0.0);
+        .map(|(minutes, style, _, edge, anchor)| {
             (
-                key.clone(),
+                minutes.to_string(),
                 style.clone(),
                 *edge,
                 *anchor,
-                clock_label(minutes),
+                clock_label(*minutes),
             )
         })
         .collect();
@@ -414,8 +423,7 @@ pub fn RunTimeWindow(
     let identity = agent.as_ref().map(|a| identity_index(&a.id).to_string());
     let agent_initial = agent
         .as_ref()
-        .and_then(|a| a.name.chars().next())
-        .map(|c| c.to_uppercase().to_string())
+        .map(|a| initial_of(&a.name))
         .unwrap_or_default();
     let agent_name = agent.as_ref().map(|a| a.name.clone()).unwrap_or_default();
     let root_cls = class_list("kit-run-window", &root_class);
@@ -425,6 +433,34 @@ pub fn RunTimeWindow(
     let drag_attr = dragging.then_some("true");
     let block_label = format!("{label} window");
     let block_value = window_words.clone();
+    let begin_drag = move |grab: Grab, e: PointerEvent| {
+        if track_px > 0.0 {
+            let (mut drag, mut preview) = (drag, preview);
+            drag.set(Some(Drag {
+                grab,
+                origin_x: e.client_coordinates().x,
+                track_px,
+                from: (fit_start, fit_end),
+            }));
+            preview.set(Some((fit_start, fit_end)));
+        }
+    };
+    let nudge = move |grab: Grab, e: KeyboardEvent| {
+        let Some(handler) = on_change else {
+            return;
+        };
+        let dir = match e.key() {
+            Key::ArrowLeft => -1.0,
+            Key::ArrowRight => 1.0,
+            _ => return,
+        };
+        e.prevent_default();
+        let amount = nudge_minutes(step, e.modifiers().shift()) * dir;
+        let next = shifted(grab, (fit_start, fit_end), amount, range, step);
+        if next != (fit_start, fit_end) {
+            handler.call(next);
+        }
+    };
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -437,12 +473,7 @@ pub fn RunTimeWindow(
             onpointermove: move |e: PointerEvent| {
                 if let Some(d) = drag() {
                     let delta = (e.client_coordinates().x - d.origin_x) / d.track_px * span;
-                    let next = match d.grab {
-                        Grab::Block => move_window(d.from.0, d.from.1, delta, range, step),
-                        Grab::Start => drag_start(d.from.0, d.from.1, d.from.0 + delta, range, step),
-                        Grab::End => drag_end(d.from.0, d.from.1, d.from.1 + delta, range, step),
-                    };
-                    preview.set(Some(next));
+                    preview.set(Some(shifted(d.grab, d.from, delta, range, step)));
                 }
             },
             onpointerup: move |_| settle_drag(drag, preview, on_change),
@@ -511,32 +542,11 @@ pub fn RunTimeWindow(
                         "data-movable": movable_attr,
                         style: "{block_style}",
                         onpointerdown: move |e: PointerEvent| {
-                            if movable && track_px > 0.0 {
-                                drag.set(Some(Drag {
-                                    grab: Grab::Block,
-                                    origin_x: e.client_coordinates().x,
-                                    track_px,
-                                    from: (fit_start, fit_end),
-                                }));
-                                preview.set(Some((fit_start, fit_end)));
+                            if movable {
+                                begin_drag(Grab::Block, e);
                             }
                         },
-                        onkeydown: move |e: KeyboardEvent| {
-                            let Some(handler) = on_change else {
-                                return;
-                            };
-                            let dir = match e.key() {
-                                Key::ArrowLeft => -1.0,
-                                Key::ArrowRight => 1.0,
-                                _ => return,
-                            };
-                            e.prevent_default();
-                            let amount = nudge_minutes(step, e.modifiers().shift()) * dir;
-                            let next = move_window(fit_start, fit_end, amount, range, step);
-                            if next != (fit_start, fit_end) {
-                                handler.call(next);
-                            }
-                        },
+                        onkeydown: move |e: KeyboardEvent| nudge(Grab::Block, e),
                         span { class: "kit-run-window__block-fill", "aria-hidden": "true", style: "{fill_style}",
                             if running {
                                 span { class: "kit-run-window__sweep" }
@@ -571,33 +581,8 @@ pub fn RunTimeWindow(
                             "aria-valuemax": "{start_max}",
                             "aria-valuenow": "{shown_start}",
                             style: "{start_grip_style}",
-                            onpointerdown: move |e: PointerEvent| {
-                                if track_px > 0.0 {
-                                    drag.set(Some(Drag {
-                                        grab: Grab::Start,
-                                        origin_x: e.client_coordinates().x,
-                                        track_px,
-                                        from: (fit_start, fit_end),
-                                    }));
-                                    preview.set(Some((fit_start, fit_end)));
-                                }
-                            },
-                            onkeydown: move |e: KeyboardEvent| {
-                                let Some(handler) = on_change else {
-                                    return;
-                                };
-                                let dir = match e.key() {
-                                    Key::ArrowLeft => -1.0,
-                                    Key::ArrowRight => 1.0,
-                                    _ => return,
-                                };
-                                e.prevent_default();
-                                let amount = nudge_minutes(step, e.modifiers().shift()) * dir;
-                                let next = drag_start(fit_start, fit_end, fit_start + amount, range, step);
-                                if next != (fit_start, fit_end) {
-                                    handler.call(next);
-                                }
-                            },
+                            onpointerdown: move |e: PointerEvent| begin_drag(Grab::Start, e),
+                            onkeydown: move |e: KeyboardEvent| nudge(Grab::Start, e),
                         }
                         span {
                             class: "kit-run-window__grip",
@@ -610,33 +595,8 @@ pub fn RunTimeWindow(
                             "aria-valuemax": "{window_max}",
                             "aria-valuenow": "{shown_end}",
                             style: "{end_grip_style}",
-                            onpointerdown: move |e: PointerEvent| {
-                                if track_px > 0.0 {
-                                    drag.set(Some(Drag {
-                                        grab: Grab::End,
-                                        origin_x: e.client_coordinates().x,
-                                        track_px,
-                                        from: (fit_start, fit_end),
-                                    }));
-                                    preview.set(Some((fit_start, fit_end)));
-                                }
-                            },
-                            onkeydown: move |e: KeyboardEvent| {
-                                let Some(handler) = on_change else {
-                                    return;
-                                };
-                                let dir = match e.key() {
-                                    Key::ArrowLeft => -1.0,
-                                    Key::ArrowRight => 1.0,
-                                    _ => return,
-                                };
-                                e.prevent_default();
-                                let amount = nudge_minutes(step, e.modifiers().shift()) * dir;
-                                let next = drag_end(fit_start, fit_end, fit_end + amount, range, step);
-                                if next != (fit_start, fit_end) {
-                                    handler.call(next);
-                                }
-                            },
+                            onpointerdown: move |e: PointerEvent| begin_drag(Grab::End, e),
+                            onkeydown: move |e: KeyboardEvent| nudge(Grab::End, e),
                         }
                     }
                     if let Some(style) = now_style.clone() {

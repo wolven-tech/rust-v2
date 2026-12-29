@@ -260,6 +260,26 @@ owners[{owner:?}] = {{ remove: () => handlers.forEach((undo) => undo()) }};
     )
 }
 
+/// Keeps `outer` as tall as `inner` through a ResizeObserver, and lets its height animate from the
+/// second frame on (`data-smooth`). `glide_release_js` disconnects it.
+pub(crate) fn glide_js(outer: &str, inner: &str) -> String {
+    format!(
+        "const o = document.getElementById({outer:?});
+         const i = document.getElementById({inner:?});
+         if (!o || !i) return;
+         const sync = () => {{ o.style.height = i.offsetHeight + 'px'; }};
+         sync();
+         const ro = new ResizeObserver(sync);
+         ro.observe(i);
+         requestAnimationFrame(() => o.setAttribute('data-smooth', ''));
+         o.__sync = ro;"
+    )
+}
+
+pub(crate) fn glide_release_js(outer: &str) -> String {
+    format!("document.getElementById({outer:?})?.__sync?.disconnect();")
+}
+
 pub(crate) fn release_js(owner: &str) -> String {
     format!("window.__affectOwners?.[{owner:?}]?.remove();")
 }

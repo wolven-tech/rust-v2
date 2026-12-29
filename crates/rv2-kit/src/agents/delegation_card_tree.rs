@@ -22,7 +22,8 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, focus_after_frame};
+use crate::internal::text::initial_of;
+use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id};
 
 const CSS: Asset = asset!("/assets/delegation-card-tree.css");
 
@@ -299,20 +300,13 @@ pub fn tool_tiles(count: usize) -> (usize, usize) {
 pub fn tool_glyph(tool: &ToolName) -> String {
     match tool.mark.as_deref().filter(|m| !m.is_empty()) {
         Some(mark) => mark.to_string(),
-        None => tool
-            .name
-            .chars()
-            .next()
-            .map(|c| c.to_uppercase().to_string())
-            .unwrap_or_default(),
+        None => initial_of(&tool.name),
     }
 }
 
 /// Stable hue (0..360) per agent id, so each card keeps its own tint across renders.
 pub fn accent_hue(id: &str) -> u32 {
-    id.bytes().fold(0u32, |hash, b| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 360
+    crate::internal::text::str_hash(id) % 360
 }
 
 /// Agent ids in tree order: the lead, then each branch depth-first.
@@ -388,11 +382,12 @@ pub fn card_label(agent: &Agent) -> String {
     )
 }
 
-fn card_dom_id(agent_id: &str) -> String {
-    format!("kit-delg-card-{agent_id}")
+fn card_dom_id(scope: &str, agent_id: &str) -> String {
+    format!("{scope}-card-{agent_id}")
 }
 
 struct Ctx<'a> {
+    scope: &'a str,
     open: Signal<Option<String>>,
     messaging: Signal<bool>,
     draft: Signal<String>,
@@ -414,7 +409,7 @@ fn details_panel(ctx: &Ctx<'_>, agent: &Agent) -> Element {
     let name = agent.name.clone();
     let dialog_label = format!("{} details", agent.name);
     let message_label = format!("Message to {}", agent.name);
-    let card_id = card_dom_id(&agent.id);
+    let card_id = card_dom_id(ctx.scope, &agent.id);
     let assignment = agent
         .assignment
         .clone()
@@ -544,7 +539,7 @@ fn details_panel(ctx: &Ctx<'_>, agent: &Agent) -> Element {
 }
 
 fn tree_node(ctx: &Ctx<'_>, agent: &Agent) -> Element {
-    let card_id = card_dom_id(&agent.id);
+    let card_id = card_dom_id(ctx.scope, &agent.id);
     let percent = load_percent(agent);
     let tone = load_tone(percent).as_str();
     let activity = activity_line(agent);
@@ -573,14 +568,10 @@ fn tree_node(ctx: &Ctx<'_>, agent: &Agent) -> Element {
         .map(|t| format!("{} · {}", t.from_name, t.text));
     let has_received = received.is_some();
     let received_text = received.unwrap_or_default();
-    let mark = agent.identity_mark.clone().unwrap_or_else(|| {
-        agent
-            .name
-            .chars()
-            .next()
-            .map(|c| c.to_uppercase().to_string())
-            .unwrap_or_default()
-    });
+    let mark = agent
+        .identity_mark
+        .clone()
+        .unwrap_or_else(|| initial_of(&agent.name));
     let model_label = agent.model_label.clone().unwrap_or_default();
     let pulses: Vec<Element> = ctx
         .fresh
@@ -698,6 +689,8 @@ pub fn DelegationCardTree(
     #[props(default)] clock_ms: Option<u64>,
     #[props(default)] extra_class: String,
 ) -> Element {
+    let scope = use_hook(|| format!("kit-delg-{}", next_id()));
+    let ws_list_id = format!("{scope}-ws-list");
     let open = use_signal(|| None::<String>);
     let messaging = use_signal(|| false);
     let draft = use_signal(String::new);
@@ -733,6 +726,7 @@ pub fn DelegationCardTree(
     };
 
     let ctx = Ctx {
+        scope: &scope,
         open,
         messaging,
         draft,
@@ -784,13 +778,13 @@ pub fn DelegationCardTree(
                             class: "kit-delg__switch",
                             "aria-haspopup": "listbox",
                             "aria-expanded": ws_open().to_string(),
-                            "aria-controls": "kit-delg-ws-list",
+                            "aria-controls": "{ws_list_id}",
                             onclick: move |_| ws_open.set(!ws_open()),
                             {active_name}
                         }
                         if ws_open() {
                             ul {
-                                id: "kit-delg-ws-list",
+                                id: "{ws_list_id}",
                                 class: "kit-delg__listbox",
                                 role: "listbox",
                                 "aria-label": "Workspaces",
@@ -864,7 +858,7 @@ pub fn DelegationCardTree(
                     event.prevent_default();
                     if let Some(id) = order.get(target) {
                         roving.set(Some(id.clone()));
-                        focus_after_frame(&card_dom_id(id));
+                        focus_after_frame(&card_dom_id(&scope, id));
                     }
                 },
                 ul { class: "kit-delg__root", role: "group",

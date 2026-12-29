@@ -1,23 +1,11 @@
-use crate::common::render;
+use crate::common::{css_block, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::settings_workspace_security::{
-    EmailDomain, IdpValues, IpRange, SecurityValues, SessionLength, SettingsWorkspaceSecurity,
+    EmailDomain, IdpValues, IpRange, SessionLength, SettingsWorkspaceSecurity, add_domain,
     any_verified, txt_record_for, valid_domain, valid_range,
 };
 
 const CSS: &str = include_str!("../../assets/settings-workspace-security.css");
-
-/// The CSS block for one selector, from its opening brace to the closing brace.
-fn rule<'a>(css: &'a str, selector: &str) -> &'a str {
-    let start = css
-        .find(&format!("{selector} {{"))
-        .unwrap_or_else(|| panic!("no rule for {selector}"));
-    let end = css[start..]
-        .find('}')
-        .map(|i| start + i)
-        .unwrap_or(css.len());
-    &css[start..end]
-}
 
 fn rest_domains() -> Vec<EmailDomain> {
     vec![
@@ -114,15 +102,13 @@ fn ip_allowlist_shows_both_ranges_with_their_remove_controls() {
 
 #[test]
 fn range_remove_controls_are_hidden_until_hover_or_keyboard_focus() {
-    let remove = rule(CSS, "\n.kit-sec__remove");
+    let remove = css_block(CSS, "\n.kit-sec__remove");
     assert!(remove.contains("opacity: 0"));
-    let shown = rule(
+    let shown = css_block(
         CSS,
         ".kit-sec__range:hover .kit-sec__remove,\n.kit-sec__remove:focus",
     );
     assert!(shown.contains("opacity: 1"));
-    assert!(CSS.contains(".kit-sec__range:hover .kit-sec__remove"));
-    assert!(CSS.contains(".kit-sec__remove:focus {"));
 }
 
 fn security_app() -> Element {
@@ -193,22 +179,8 @@ fn security_disables_join_and_sso_until_a_domain_is_verified() {
 }
 
 #[test]
-fn security_values_roundtrip_through_its_struct() {
-    let value = SecurityValues {
-        email_domains: vec![],
-        join_by_domain: false,
-        require_sso: false,
-        two_step_required: false,
-        session_length: SessionLength::parse("30d"),
-        idp: IdpValues {
-            audience_uri: String::new(),
-            acs_url: String::new(),
-            entity_id: String::new(),
-            metadata_url: String::new(),
-        },
-        ip_ranges: vec![],
-    };
-    assert_eq!(value.session_length.as_str(), "30d");
+fn session_length_reads_back_the_value_it_parsed() {
+    assert_eq!(SessionLength::parse("30d").as_str(), "30d");
 }
 
 #[test]
@@ -228,4 +200,20 @@ fn security_pending_domain_offers_verify_by_name_and_is_not_busy() {
     assert!(html.contains(">Verify</button>"));
     assert!(!html.contains("aria-busy"));
     assert!(!html.contains("Checking…"));
+}
+
+#[test]
+fn a_range_with_signed_octets_or_prefix_is_refused() {
+    assert!(!valid_range("+10.0.0.1"));
+    assert!(!valid_range("10.0.0.1/+8"));
+    assert!(valid_range("10.0.0.1/8"));
+}
+
+#[test]
+fn adding_a_domain_already_listed_is_refused() {
+    let mut list = Vec::new();
+    assert!(add_domain(&mut list, "harbor.com"));
+    assert!(!add_domain(&mut list, "harbor.com"));
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].txt_record, txt_record_for("harbor.com"));
 }

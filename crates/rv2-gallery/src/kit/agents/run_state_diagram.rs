@@ -65,13 +65,10 @@ fn demo_moves() -> Vec<Transition> {
 /// Moves the run to `target`, counting the move when the diagram has one from here.
 fn go(
     target: &str,
-    current: Signal<String>,
-    moves: Signal<Vec<Transition>>,
-    states: Signal<Vec<State>>,
+    mut current: Signal<String>,
+    mut moves: Signal<Vec<Transition>>,
+    mut states: Signal<Vec<State>>,
 ) {
-    let mut current = current;
-    let mut moves = moves;
-    let mut states = states;
     let here = current.peek().clone();
     {
         let mut list = moves.write();
@@ -98,11 +95,11 @@ fn describe(selection: Option<Selection>) -> String {
 
 #[component]
 pub fn RunStateDiagramDemo() -> Element {
-    let current = use_signal(|| "plan".to_string());
-    let states = use_signal(demo_states);
-    let moves = use_signal(demo_moves);
-    let step = use_signal(|| 0_usize);
-    let log = use_signal(|| "Nothing opened yet".to_string());
+    let mut current = use_signal(|| "plan".to_string());
+    let mut states = use_signal(demo_states);
+    let mut moves = use_signal(demo_moves);
+    let mut step = use_signal(|| 0_usize);
+    let mut log = use_signal(|| "Nothing opened yet".to_string());
 
     let shown_states = states();
     let shown_moves = moves();
@@ -122,13 +119,11 @@ pub fn RunStateDiagramDemo() -> Element {
                     logo: None,
                 },
                 on_approve: move |_: State| {
-                    let mut step = step;
                     go("search", current, moves, states);
                     step.set(1);
                 },
                 on_reject: move |_: State| go("plan", current, moves, states),
                 on_select: move |selection: Option<Selection>| {
-                    let mut log = log;
                     log.set(describe(selection));
                 },
             }
@@ -143,7 +138,6 @@ pub fn RunStateDiagramDemo() -> Element {
                     r#type: "button",
                     disabled: finished || now == "wait",
                     onclick: move |_| {
-                        let mut step = step;
                         let index = *step.peek();
                         if let Some(target) = SCRIPT.get(index) {
                             go(target, current, moves, states);
@@ -155,10 +149,6 @@ pub fn RunStateDiagramDemo() -> Element {
                 button {
                     r#type: "button",
                     onclick: move |_| {
-                        let mut current = current;
-                        let mut moves = moves;
-                        let mut states = states;
-                        let mut step = step;
                         current.set("plan".to_string());
                         moves.set(demo_moves());
                         states.set(demo_states());

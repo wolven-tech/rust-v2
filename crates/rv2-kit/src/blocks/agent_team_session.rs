@@ -17,6 +17,7 @@
 use dioxus::prelude::*;
 use rv2_affect::badge::{Badge, BadgeTone};
 
+use crate::blocks::client_workspace::insert_reference;
 use crate::components::context_fill_grid::{ContextFillGrid, ContextPart};
 use crate::components::series_trend_chart::SeriesTone;
 use crate::internal::{KIT_CSS, class_list, focus_id};
@@ -507,9 +508,7 @@ pub fn AgentTeamSession(
                                 onclick: {
                                     let name = agent.name.clone();
                                     move |_| {
-                                        let current = draft();
-                                        let at = current.rfind('@').unwrap_or(current.len());
-                                        draft.set(format!("{}@{} ", &current[..at], name));
+                                        draft.set(insert_reference(&draft(), &name));
                                         mention_closed.set(true);
                                     }
                                 },
@@ -548,9 +547,7 @@ pub fn AgentTeamSession(
                                     Key::Enter if !e.modifiers().shift() => {
                                         e.prevent_default();
                                         let pick = suggestions[mention_index().min(suggestions.len() - 1)].name.clone();
-                                        let current = draft();
-                                        let at = current.rfind('@').unwrap_or(current.len());
-                                        draft.set(format!("{}@{} ", &current[..at], pick));
+                                        draft.set(insert_reference(&draft(), &pick));
                                         mention_closed.set(true);
                                     }
                                     Key::Escape => { e.prevent_default(); mention_closed.set(true); }

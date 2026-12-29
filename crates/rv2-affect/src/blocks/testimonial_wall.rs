@@ -9,12 +9,12 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::next_id;
+use crate::dom::{class_list, next_id};
 
 const CSS: Asset = asset!("/assets/testimonial-wall.css");
 
-/// Motion engine. `__ID__` is the wall's DOM id. Reads `data-speed`, `data-pause`,
-/// `data-max` and `data-items` from the DOM, and posts `[reduced, fit, copies]` on change.
+/// Motion engine. `__ID__` is the wall's DOM id. Reads `data-speed`, `data-pause` and
+/// `data-max` from the DOM, and posts `[reduced, fit, copies]` on change.
 const SCRIPT: &str = r#"
 const root = document.getElementById("__ID__");
 if (!root) return;
@@ -401,16 +401,11 @@ pub fn TestimonialWall(
     let count = (fit() as usize).min(items.len()).max(1);
     let dealt = deal(items.len(), count);
     let reduced_now = reduced();
-    let class = if class.is_empty() {
-        "ui-tw".to_string()
-    } else {
-        format!("ui-tw {class}")
-    };
+    let class = class_list("ui-tw", &class);
     let style = format!("--ui-tw-cols: {count}");
     let max = columns.max(1).to_string();
     let speed_attr = format!("{speed}");
     let pause_attr = if pause_on_hover { "true" } else { "false" };
-    let items_attr = items.len().to_string();
 
     rsx! {
         document::Link { rel: "stylesheet", href: CSS }
@@ -421,7 +416,6 @@ pub fn TestimonialWall(
             "aria-label": "{label}",
             "data-cols": "{count}",
             "data-max": "{max}",
-            "data-items": "{items_attr}",
             "data-speed": "{speed_attr}",
             "data-pause": "{pause_attr}",
             "data-static": reduced_now.then_some(""),

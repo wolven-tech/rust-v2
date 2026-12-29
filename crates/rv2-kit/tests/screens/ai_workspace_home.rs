@@ -1,10 +1,8 @@
-//! Lane screens-a: SSR and pure-logic tests for the assistant and workspace screens.
-
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::screens::ai_workspace_home::{
-    ActivityDay, activity_level, activity_total, change_words, middle_truncate, move_index,
-    usage_ratio, usage_words,
+    ActivityDay, FILE_NAME_CHARS, activity_level, activity_total, change_words, middle_truncate,
+    move_index, usage_ratio, usage_words,
 };
 
 #[test]
@@ -50,6 +48,9 @@ fn long_file_names_keep_their_extension() {
     assert!(short.ends_with(".pptx"), "{short}");
     assert!(short.contains('…'));
     assert_eq!(middle_truncate("short.md", 24), "short.md");
+    let fitted = middle_truncate(name, FILE_NAME_CHARS);
+    assert!(fitted.chars().count() <= FILE_NAME_CHARS, "{fitted}");
+    assert!(fitted.ends_with(".pptx"), "{fitted}");
 }
 
 fn home_empty_app() -> Element {
@@ -73,15 +74,6 @@ fn workspace_home_empty_state_names_the_composer_button() {
     assert!(html.contains("Start a chat"), "{html}");
 }
 
-#[test]
-fn file_names_fit_the_files_card_and_keep_their_extension() {
-    use rv2_kit::screens::ai_workspace_home::FILE_NAME_CHARS;
-    let name = "quarterly-board-deck-final-version-seven.pptx";
-    let short = middle_truncate(name, FILE_NAME_CHARS);
-    assert!(short.chars().count() <= FILE_NAME_CHARS, "{short}");
-    assert!(short.ends_with(".pptx"), "{short}");
-}
-
 fn home_eyebrow_app() -> Element {
     use rv2_kit::screens::ai_workspace_home::{AiWorkspaceHome, MonthStat, MonthStats, UsageMeter};
     rsx! {
@@ -102,4 +94,27 @@ fn home_eyebrow_app() -> Element {
 fn home_eyebrow_names_the_workspace_and_the_account() {
     let html = render(home_eyebrow_app);
     assert!(html.contains("Harbor lane · Harbor Co"), "{html}");
+}
+
+fn home_loading_while_empty_app() -> Element {
+    use rv2_kit::screens::ai_workspace_home::{AiWorkspaceHome, MonthStat, MonthStats, UsageMeter};
+    rsx! {
+        AiWorkspaceHome {
+            usage_meter: UsageMeter { used_units: 0, unit_limit: 10, resets_on: "1 Dec".to_string() },
+            month_stats: MonthStats {
+                chats: MonthStat { entry_value: 0, change_vs_last: 0 },
+                files_made: MonthStat { entry_value: 0, change_vs_last: 0 },
+            },
+            is_empty: true,
+            is_loading: true,
+            on_send: move |_: String| {},
+        }
+    }
+}
+
+#[test]
+fn loading_shows_the_skeleton_even_before_the_host_knows_the_home_is_empty() {
+    let html = render(home_loading_while_empty_app);
+    assert!(html.contains("aria-busy=\"true\""), "{html}");
+    assert!(!html.contains("Nothing here yet"), "{html}");
 }

@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 
 use dioxus::prelude::*;
 
+use crate::components::run_cost_breakdown::{TreeKeyAction, tree_key_action};
 use crate::components::series_trend_chart::{finite_or_zero, non_negative};
 use crate::internal::focus_on_mount;
 use crate::internal::{KIT_CSS, class_list, next_id};
@@ -533,45 +534,30 @@ pub fn RunTimingWaterfall(
             focus_index.set(i);
             crate::internal::focus_id(&row_id_of(i));
         };
-        match event.key() {
-            Key::ArrowDown => {
-                event.prevent_default();
-                move_to((current + 1).min(count - 1));
+        let Some(action) = tree_key_action(
+            &event.key(),
+            current,
+            count,
+            row.has_children,
+            row.expanded,
+            row.parent,
+        ) else {
+            return;
+        };
+        event.prevent_default();
+        match action {
+            TreeKeyAction::Focus(i) => move_to(i),
+            TreeKeyAction::Expand => {
+                let mut next = keys_collapsed.clone();
+                next.remove(&row.node.node_id);
+                keys_collapse(next);
             }
-            Key::ArrowUp => {
-                event.prevent_default();
-                move_to(current.saturating_sub(1));
+            TreeKeyAction::Collapse => {
+                let mut next = keys_collapsed.clone();
+                next.insert(row.node.node_id.clone());
+                keys_collapse(next);
             }
-            Key::Home => {
-                event.prevent_default();
-                move_to(0);
-            }
-            Key::End => {
-                event.prevent_default();
-                move_to(count - 1);
-            }
-            Key::ArrowRight => {
-                event.prevent_default();
-                if row.has_children && !row.expanded {
-                    let mut next = keys_collapsed.clone();
-                    next.remove(&row.node.node_id);
-                    keys_collapse(next);
-                } else if row.expanded && current + 1 < count {
-                    move_to(current + 1);
-                }
-            }
-            Key::ArrowLeft => {
-                event.prevent_default();
-                if row.expanded {
-                    let mut next = keys_collapsed.clone();
-                    next.insert(row.node.node_id.clone());
-                    keys_collapse(next);
-                } else if let Some(parent) = row.parent {
-                    move_to(parent);
-                }
-            }
-            Key::Enter => {
-                event.prevent_default();
+            TreeKeyAction::Toggle => {
                 let id = row.node.node_id.clone();
                 let open = keys_selected.as_deref() == Some(id.as_str());
                 keys_selection(
@@ -579,16 +565,6 @@ pub fn RunTimingWaterfall(
                     if open { None } else { Some(row.node.clone()) },
                 );
             }
-            Key::Character(c) if c == " " => {
-                event.prevent_default();
-                let id = row.node.node_id.clone();
-                let open = keys_selected.as_deref() == Some(id.as_str());
-                keys_selection(
-                    if open { None } else { Some(id) },
-                    if open { None } else { Some(row.node.clone()) },
-                );
-            }
-            _ => {}
         }
     };
 

@@ -148,6 +148,48 @@ pub fn roll_at(from: f64, to: f64, step: usize, steps: usize) -> f64 {
     from + (to - from) * (1.0 - (1.0 - t).powi(3))
 }
 
+/// The values to show while they roll to `targets`: each change of `targets` counts from the
+/// values on screen over `ROLL_STEPS` frames, `blend` giving the value at a step. A first render
+/// shows the targets, so SSR never shows a counter; a change of length, or reduced motion, jumps
+/// straight to the targets. A newer change supersedes an unfinished roll.
+pub(crate) fn use_roll<T: Clone + PartialEq + 'static>(
+    targets: Vec<T>,
+    blend: fn(&T, &T, usize, usize) -> T,
+) -> Vec<T> {
+    let mut shown = use_signal(|| targets.clone());
+    let mut roll_run = use_signal(|| 0_u32);
+    use_effect(use_reactive((&targets,), move |(to,): (Vec<T>,)| {
+        let from = shown.peek().clone();
+        if from == to || from.len() != to.len() {
+            shown.set(to);
+            return;
+        }
+        let run = *roll_run.peek() + 1;
+        roll_run.set(run);
+        spawn(async move {
+            let mut shown = shown;
+            if !motion_allowed(false) {
+                shown.set(to);
+                return;
+            }
+            for step in 1..=ROLL_STEPS {
+                if *roll_run.peek() != run {
+                    return;
+                }
+                shown.set(
+                    from.iter()
+                        .zip(&to)
+                        .map(|(a, b)| blend(a, b, step, ROLL_STEPS))
+                        .collect(),
+                );
+                sleep(ROLL_FRAME_MS).await;
+            }
+            shown.set(to);
+        });
+    }));
+    shown()
+}
+
 /// Sets `shown` to `next` once the old content has faded out. `fading` holds the content at zero
 /// opacity during the fade. A newer call supersedes an unfinished one; reduced motion swaps at once.
 pub(crate) fn fade_swap<T: 'static>(
@@ -345,38 +387,7 @@ pub fn MetricOverviewBoard(
 
     let mut targets: Vec<f64> = stat_cards.iter().map(|c| c.total).collect();
     targets.push(period_total);
-    let mut shown = use_signal(|| targets.clone());
-    let mut roll_run = use_signal(|| 0_u32);
-    use_effect(use_reactive((&targets,), move |(to,): (Vec<f64>,)| {
-        let from = shown.peek().clone();
-        if from == to || from.len() != to.len() {
-            shown.set(to);
-            return;
-        }
-        let run = *roll_run.peek() + 1;
-        roll_run.set(run);
-        spawn(async move {
-            let mut shown = shown;
-            if !motion_allowed(false) {
-                shown.set(to);
-                return;
-            }
-            for step in 1..=ROLL_STEPS {
-                if *roll_run.peek() != run {
-                    return;
-                }
-                shown.set(
-                    from.iter()
-                        .zip(&to)
-                        .map(|(a, b)| roll_at(*a, *b, step, ROLL_STEPS))
-                        .collect(),
-                );
-                sleep(ROLL_FRAME_MS).await;
-            }
-            shown.set(to);
-        });
-    }));
-    let shown_now = shown();
+    let shown_now = use_roll(targets, |a, b, step, steps| roll_at(*a, *b, step, steps));
 
     let mut chart_series = vec![TrendSeries {
         name: if all_segments {

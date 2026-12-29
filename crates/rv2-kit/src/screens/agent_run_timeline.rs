@@ -22,6 +22,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::clock_secs;
 use crate::internal::{KIT_CSS, copy_to_clipboard, focus_after_frame, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/agent-run-timeline.css");
@@ -109,13 +110,7 @@ pub fn axis_ticks(span: f64) -> Vec<f64> {
 
 /// `0:30`, `2:00`, `1:02:00` for a tick in seconds.
 pub fn tick_label(seconds: f64) -> String {
-    let total = seconds.round() as u64;
-    let (h, m, s) = (total / 3600, (total % 3600) / 60, total % 60);
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
+    clock_secs(seconds.round() as u64)
 }
 
 /// Where a step's bar starts and how wide it is, as percent of `span`, and whether
@@ -153,19 +148,7 @@ pub fn token_totals(steps: &[StepRecord]) -> (u64, u64) {
         .fold((0, 0), |(i, o), (ti, to)| (i + ti, o + to))
 }
 
-/// The step `delta` rows from `current`, clamped at both ends.
-pub fn move_index(order: &[String], current: Option<&str>, delta: isize) -> Option<String> {
-    if order.is_empty() {
-        return None;
-    }
-    let last = order.len() as isize - 1;
-    let next = match current.and_then(|id| order.iter().position(|o| o == id)) {
-        Some(index) => (index as isize + delta).clamp(0, last),
-        None if delta >= 0 => 0,
-        None => last,
-    };
-    Some(order[next as usize].clone())
-}
+pub use super::agent_action_log::move_index;
 
 fn step_name(step: &StepRecord) -> String {
     match &step.app_name {
@@ -241,11 +224,6 @@ pub fn AgentRunTimeline(
     let order: Vec<String> = steps.iter().map(|s| s.id.clone()).collect();
     let ticks = axis_ticks(span);
     let now_pct = elapsed_now.map(|e| (e / span * 100.0).clamp(0.0, 100.0));
-    let elapsed_label = tick_label(
-        elapsed_now
-            .or(run_record.as_ref().and_then(|r| r.total_seconds))
-            .unwrap_or(0.0),
-    );
     let token_text = format!("{tokens_in} in · {tokens_out} out");
     let steps_text = format!("{} steps · {failed} failed", steps.len());
     let open = selected().and_then(|id| steps.iter().find(|s| s.id == id).cloned());
@@ -296,7 +274,7 @@ pub fn AgentRunTimeline(
                     let cost = run.cost_label.clone().unwrap_or_else(|| "—".to_string());
                     let total_text = match run.total_seconds {
                         Some(total) => format!("{:.1} s", total),
-                        None => format!("{} s", elapsed_label),
+                        None => format!("{:.0} s", elapsed_now.unwrap_or(0.0)),
                     };
                     rsx! {
                         header { class: "kit-art__head",
@@ -433,15 +411,13 @@ pub fn AgentRunTimeline(
 
                             if let Some(step) = open.clone() {
                                 {
-                                    let (_, _, running) = bar_geometry(&step, span, elapsed_now);
+                                    let running = step.duration_seconds.is_none();
                                     let panel_title = step_name(&step);
                                     let kind = step.step_type.word();
                                     let start_text = format!("{:.0} s", step.start_seconds);
-                                    let duration = match (step.duration_seconds, running) {
-                                        (Some(seconds), _) => format!("{seconds:.1} s"),
-                                        (None, true) => "running".to_string(),
-                                        (None, false) => "—".to_string(),
-                                    };
+                                    let duration = step
+                                        .duration_seconds
+                                        .map_or_else(|| "running".to_string(), |seconds| format!("{seconds:.1} s"));
                                     let result = if step.has_failed {
                                         Some("Failed")
                                     } else if running {

@@ -66,7 +66,6 @@ fn rail_start_keeps_four_steps_until_earlier_steps_are_unfolded() {
 }
 
 fn trail_app() -> Element {
-    use rv2_kit::components::working_trail_panel::{TrailSource, TrailStep, WorkingTrailPanel};
     let sources = (1..=4)
         .map(|n| TrailSource {
             source_label: format!("site{n}.example"),

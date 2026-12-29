@@ -27,6 +27,7 @@ use crate::components::series_trend_chart::{
     ChartVariant, SeriesTone, SeriesTrendChart, TrendSeries, group_digits,
 };
 use crate::internal::{KIT_CSS, copy_to_clipboard, follow_thread_end, next_id};
+use crate::screens::settings_members_teams::count_words;
 
 const CSS: Asset = asset!("/assets/ai-spend-chat-planner.css");
 
@@ -112,7 +113,7 @@ pub enum Turn {
     Answer(Answer),
 }
 
-/// Indices a question concerns: groups for a split chart, points for a trend.
+/// Indices a question concerns, `start..end`: groups for a split chart, points for a trend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FocusRange {
     pub start: usize,
@@ -124,6 +125,40 @@ pub struct AskRequest {
     pub question: String,
     pub focus_range: Option<FocusRange>,
     pub plan_snapshot: Option<String>,
+}
+
+impl AskRequest {
+    /// A question about the whole thread.
+    pub fn plain(question: String) -> Self {
+        Self {
+            question,
+            focus_range: None,
+            plan_snapshot: None,
+        }
+    }
+
+    /// A question about the bar or point at `index`, as the range `index..index + 1`.
+    pub fn about(question: String, index: usize) -> Self {
+        Self {
+            question,
+            focus_range: Some(FocusRange {
+                start: index,
+                end: index + 1,
+            }),
+            plan_snapshot: None,
+        }
+    }
+}
+
+/// The plan chart's label for a forecast of `months` months.
+pub fn forecast_title(months: usize) -> String {
+    let count = count_words(months);
+    let mut chars = count.chars();
+    let lead = chars
+        .next()
+        .map(|c| c.to_uppercase().collect::<String>())
+        .unwrap_or_default();
+    format!("{lead}{}-month forecast against baseline", chars.as_str())
 }
 
 /// Dollars saved per month by one lever: base spend, times the share saved at full engagement, times
@@ -289,7 +324,7 @@ pub fn AiSpendChatPlanner(
                                             key: "{key}",
                                             r#type: "button",
                                             class: "kit-spend__starter",
-                                            onclick: move |_| on_ask.call(AskRequest { question: text.clone(), focus_range: None, plan_snapshot: None }),
+                                            onclick: move |_| on_ask.call(AskRequest::plain(text.clone())),
                                             "{key}"
                                         }
                                     }
@@ -326,11 +361,10 @@ pub fn AiSpendChatPlanner(
                     model_options: models,
                     show_context_row: false,
                     on_submit: move |submission: Submission| {
-                        on_ask.call(AskRequest { question: submission.text, focus_range: None, plan_snapshot: None });
+                        on_ask.call(AskRequest::plain(submission.text));
                     },
                 }
             }
-            span { class: "kit-sr", id: "{id}-live" }
         }
     }
 }
@@ -420,7 +454,7 @@ fn AnswerView(answer: Answer, on_ask: EventHandler<AskRequest>) -> Element {
                             button { class: "kit-spend__chip", r#type: "button",
                                 onclick: {
                                     let question = follow.clone();
-                                    move |_| on_ask.call(AskRequest { question: question.clone(), focus_range: None, plan_snapshot: None })
+                                    move |_| on_ask.call(AskRequest::plain(question.clone()))
                                 },
                                 "{follow}"
                             }
@@ -494,11 +528,7 @@ fn SplitChart(
                                     if event.key() == Key::Enter {
                                         event.prevent_default();
                                         if selected() == Some(index) {
-                                            on_ask.call(AskRequest {
-                                                question: format!("What is driving the spend on {ask_name}?"),
-                                                focus_range: Some(FocusRange { start: index, end: index + 1 }),
-                                                plan_snapshot: None,
-                                            });
+                                            on_ask.call(AskRequest::about(format!("What is driving the spend on {ask_name}?"), index));
                                         } else {
                                             selected.set(Some(index));
                                         }
@@ -527,11 +557,7 @@ fn SplitChart(
                 button {
                     r#type: "button",
                     class: "kit-spend__ask",
-                    onclick: move |_| on_ask.call(AskRequest {
-                        question: format!("What is driving the spend on {name}?"),
-                        focus_range: Some(FocusRange { start: index, end: index + 1 }),
-                        plan_snapshot: None,
-                    }),
+                    onclick: move |_| on_ask.call(AskRequest::about(format!("What is driving the spend on {name}?"), index)),
                     "Ask about this bar"
                 }
             }
@@ -553,11 +579,10 @@ fn TrendChart(
         div { class: "kit-spend__trend", onkeydown: move |event: KeyboardEvent| {
             if event.key() == Key::Enter {
                 if let Some(index) = active() {
-                    on_ask.call(AskRequest {
-                        question: format!("What changed around {}?", key_labels.get(index).cloned().unwrap_or_default()),
-                        focus_range: Some(FocusRange { start: index, end: index }),
-                        plan_snapshot: None,
-                    });
+                    on_ask.call(AskRequest::about(
+                        format!("What changed around {}?", key_labels.get(index).cloned().unwrap_or_default()),
+                        index,
+                    ));
                 }
             }
         },
@@ -704,7 +729,7 @@ fn PlanCard(
                 x_labels,
                 series,
                 variant: ChartVariant::Line,
-                label: "Six-month forecast against baseline",
+                label: forecast_title(months),
                 show_tooltip: true,
             }
             p { id: "{live_id}", class: "kit-sr", role: "status", "aria-live": "polite", "{live()}" }

@@ -35,10 +35,7 @@ pub fn swap_needed(shown_key: &str, next_key: &str) -> bool {
     shown_key != next_key
 }
 
-/// The step after `current`, wrapping to the first step after the last.
-pub fn next_step(current: usize, len: usize) -> usize {
-    if len == 0 { 0 } else { (current + 1) % len }
-}
+pub use crate::illustrations::inspected_agent_card_scene::next_step;
 
 /// Motion runs unless the viewer prefers reduced motion. `reduced_override`
 /// wins over the preference when set (testing only).

@@ -548,18 +548,6 @@ pub fn axis_ticks(from: f64, to: f64) -> Vec<f64> {
     out
 }
 
-fn group_digits(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
-}
-
 /// Ms as `412ms`, `4.2s`, or `m:ss` from a minute.
 pub fn format_duration(ms: f64) -> String {
     let ms = sane(ms);
@@ -574,7 +562,7 @@ pub fn format_duration(ms: f64) -> String {
 
 /// Tokens with thousands separators, such as `12,408`.
 pub fn format_tokens(value: f64) -> String {
-    group_digits(sane(value).round() as u64)
+    crate::internal::text::group_thousands(sane(value).round() as u64)
 }
 
 /// Dollars: two decimals, or four below one cent.
@@ -601,12 +589,7 @@ pub fn describe_block(block: &Block, cost_text: &str) -> String {
     )
 }
 
-pub fn initial(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_else(|| "?".to_string())
-}
+pub use crate::agents::single_run_status_card::initial_of as initial;
 
 /// The node with `id`, searched depth first.
 pub fn find_node<'a>(root: &'a FlameNode, id: &str) -> Option<&'a FlameNode> {

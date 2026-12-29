@@ -39,9 +39,8 @@ pub fn count_calls(code: &str) -> crate::Fallible<usize> {
 
 /// One `path count` pair per line; `#` starts a comment.
 pub fn parse_ratchet(text: &str) -> BTreeMap<String, usize> {
-    text.lines()
-        .map(|line| line.split('#').next().unwrap_or("").trim())
-        .filter(|line| !line.is_empty())
+    crate::kit_colours::parse_ratchet(text)
+        .into_iter()
         .filter_map(|line| {
             let (path, count) = line.rsplit_once(char::is_whitespace)?;
             Some((path.trim().to_string(), count.parse().ok()?))

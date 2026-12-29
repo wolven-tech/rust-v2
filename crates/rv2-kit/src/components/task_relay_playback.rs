@@ -22,6 +22,8 @@
 use dioxus::prelude::*;
 use rv2_affect::dialog::tab_wrap;
 
+use crate::agents::single_run_status_card::{format_mm_ss, initial_of};
+use crate::components::series_trend_chart::non_negative;
 use crate::internal::{
     KIT_CSS, class_list, focus_after_frame, focus_id, next_id, sleep, use_pin_to_end,
 };
@@ -167,11 +169,7 @@ pub enum RelayCrossing {
 
 /// Negative, non-finite and missing times count as zero.
 pub fn sanitize_ms(value: f64) -> f64 {
-    if value.is_finite() && value > 0.0 {
-        value
-    } else {
-        0.0
-    }
+    non_negative(value)
 }
 
 /// Playback speed; a non-positive or non-finite rate plays at 1.
@@ -302,6 +300,14 @@ pub fn total_cost(events: &[RelayEvent], at_ms: f64) -> f64 {
         .sum()
 }
 
+/// Sum of the finite step costs; a NaN or infinite cost would turn the card total into "$NaN".
+pub fn steps_cost(steps: &[&RelayEvent]) -> f64 {
+    steps
+        .iter()
+        .filter_map(|event| event.cost.filter(|cost| cost.is_finite()))
+        .sum()
+}
+
 /// Steps the agent with `id` performed, in run order.
 pub fn agent_steps<'a>(sorted: &[&'a RelayEvent], id: &str) -> Vec<&'a RelayEvent> {
     sorted
@@ -369,8 +375,7 @@ pub fn tile_step(len: usize, current: usize, key: TileKey) -> Option<usize> {
 
 /// `m:ss` for a run time in milliseconds.
 pub fn clock_text(ms: f64) -> String {
-    let total = (sanitize_ms(ms) / 1000.0).floor() as u64;
-    format!("{}:{:02}", total / 60, total % 60)
+    format_mm_ss(sanitize_ms(ms) as u64)
 }
 
 /// Dollar amount to two places; a positive amount under one cent reads as "<$0.01".
@@ -398,13 +403,6 @@ pub fn mark_shape(id: &str) -> usize {
         h.wrapping_mul(33).wrapping_add(u64::from(b))
     });
     (hash % 4) as usize
-}
-
-fn initial_of(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().collect::<String>())
-        .unwrap_or_else(|| "?".to_string())
 }
 
 struct TileView {
@@ -610,7 +608,7 @@ pub fn TaskRelayPlayback(
     let card = card_index.map(|index| {
         let agent = &agents[index];
         let steps = agent_steps(&sorted, &agent.id);
-        let cost: f64 = steps.iter().filter_map(|event| event.cost).sum();
+        let cost = steps_cost(&steps);
         let jump_at = if host_driven {
             None
         } else {
@@ -628,7 +626,7 @@ pub fn TaskRelayPlayback(
                     key: format!("{base}-step-{n}"),
                     time: clock_text(event.at),
                     text: event.text.clone(),
-                    cost: event.cost.map(fmt_cost),
+                    cost: event.cost.filter(|cost| cost.is_finite()).map(fmt_cost),
                 })
                 .collect(),
             cost: fmt_cost(cost),

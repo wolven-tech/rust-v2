@@ -1,19 +1,11 @@
 use xtask::dockerfile;
 use xtask::dockerfile::{build_inputs, copies_context_before_build, reaches_context};
 
-fn repo_file(path: &str) -> String {
-    std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../..")
-            .join(path),
-    )
-    .unwrap()
-}
+use crate::common::{repo_file, repo_root};
 
 #[test]
 fn the_repository_image_sees_every_member_and_patch_source() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    dockerfile::check(&root).unwrap();
+    dockerfile::check(&repo_root()).unwrap();
 }
 
 #[test]

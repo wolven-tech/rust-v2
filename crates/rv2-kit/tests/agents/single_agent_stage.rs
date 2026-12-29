@@ -2,23 +2,14 @@ use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::agents::single_agent_stage::{
     DetailRow, FileItem, Requester, SingleAgentStage, ToolGrant, WorkStep, Worker, WorkerStage,
-    info_rows, newest_steps, split_files, split_tools, state_word, step_text, tool_status,
-    work_slots,
+    info_name, info_rows, newest_steps, split_files, split_tools, state_word, step_text,
+    tool_status, work_slots,
 };
 
 #[test]
 fn stage_overflow_and_status_rules() {
     let grants: Vec<ToolGrant> = (0..5)
-        .map(|i| ToolGrant {
-            tool_key: format!("t{i}"),
-            mark_source: None,
-            display_name: format!("Tool {i}"),
-            grant_text: String::new(),
-            previous_action: None,
-            previous_when: None,
-            live_action: None,
-            detail_rows: Vec::new(),
-        })
+        .map(|i| stage_grant(&format!("t{i}"), &format!("Tool {i}")))
         .collect();
     let (shown, more) = split_tools(&grants);
     assert_eq!((shown.len(), more), (4, 1));
@@ -26,15 +17,7 @@ fn stage_overflow_and_status_rules() {
         tool_status(&grants[0]),
         ("Ready", "Nothing yet".to_string())
     );
-    let files: Vec<FileItem> = (0..6)
-        .map(|i| FileItem {
-            file_key: format!("f{i}"),
-            display_name: format!("f{i}.md"),
-            mark_source: None,
-            meta_text: None,
-            detail_rows: Vec::new(),
-        })
-        .collect();
+    let files: Vec<FileItem> = (0..6).map(|i| stage_file(&format!("f{i}"))).collect();
     assert_eq!(split_files(&files).1, 2);
 }
 
@@ -58,43 +41,31 @@ fn stage_work_area_keeps_three_newest_and_words_empty_steps() {
 #[test]
 fn info_card_lists_tool_action_for_this_request() {
     let worker = Worker {
-        worker_key: "w".to_string(),
-        display_name: "Coder".to_string(),
-        subtitle_text: None,
         detail_rows: vec![DetailRow {
             field_label: "Model".to_string(),
             field_value: "x".to_string(),
         }],
+        ..coder()
     };
     let grant = ToolGrant {
-        tool_key: "search".to_string(),
-        mark_source: None,
-        display_name: "Search".to_string(),
-        grant_text: String::new(),
         previous_action: Some("query docs".to_string()),
-        previous_when: None,
-        live_action: None,
-        detail_rows: Vec::new(),
+        ..stage_grant("search", "Search")
     };
-    let rows = info_rows("tool:search", &worker, &[grant], &[]).unwrap();
+    let rows = info_rows("tool:search", &worker, std::slice::from_ref(&grant), &[]).unwrap();
     assert_eq!(rows.last().unwrap().field_value, "query docs");
     assert!(info_rows("file:none", &worker, &[], &[]).is_none());
+    assert_eq!(
+        info_name("tool:search", &worker, std::slice::from_ref(&grant), &[]),
+        "Search"
+    );
+    assert_eq!(info_name("worker", &worker, &[], &[]), "Coder");
 }
 
 #[test]
 fn stage_renders_waiting_state_and_requester_initials() {
     let html = render(|| {
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         rsx! { SingleAgentStage { requester: requester, worker: worker, worker_stage: WorkerStage::Waiting } }
     });
     assert!(html.contains("Waiting"));
@@ -106,26 +77,11 @@ fn stage_renders_waiting_state_and_requester_initials() {
 fn stage_draws_one_join_per_tool_card() {
     let html = render(|| {
         let grant = |key: &str| ToolGrant {
-            tool_key: key.to_string(),
-            mark_source: None,
-            display_name: key.to_string(),
             grant_text: String::new(),
-            previous_action: None,
-            previous_when: None,
-            live_action: None,
-            detail_rows: Vec::new(),
+            ..stage_grant(key, key)
         };
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         rsx! {
             SingleAgentStage {
                 requester: requester,
@@ -136,6 +92,23 @@ fn stage_draws_one_join_per_tool_card() {
         }
     });
     assert_eq!(html.matches("class=\"kit-sas__join\"").count(), 2);
+}
+
+fn ada() -> Requester {
+    Requester {
+        display_name: "Ada".to_string(),
+        message_text: "Summarise".to_string(),
+        photo_url: None,
+    }
+}
+
+fn coder() -> Worker {
+    Worker {
+        worker_key: "w".to_string(),
+        display_name: "Coder".to_string(),
+        subtitle_text: None,
+        detail_rows: Vec::new(),
+    }
 }
 
 fn stage_grant(key: &str, name: &str) -> ToolGrant {
@@ -173,17 +146,8 @@ fn stage_file(key: &str) -> FileItem {
 #[test]
 fn five_files_show_four_rows_and_six_tools_show_four_cards_and_a_summary() {
     let html = render(|| {
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         let grants: Vec<ToolGrant> = ["a", "b", "c", "d", "e", "f"]
             .iter()
             .map(|key| stage_grant(key, key))
@@ -233,31 +197,13 @@ fn work_area_keeps_three_rows_whether_or_not_steps_are_present() {
         Some("a")
     );
     let empty = render(|| {
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         rsx! { SingleAgentStage { requester: requester, worker: worker, worker_stage: WorkerStage::Waiting } }
     });
     let busy = render(|| {
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         rsx! {
             SingleAgentStage {
                 requester: requester,
@@ -275,17 +221,8 @@ fn work_area_keeps_three_rows_whether_or_not_steps_are_present() {
 #[test]
 fn exactly_one_file_row_is_highlighted_at_rest() {
     let html = render(|| {
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         rsx! {
             SingleAgentStage {
                 requester: requester,
@@ -302,17 +239,8 @@ fn exactly_one_file_row_is_highlighted_at_rest() {
 #[test]
 fn calling_used_and_idle_tools_read_live_action_last_action_and_nothing_yet() {
     let html = render(|| {
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         let mut calling = stage_grant("search", "Search");
         calling.live_action = Some("Querying sites".to_string());
         let mut used = stage_grant("calendar", "Calendar");
@@ -363,17 +291,8 @@ fn requester_message_carries_its_full_text_on_hover() {
 #[test]
 fn only_the_connector_to_the_tool_in_progress_carries_traffic() {
     let html = render(|| {
-        let requester = Requester {
-            display_name: "Ada".to_string(),
-            message_text: "Summarise".to_string(),
-            photo_url: None,
-        };
-        let worker = Worker {
-            worker_key: "w".to_string(),
-            display_name: "Coder".to_string(),
-            subtitle_text: None,
-            detail_rows: Vec::new(),
-        };
+        let requester = ada();
+        let worker = coder();
         rsx! {
             SingleAgentStage {
                 requester: requester,

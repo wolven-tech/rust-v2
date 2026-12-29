@@ -51,13 +51,17 @@ pub fn tick_ms(speed: InspectSpeed) -> u32 {
     }
 }
 
+/// Top of `row` in a stack of `heights` with `gap` between rows and `pad` above the first.
+pub(crate) fn stacked_top(pad: u32, heights: &[u32], gap: u32, row: usize) -> u32 {
+    pad + heights[..row.min(heights.len())]
+        .iter()
+        .map(|h| h + gap)
+        .sum::<u32>()
+}
+
 /// Top of a row's box, px from the top of the card.
 pub fn row_top(row: usize) -> u32 {
-    CARD_PAD_PX
-        + ROW_HEIGHTS_PX[..row.min(ROW_HEIGHTS_PX.len())]
-            .iter()
-            .map(|h| h + ROW_GAP_PX)
-            .sum::<u32>()
+    stacked_top(CARD_PAD_PX, &ROW_HEIGHTS_PX, ROW_GAP_PX, row)
 }
 
 /// Height of a row's box, px.
@@ -163,6 +167,110 @@ pub struct CardFooter {
     pub time_label: String,
 }
 
+/// The guide's play settings: whether it plays by itself, how fast, and the step it rests on.
+#[derive(Clone, Copy)]
+pub(crate) struct GuideTiming {
+    pub auto_play: bool,
+    pub speed: InspectSpeed,
+    pub rest_step: usize,
+}
+
+/// One inspect scene's guide state: the hover, focus and pin holds, the step and row on show, and
+/// the measured width of that row. Every inspect scene renders from it.
+#[derive(Clone, Copy)]
+pub(crate) struct InspectScene {
+    pub active: Signal<usize>,
+    pub pointer_scene: Signal<bool>,
+    pub pinned: Signal<Option<usize>>,
+    pub focused: Signal<bool>,
+    pub resumed: Signal<bool>,
+    pub motion_on: Signal<bool>,
+    pub playing: Signal<bool>,
+    pub frame_width: Signal<Option<u32>>,
+    pub step_index: usize,
+    pub current_row: usize,
+}
+
+/// Runs an inspect scene's guide over `steps` across `rows` rows. `row_selector` is the class of
+/// the scene's rows, measured for the frame's width label.
+pub(crate) fn use_inspect_scene(
+    uid: &str,
+    steps: &[InspectStep],
+    rows: usize,
+    timing: GuideTiming,
+    row_selector: &'static str,
+) -> InspectScene {
+    let GuideTiming {
+        auto_play,
+        speed,
+        rest_step,
+    } = timing;
+    let steps_len = steps.len();
+    let active = use_signal(|| rest_step);
+    let pointer_scene = use_signal(|| false);
+    let pinned = use_signal(|| None::<usize>);
+    let focused = use_signal(|| false);
+    let resumed = use_signal(|| false);
+    let visible = use_signal(|| true);
+    let motion_on = use_signal(|| true);
+    let mut playing = use_signal(|| false);
+    let mut frame_width = use_signal(|| None::<u32>);
+
+    let want = is_playing(
+        auto_play,
+        pointer_scene(),
+        focused() && !resumed(),
+        pinned().is_some(),
+        visible(),
+        motion_on(),
+    );
+    if *playing.peek() != want {
+        playing.set(want);
+    }
+    use_guide_clock(
+        uid.to_string(),
+        GuideClock {
+            active,
+            playing,
+            visible,
+            motion_on,
+            steps_len,
+            speed,
+            rest_step,
+        },
+    );
+
+    let step_index = pinned()
+        .unwrap_or_else(|| active())
+        .min(steps_len.saturating_sub(1));
+    let current_row = steps
+        .get(step_index)
+        .map(|s| s.row_index)
+        .unwrap_or(0)
+        .min(rows - 1);
+
+    let measure_id = uid.to_string();
+    use_effect(use_reactive((&current_row,), move |(row,)| {
+        let selector = format!("#{measure_id} {row_selector}[data-row=\"{row}\"]");
+        if let Some(width) = offset_width(&selector) {
+            frame_width.set((width > 0).then_some(width));
+        }
+    }));
+
+    InspectScene {
+        active,
+        pointer_scene,
+        pinned,
+        focused,
+        resumed,
+        motion_on,
+        playing,
+        frame_width,
+        step_index,
+        current_row,
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct AgentCard {
     pub title: String,
@@ -188,14 +296,7 @@ pub struct InspectStep {
     pub note: String,
 }
 
-/// Capital letters of up to the first two words of a name, for the avatar.
-pub fn avatar_letters(name: &str) -> String {
-    name.split_whitespace()
-        .take(2)
-        .filter_map(|word| word.chars().next())
-        .flat_map(char::to_uppercase)
-        .collect()
-}
+pub use crate::internal::text::initials as avatar_letters;
 
 #[component]
 pub fn InspectedAgentCardScene(
@@ -219,62 +320,32 @@ pub fn InspectedAgentCardScene(
         inspect_steps.clone()
     };
     let steps_len = steps.len();
-    let mut active = use_signal(|| 0usize);
-    let mut pointer_scene = use_signal(|| false);
-    let mut pinned = use_signal(|| None::<usize>);
-    let mut focused = use_signal(|| false);
-    let mut resumed = use_signal(|| false);
-    let visible = use_signal(|| true);
-    let motion_on = use_signal(|| true);
-    let mut playing = use_signal(|| false);
-    let mut frame_width = use_signal(|| None::<u32>);
-
-    let focus_held = focused() && !resumed();
-    let want = is_playing(
-        auto_play,
-        pointer_scene(),
-        focus_held,
-        pinned().is_some(),
-        visible(),
-        motion_on(),
-    );
-    if *playing.peek() != want {
-        playing.set(want);
-    }
-
-    use_guide_clock(
-        uid.clone(),
-        GuideClock {
-            active,
-            playing,
-            visible,
-            motion_on,
-            steps_len,
+    let InspectScene {
+        mut active,
+        mut pointer_scene,
+        mut pinned,
+        mut focused,
+        mut resumed,
+        motion_on,
+        playing,
+        frame_width,
+        step_index,
+        current_row,
+    } = use_inspect_scene(
+        &uid,
+        &steps,
+        ROW_TAGS.len(),
+        GuideTiming {
+            auto_play,
             speed,
             rest_step: 0,
         },
+        ".kit-inspect__row",
     );
-
-    let step_index = pinned()
-        .unwrap_or_else(|| active())
-        .min(steps_len.saturating_sub(1));
-    let current_row = steps
-        .get(step_index)
-        .map(|s| s.row_index)
-        .unwrap_or(0)
-        .min(ROW_TAGS.len() - 1);
     let note = steps
         .get(step_index)
         .map(|s| s.note.clone())
         .unwrap_or_default();
-
-    let measure_id = uid.clone();
-    use_effect(use_reactive((&current_row,), move |(row,)| {
-        let selector = format!("#{measure_id} .kit-inspect__row[data-row=\"{row}\"]");
-        if let Some(width) = offset_width(&selector) {
-            frame_width.set((width > 0).then_some(width));
-        }
-    }));
 
     let guide_y = row_top(current_row) as i32;
     let guide_h = row_height(current_row);

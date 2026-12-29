@@ -376,7 +376,7 @@ pub fn Navigation() -> Element {
                                 TreeNode { disabled: true, ..leaf("archive", "Archive (locked)") },
                             ],
                             default_expanded: Vec::<String>::new(),
-                            default_selected: "cargo".to_string(),
+                            default_selected: "exports".to_string(),
                             aria_label: "Exports",
                             on_select: move |n: TreeNode| selected.set(n.label),
                         }

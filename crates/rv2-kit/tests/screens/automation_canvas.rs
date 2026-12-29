@@ -1,21 +1,14 @@
-use crate::common::{count, render};
+use crate::common::{count, css_rule, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::automation_canvas::{
     AutomationCanvas, CanvasComment, CanvasEdge, CanvasNode, MAX_ZOOM, MIN_ZOOM, MINIMAP_H,
     MINIMAP_W, MiniFrame, NODE_H, NODE_W, NodeKind, NodeStatus, Port, StepResult, View,
     arrow_target, board_point, connect, edge_path, failing_step, first_free_port, fit_view,
-    fit_view_floored, input_point, insert_between, link_midpoint, next_step_id, pinch_view,
-    pinch_view_floored, port_caption, port_point, ports_of, reading_order, run_order,
+    fit_view_floored, input_point, insert_between, link_midpoint, link_refusal, next_step_id,
+    pinch_view, pinch_view_floored, port_caption, port_point, ports_of, reading_order, run_order,
     spoken_duration, status_line, zoom_about, zoom_about_floored, zoom_floor,
 };
 use std::collections::BTreeMap;
-
-fn css_rule<'a>(css: &'a str, selector: &str) -> &'a str {
-    css.split(&format!("{selector} {{"))
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .unwrap_or_else(|| panic!("rule {selector} missing"))
-}
 
 #[test]
 fn node_titles_and_palette_labels_wrap_instead_of_truncating() {
@@ -161,71 +154,40 @@ fn control_strip_shows_the_current_zoom_percent_beside_zoom_out() {
 }
 
 fn rest_positions() -> Vec<CanvasNode> {
-    vec![
-        step(
-            "t1",
-            NodeKind::Trigger,
-            "New order",
-            None,
-            167.0,
-            22.0,
-            NodeStatus::Ready,
-        ),
-        step(
-            "t2",
-            NodeKind::Trigger,
-            "Every morning",
-            None,
-            374.0,
-            22.0,
-            NodeStatus::Unset,
-        ),
-        step(
+    use NodeStatus::{Ready, Unset};
+    [
+        ("t1", NodeKind::Trigger, "New order", 167.0, 22.0, Ready),
+        ("t2", NodeKind::Trigger, "Every morning", 374.0, 22.0, Unset),
+        (
             "agent",
             NodeKind::Agent,
             "Ask an assistant",
-            None,
             167.0,
             169.0,
-            NodeStatus::Ready,
+            Ready,
         ),
-        step(
+        (
             "tool",
             NodeKind::Tool,
             "Look up the order",
-            None,
             167.0,
             293.0,
-            NodeStatus::Ready,
+            Ready,
         ),
-        step(
+        (
             "branch",
             NodeKind::Logic,
             "Amount over 500",
-            None,
             167.0,
             418.0,
-            NodeStatus::Ready,
+            Ready,
         ),
-        step(
-            "yes",
-            NodeKind::Action,
-            "Ask a manager",
-            None,
-            68.0,
-            543.0,
-            NodeStatus::Ready,
-        ),
-        step(
-            "no",
-            NodeKind::Action,
-            "Send receipt",
-            None,
-            266.0,
-            543.0,
-            NodeStatus::Ready,
-        ),
+        ("yes", NodeKind::Action, "Ask a manager", 68.0, 543.0, Ready),
+        ("no", NodeKind::Action, "Send receipt", 266.0, 543.0, Ready),
     ]
+    .into_iter()
+    .map(|(id, kind, title, x, y, status)| step(id, kind, title, None, x, y, status))
+    .collect()
 }
 
 #[test]
@@ -245,25 +207,15 @@ fn fitted_flow_spans_seventy_seven_percent_of_the_board_width_at_ninety_four_per
 }
 
 fn canvas_node(id: &str, kind: NodeKind, x: f64, y: f64) -> CanvasNode {
-    CanvasNode {
-        id: id.into(),
-        node_type: kind,
-        node_title: format!("Step {id}"),
-        subtitle: None,
-        pos_x: x,
-        pos_y: y,
-        node_status: NodeStatus::Ready,
-        chip: None,
-    }
-}
-
-fn canvas_edge(id: &str, from: &str, port: Port, to: &str) -> CanvasEdge {
-    CanvasEdge {
-        id: id.into(),
-        source_node: from.into(),
-        source_port: port,
-        target_node: to.into(),
-    }
+    step(
+        id,
+        kind,
+        &format!("Step {id}"),
+        None,
+        x,
+        y,
+        NodeStatus::Ready,
+    )
 }
 
 fn canvas_flow() -> (Vec<CanvasNode>, Vec<CanvasEdge>) {
@@ -275,9 +227,9 @@ fn canvas_flow() -> (Vec<CanvasNode>, Vec<CanvasEdge>) {
             canvas_node("no", NodeKind::Action, 240.0, 280.0),
         ],
         vec![
-            canvas_edge("e1", "t", Port::Out, "b"),
-            canvas_edge("e2", "b", Port::Yes, "yes"),
-            canvas_edge("e3", "b", Port::No, "no"),
+            link("e1", "t", Port::Out, "b"),
+            link("e2", "b", Port::Yes, "yes"),
+            link("e3", "b", Port::No, "no"),
         ],
     )
 }
@@ -333,6 +285,18 @@ fn spoken_durations_name_minutes_and_seconds() {
     assert_eq!(spoken_duration(125.0), "2 minutes 5 seconds");
 }
 
+#[test]
+fn spoken_durations_say_one_minute_and_one_second_in_the_singular() {
+    assert_eq!(spoken_duration(1.0), "1 second");
+    assert_eq!(spoken_duration(61.0), "1 minute 1 second");
+}
+
+#[test]
+fn a_refused_self_link_says_a_step_cannot_link_to_itself() {
+    assert_eq!(link_refusal("a", "a"), "A step cannot link to itself");
+    assert_eq!(link_refusal("a", "b"), "Those steps are already linked");
+}
+
 fn canvas_loaded_app() -> Element {
     let (nodes, edges) = canvas_flow();
     rsx! { AutomationCanvas { canvas_nodes: nodes, canvas_edges: edges } }
@@ -365,46 +329,8 @@ fn canvas_empty_offers_add_a_trigger_and_loading_disables_the_run() {
     assert!(loading.contains("kit-ac__ph"));
 }
 
-fn node(id: &str, kind: NodeKind, x: f64, y: f64) -> CanvasNode {
-    CanvasNode {
-        id: id.into(),
-        node_type: kind,
-        node_title: format!("Step {id}"),
-        subtitle: None,
-        pos_x: x,
-        pos_y: y,
-        node_status: NodeStatus::Ready,
-        chip: None,
-    }
-}
-
-fn edge(id: &str, from: &str, port: Port, to: &str) -> CanvasEdge {
-    CanvasEdge {
-        id: id.into(),
-        source_node: from.into(),
-        source_port: port,
-        target_node: to.into(),
-    }
-}
-
-fn flow() -> (Vec<CanvasNode>, Vec<CanvasEdge>) {
-    (
-        vec![
-            node("t", NodeKind::Trigger, 40.0, 40.0),
-            node("b", NodeKind::Logic, 40.0, 160.0),
-            node("yes", NodeKind::Action, 0.0, 280.0),
-            node("no", NodeKind::Action, 240.0, 280.0),
-        ],
-        vec![
-            edge("e1", "t", Port::Out, "b"),
-            edge("e2", "b", Port::Yes, "yes"),
-            edge("e3", "b", Port::No, "no"),
-        ],
-    )
-}
-
 fn loaded_app() -> Element {
-    let (nodes, edges) = flow();
+    let (nodes, edges) = canvas_flow();
     let comments = vec![CanvasComment {
         id: "c1".into(),
         pos_x: 300.0,
@@ -414,15 +340,6 @@ fn loaded_app() -> Element {
         resolved: false,
     }];
     rsx! { AutomationCanvas { canvas_nodes: nodes, canvas_edges: edges, canvas_comments: comments } }
-}
-
-fn loading_app() -> Element {
-    let (nodes, edges) = flow();
-    rsx! { AutomationCanvas { canvas_nodes: nodes, canvas_edges: edges, is_loading: true } }
-}
-
-fn empty_app() -> Element {
-    rsx! { AutomationCanvas { is_empty: true } }
 }
 
 #[test]
@@ -435,7 +352,7 @@ fn branch_exposes_yes_and_no_outputs_and_other_kinds_one_output() {
 
 #[test]
 fn branch_ports_sit_apart_on_the_bottom_edge_and_input_on_the_left() {
-    let b = node("b", NodeKind::Logic, 40.0, 160.0);
+    let b = canvas_node("b", NodeKind::Logic, 40.0, 160.0);
     let yes = port_point(&b, Port::Yes);
     let no = port_point(&b, Port::No);
     assert!(yes.0 < no.0, "yes port left of no port");
@@ -455,29 +372,29 @@ fn edge_path_is_straight_within_a_column_and_curves_between_columns() {
 
 #[test]
 fn first_free_port_skips_linked_outputs_and_falls_back_to_the_first() {
-    let (nodes, edges) = flow();
+    let (nodes, edges) = canvas_flow();
     let branch = &nodes[1];
     assert_eq!(first_free_port(branch, &edges), Port::Yes);
-    let open_edges: Vec<CanvasEdge> = vec![edge("e2", "b", Port::Yes, "yes")];
+    let open_edges: Vec<CanvasEdge> = vec![link("e2", "b", Port::Yes, "yes")];
     assert_eq!(first_free_port(branch, &open_edges), Port::No);
     let all_linked = vec![
-        edge("e2", "b", Port::Yes, "yes"),
-        edge("e3", "b", Port::No, "no"),
+        link("e2", "b", Port::Yes, "yes"),
+        link("e3", "b", Port::No, "no"),
     ];
     assert_eq!(first_free_port(branch, &all_linked), Port::Yes);
 }
 
 #[test]
 fn next_step_id_never_reuses_an_existing_id() {
-    let (nodes, _) = flow();
+    let (nodes, _) = canvas_flow();
     assert_eq!(next_step_id(&nodes), "step-5");
-    let clash = vec![node("step-2", NodeKind::Tool, 0.0, 0.0)];
+    let clash = vec![canvas_node("step-2", NodeKind::Tool, 0.0, 0.0)];
     assert_eq!(next_step_id(&clash), "step-3");
 }
 
 #[test]
 fn connect_adds_one_link_per_source_port_and_target() {
-    let (_, edges) = flow();
+    let (_, edges) = canvas_flow();
     let linked = connect(&edges, "t", Port::Out, "no").expect("new link");
     assert_eq!(linked.len(), edges.len() + 1);
     assert!(
@@ -497,7 +414,7 @@ fn connect_adds_one_link_per_source_port_and_target() {
 
 #[test]
 fn connect_keeps_edge_ids_unique_when_ids_collide() {
-    let edges = vec![edge("b-yes-yes", "x", Port::Out, "y")];
+    let edges = vec![link("b-yes-yes", "x", Port::Out, "y")];
     let next = connect(&edges, "b", Port::Yes, "yes").expect("new link");
     let ids: Vec<&str> = next.iter().map(|e| e.id.as_str()).collect();
     assert_eq!(
@@ -523,14 +440,14 @@ fn board_point_undoes_pan_and_zoom() {
 
 #[test]
 fn fit_never_enlarges_past_actual_size_and_floors_at_legibility() {
-    let (nodes, _) = flow();
+    let (nodes, _) = canvas_flow();
     let view = fit_view(&nodes, 1200.0, 800.0);
     assert!(view.zoom <= 1.0, "no enlargement: {}", view.zoom);
     assert_eq!(view.zoom, 1.0, "small flow fits at actual size");
 
     let spread = vec![
-        node("a", NodeKind::Trigger, 0.0, 0.0),
-        node("b", NodeKind::Action, 4000.0, 4000.0),
+        canvas_node("a", NodeKind::Trigger, 0.0, 0.0),
+        canvas_node("b", NodeKind::Action, 4000.0, 4000.0),
     ];
     let zoomed_out = fit_view(&spread, 400.0, 300.0);
     assert_eq!(
@@ -564,7 +481,7 @@ fn status_line_shows_elapsed_time_only_for_finished_steps() {
 
 #[test]
 fn run_walks_links_from_the_trigger_and_arrows_follow_them() {
-    let (nodes, edges) = flow();
+    let (nodes, edges) = canvas_flow();
     assert_eq!(run_order(&nodes, &edges), vec!["t", "b", "yes", "no"]);
     assert_eq!(
         arrow_target(&nodes, &edges, "b", "down"),
@@ -636,7 +553,7 @@ fn sidebar_lists_nine_destinations_with_runs_and_a_count() {
 
 #[test]
 fn loading_board_shows_placeholders_and_keeps_the_palette_usable() {
-    let html = render(loading_app);
+    let html = render(canvas_loading_app);
     assert!(html.contains("kit-ac__ph"));
     assert!(
         !html.contains("kit-ac__node\""),
@@ -655,26 +572,26 @@ fn loading_board_shows_placeholders_and_keeps_the_palette_usable() {
 
 #[test]
 fn empty_board_offers_one_centred_add_trigger_action() {
-    let html = render(empty_app);
+    let html = render(canvas_empty_app);
     assert_eq!(html.matches("Add a trigger").count(), 1);
     assert!(!html.contains("kit-ac__node\""));
 }
 
 #[test]
 fn link_midpoint_sits_between_the_two_ends() {
-    let (nodes, edges) = flow();
+    let (nodes, edges) = canvas_flow();
     let mid = link_midpoint(&nodes, &edges[0]).expect("both ends exist");
     let from = port_point(&nodes[0], Port::Out);
     let to = input_point(&nodes[1]);
     assert_eq!(mid, ((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0));
-    let dangling = edge("x", "t", Port::Out, "missing");
+    let dangling = link("x", "t", Port::Out, "missing");
     assert!(link_midpoint(&nodes, &dangling).is_none());
 }
 
 #[test]
 fn inserting_on_a_link_replaces_it_with_two_links_through_the_new_step() {
-    let (nodes, edges) = flow();
-    let step = node("mid", NodeKind::Tool, 60.0, 100.0);
+    let (nodes, edges) = canvas_flow();
+    let step = canvas_node("mid", NodeKind::Tool, 60.0, 100.0);
     let (next_nodes, next_edges) = insert_between(&nodes, &edges, "e1", step).expect("link exists");
     assert_eq!(next_nodes.len(), nodes.len() + 1);
     assert_eq!(next_edges.len(), edges.len() + 1);
@@ -689,7 +606,15 @@ fn inserting_on_a_link_replaces_it_with_two_links_through_the_new_step() {
             .iter()
             .any(|e| e.source_node == "mid" && e.target_node == "b")
     );
-    assert!(insert_between(&nodes, &edges, "nope", node("z", NodeKind::Tool, 0.0, 0.0)).is_none());
+    assert!(
+        insert_between(
+            &nodes,
+            &edges,
+            "nope",
+            canvas_node("z", NodeKind::Tool, 0.0, 0.0)
+        )
+        .is_none()
+    );
 }
 
 #[test]

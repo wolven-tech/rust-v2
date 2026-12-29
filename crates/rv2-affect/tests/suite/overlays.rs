@@ -11,7 +11,7 @@ use rv2_affect::popover::{
     Align, Placement, Popover, Rect, Side, Size, flip_side, place, placed_style,
 };
 use rv2_affect::select::{Select, SelectOption, list_placement, select_step, typeahead_index};
-use rv2_affect::tooltip::{Tooltip, has_label};
+use rv2_affect::tooltip::Tooltip;
 
 use crate::common;
 use common::render;
@@ -632,10 +632,4 @@ fn the_page_layout_script_reads_the_viewport_and_direction_and_the_named_areas_f
     let without = page_layout_script(None);
     assert!(without.contains("const id = null;"), "{without}");
     assert!(without.contains("window.innerWidth, window.innerHeight"));
-}
-
-#[test]
-fn an_empty_tooltip_label_has_nothing_to_show() {
-    assert!(!has_label(""));
-    assert!(has_label("Save"));
 }

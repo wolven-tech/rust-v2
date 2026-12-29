@@ -55,9 +55,13 @@ pub enum Step {
 
 /// Length of one full cycle, in ms: typing, sending, the team, the hold, then the reset.
 pub fn cycle_len(prompt_len: usize) -> u32 {
+    marks(prompt_len).1 + HOLD + RESET
+}
+
+/// When the prompt is fully typed, and when the team has finished arriving.
+fn marks(prompt_len: usize) -> (u32, u32) {
     let typed_at = LEAD_IN + prompt_len as u32 * TYPE;
-    let team_done = typed_at + SEND + SPREAD + STAGGER * 3 + LEAD_IN;
-    team_done + HOLD + RESET
+    (typed_at, typed_at + SEND + SPREAD + STAGGER * 3 + LEAD_IN)
 }
 
 /// The steps of one cycle with their times in ms, in order. The cycle ends at `cycle_len`.
@@ -65,8 +69,7 @@ pub fn schedule(prompt_len: usize) -> Vec<(u32, Step)> {
     let mut out: Vec<(u32, Step)> = (1..=prompt_len)
         .map(|i| (LEAD_IN + i as u32 * TYPE, Step::Typed(i)))
         .collect();
-    let typed_at = LEAD_IN + prompt_len as u32 * TYPE;
-    let team_done = typed_at + SEND + SPREAD + STAGGER * 3 + LEAD_IN;
+    let (typed_at, team_done) = marks(prompt_len);
     out.push((typed_at + SEND, Step::Phase(Phase::Sent)));
     out.push((
         typed_at + SEND + (SPREAD as f64 * 0.55) as u32,
@@ -109,15 +112,20 @@ pub struct AgentTeamMember {
 
 /// The sprite's symbol with this id, as inner SVG markup.
 fn symbol(id: &str) -> &'static str {
+    sprite_symbol(SPRITE, id)
+}
+
+/// The symbol with this id in `sprite`, as inner SVG markup; empty when there is none.
+pub(crate) fn sprite_symbol(sprite: &'static str, id: &str) -> &'static str {
     let needle = format!("<symbol id=\"{id}\"");
-    let Some(start) = SPRITE.find(&needle) else {
+    let Some(start) = sprite.find(&needle) else {
         return "";
     };
-    let body = start + SPRITE[start..].find('>').unwrap_or(0) + 1;
-    let end = SPRITE[body..]
+    let body = start + sprite[start..].find('>').unwrap_or(0) + 1;
+    let end = sprite[body..]
         .find("</symbol>")
         .map_or(body, |offset| body + offset);
-    &SPRITE[body..end]
+    &sprite[body..end]
 }
 
 const LINES: [&str; 3] = [

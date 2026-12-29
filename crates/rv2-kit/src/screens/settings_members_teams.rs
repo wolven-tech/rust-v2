@@ -15,6 +15,7 @@ use dioxus::prelude::*;
 use rv2_affect::dialog::AlertDialog;
 
 use super::settings_profile::{SettingsCard, SettingsShell, SettingsSkel, SettingsStatus};
+use crate::internal::text::toggled;
 use crate::internal::{focus_after_frame, next_id};
 
 const MEMBERS_CSS: Asset = asset!("/assets/settings-members-teams.css");
@@ -159,6 +160,14 @@ pub fn header_state(selected: usize, visible: usize) -> HeaderState {
     }
 }
 
+/// Script that sets the header checkbox's mixed state from `state`.
+pub fn indeterminate_js(header_id: &str, state: HeaderState) -> String {
+    let mixed = state == HeaderState::Some;
+    format!(
+        "const el = document.getElementById({header_id:?}); if (el) el.indeterminate = {mixed};"
+    )
+}
+
 /// Count of selected rows as words for the bulk bar, up to ten.
 pub fn count_words(n: usize) -> String {
     const WORDS: [&str; 11] = [
@@ -226,9 +235,12 @@ pub fn SettingsMembersTeams(
     {
         let header_id = header_id.clone();
         use_effect(move || {
-            let _ = (selected(), filter(), search(), members());
-            document::eval(&format!(
-                "const el = document.getElementById({header_id:?}); if (el) {{ const rows = [...document.querySelectorAll('tbody input[type=checkbox]')]; const n = rows.filter((r) => r.checked).length; el.indeterminate = n > 0 && n < rows.length; }}"
+            let visible = filter_members(&members(), filter(), &search());
+            let chosen = selected();
+            let picked = visible.iter().filter(|m| chosen.contains(&m.id)).count();
+            document::eval(&indeterminate_js(
+                &header_id,
+                header_state(picked, visible.len()),
             ));
         });
     }
@@ -786,14 +798,7 @@ pub fn SettingsMembersTeams(
                                                     onclick: {
                                                         let team_id = team_id.clone();
                                                         move |_| {
-                                                            let id = team_id.clone();
-                                                            expanded.with_mut(|list| {
-                                                                if let Some(pos) = list.iter().position(|x| *x == id) {
-                                                                    list.remove(pos);
-                                                                } else {
-                                                                    list.push(id);
-                                                                }
-                                                            });
+                                                            expanded.with_mut(|list| *list = toggled(list, &team_id));
                                                         }
                                                     },
                                                     span { class: "kit-mem__team-name", "{team.display_name}" }

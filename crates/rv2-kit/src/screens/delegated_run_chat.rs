@@ -29,6 +29,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::initial_of;
 use crate::internal::{
     KIT_CSS, class_list, focus_after_frame, next_id, sleep, use_element_width, use_pin_to_end,
 };
@@ -56,14 +57,6 @@ fn card_dom(root_id: &str, agent_id: &str) -> String {
 
 fn orch_dom(root_id: &str) -> String {
     format!("{root_id}-orch")
-}
-
-fn icon_letter(label: &str) -> String {
-    label
-        .chars()
-        .next()
-        .map(|ch| ch.to_uppercase().collect::<String>())
-        .unwrap_or_default()
 }
 
 fn navigate(on_navigate: Option<EventHandler<String>>, label: &str) {

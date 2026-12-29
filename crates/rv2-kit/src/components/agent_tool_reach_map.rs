@@ -8,7 +8,6 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::focus_on_mount;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/agent-tool-reach-map.css");

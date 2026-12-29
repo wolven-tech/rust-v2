@@ -68,8 +68,7 @@ pub async fn create(
     // disagree, the caller sees it immediately instead of on the next page load.
     let view = load(&state, id).await?;
 
-    // rust-v1 tracked from the server-action middleware; this is the same event
-    // from the equivalent place. Note there is no `.await` and no `?`: `track`
+    // There is no `.await` and no `?`: `track`
     // is synchronous and infallible by construction, so an analytics outage
     // cannot add latency to a publish, let alone turn one into a 500.
     state.analytics.track(
@@ -91,9 +90,9 @@ pub async fn create(
 /// ## Pagination
 ///
 /// `?limit=&offset=`, defaulting to the first [`ListPostsQuery::DEFAULT_LIMIT`]
-/// and capped at [`ListPostsQuery::MAX_LIMIT`]. This endpoint previously
-/// returned **every** post, which is a response size that grows with the store
-/// and gives no signal at all until it is already a problem.
+/// and capped at [`ListPostsQuery::MAX_LIMIT`]. Unbounded, the
+/// response would grow with the store and give no signal until it is already a
+/// problem.
 ///
 /// Paginating in memory rather than in the query is deliberate and is not
 /// laziness: the read model *is* the full map — the worker holds it in process —

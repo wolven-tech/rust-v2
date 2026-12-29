@@ -1,6 +1,8 @@
 use crate::common::render;
 use dioxus::prelude::*;
-use rv2_kit::components::file_drop_area::{ItemState, extension_of, format_bytes, rejection};
+use rv2_kit::components::file_drop_area::{
+    FileDropArea, FileItem, ItemState, extension_of, format_bytes, rejection,
+};
 
 #[test]
 fn file_rejection_checks_type_then_size() {
@@ -26,48 +28,47 @@ fn file_rejection_accepts_extensions_with_or_without_dot() {
 
 #[test]
 fn file_drop_renders_zone_and_summary() {
-    let html = render(|| rsx! { rv2_kit::components::file_drop_area::FileDropArea {} });
+    let html = render(|| rsx! { FileDropArea {} });
     assert!(html.contains("Drop files here or browse"));
     assert!(html.contains("role=\"status\""));
 }
 
 #[test]
 fn file_drop_zone_is_a_label_for_the_picker() {
-    let html = render(|| rsx! { rv2_kit::components::file_drop_area::FileDropArea {} });
+    let html = render(|| rsx! { FileDropArea {} });
     assert!(html.contains("<label class=\"kit-fda__zone\""));
     assert!(html.contains("role=\"button\""));
     assert!(html.contains("for=\"kit-fda-"));
 }
 
-fn file_drop_rest_rows() -> Vec<rv2_kit::components::file_drop_area::FileItem> {
-    use rv2_kit::components::file_drop_area::FileItem;
+fn row(id: &str, name: &str, bytes: u64, state: ItemState, progress: f64) -> FileItem {
+    FileItem {
+        item_id: id.into(),
+        file_name: name.into(),
+        byte_size: bytes,
+        item_state: state,
+        progress,
+        error_text: None,
+        seconds_left: None,
+    }
+}
+
+fn file_drop_rest_rows() -> Vec<FileItem> {
     vec![
         FileItem {
-            item_id: "close".into(),
-            file_name: "close-pack.csv".into(),
-            byte_size: 3_984_589,
-            item_state: ItemState::Uploading,
-            progress: 0.4,
-            error_text: None,
             seconds_left: Some(6),
+            ..row(
+                "close",
+                "close-pack.csv",
+                3_984_589,
+                ItemState::Uploading,
+                0.4,
+            )
         },
+        row("brief", "brief.pdf", 239_616, ItemState::Done, 1.0),
         FileItem {
-            item_id: "brief".into(),
-            file_name: "brief.pdf".into(),
-            byte_size: 239_616,
-            item_state: ItemState::Done,
-            progress: 1.0,
-            error_text: None,
-            seconds_left: None,
-        },
-        FileItem {
-            item_id: "setup".into(),
-            file_name: "setup.exe".into(),
-            byte_size: 12_582_912,
-            item_state: ItemState::Rejected,
-            progress: 0.0,
             error_text: Some("Type not permitted".into()),
-            seconds_left: None,
+            ..row("setup", "setup.exe", 12_582_912, ItemState::Rejected, 0.0)
         },
     ]
 }
@@ -76,7 +77,7 @@ fn file_drop_rest_rows() -> Vec<rv2_kit::components::file_drop_area::FileItem> {
 fn file_drop_at_rest_shows_one_symbol_and_the_title_and_hint() {
     let html = render(|| {
         rsx! {
-            rv2_kit::components::file_drop_area::FileDropArea {
+            FileDropArea {
                 title_text: Some("Add files to this list".to_string()),
                 hint_text: Some("Accepts PDF and CSV".to_string()),
             }
@@ -91,7 +92,7 @@ fn file_drop_at_rest_shows_one_symbol_and_the_title_and_hint() {
 fn file_drop_rest_list_has_in_progress_stored_and_refused_rows_in_order() {
     let html = render(|| {
         rsx! {
-            rv2_kit::components::file_drop_area::FileDropArea { initial_items: file_drop_rest_rows() }
+            FileDropArea { initial_items: file_drop_rest_rows() }
         }
     });
     let progress = html.find("close-pack.csv").expect("in-progress row");
@@ -111,7 +112,7 @@ fn file_drop_rest_list_has_in_progress_stored_and_refused_rows_in_order() {
 fn file_drop_rest_summary_counts_each_state_once() {
     let html = render(|| {
         rsx! {
-            rv2_kit::components::file_drop_area::FileDropArea { initial_items: file_drop_rest_rows() }
+            FileDropArea { initial_items: file_drop_rest_rows() }
         }
     });
     assert!(
@@ -124,7 +125,7 @@ fn file_drop_rest_summary_counts_each_state_once() {
 fn file_drop_refused_row_has_discard_but_no_try_again() {
     let html = render(|| {
         rsx! {
-            rv2_kit::components::file_drop_area::FileDropArea { initial_items: file_drop_rest_rows() }
+            FileDropArea { initial_items: file_drop_rest_rows() }
         }
     });
     assert_eq!(html.matches(">Discard<").count(), 3, "{html}");

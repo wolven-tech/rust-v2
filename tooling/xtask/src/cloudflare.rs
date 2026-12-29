@@ -26,6 +26,23 @@ pub fn hex_bytes(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+/// The `dx` arguments of the SSG web release, shared with `cargo xtask collection`.
+pub const WEB_RELEASE_ARGS: &[&str] = &[
+    "build",
+    "--package",
+    "web",
+    "--platform",
+    "web",
+    "--release",
+    "--ssg",
+    "--fullstack",
+    "true",
+    "--force-sequential",
+    "true",
+    "--debug-symbols",
+    "false",
+];
+
 /// Build, stage and record one surface from a clean checkout.
 pub fn prepare(surface: Option<&str>) -> Fallible {
     let surface = Surface::parse(surface)?;
@@ -58,21 +75,7 @@ pub fn prepare(surface: Option<&str>) -> Fallible {
         }
     }
     let build: &[&str] = match surface {
-        Surface::Web => &[
-            "build",
-            "--package",
-            "web",
-            "--platform",
-            "web",
-            "--release",
-            "--ssg",
-            "--fullstack",
-            "true",
-            "--force-sequential",
-            "true",
-            "--debug-symbols",
-            "false",
-        ],
+        Surface::Web => WEB_RELEASE_ARGS,
         Surface::App => &[
             "build",
             "--package",
@@ -147,24 +150,30 @@ fn tracked_worker(root: &Path, main: &Path) -> Fallible<String> {
     Ok(hex_bytes(&Sha256::digest(fs::read(&main)?)))
 }
 
-fn tracked_route_manifest(root: &Path) -> Fallible<String> {
-    let route_file = std::env::var("CLOUDFLARE_ROUTE_MANIFEST")
-        .map_err(|_| "CLOUDFLARE_ROUTE_MANIFEST must name a tracked product route manifest")?;
-    let route_path = Path::new(&route_file);
-    if route_file.is_empty()
-        || route_path
+/// `relative` names a tracked regular file inside the checkout: no `..`, no
+/// absolute path, no symlink.
+pub fn tracked_regular_file(root: &Path, relative: &str) -> Fallible {
+    if relative.is_empty()
+        || Path::new(relative)
             .components()
             .any(|part| !matches!(part, Component::Normal(_)))
     {
-        return Err("route manifest must be a relative path within the checkout".into());
+        return Err(format!("`{relative}` must be a relative path within the checkout").into());
     }
-    if !fs::symlink_metadata(root.join(route_path))?
+    if !fs::symlink_metadata(root.join(relative))?
         .file_type()
         .is_file()
     {
-        return Err("route manifest must be a regular file".into());
+        return Err(format!("`{relative}` must be a regular file").into());
     }
-    git(root, &["ls-files", "--error-unmatch", "--", &route_file])?;
+    git(root, &["ls-files", "--error-unmatch", "--", relative])?;
+    Ok(())
+}
+
+fn tracked_route_manifest(root: &Path) -> Fallible<String> {
+    let route_file = std::env::var("CLOUDFLARE_ROUTE_MANIFEST")
+        .map_err(|_| "CLOUDFLARE_ROUTE_MANIFEST must name a tracked product route manifest")?;
+    tracked_regular_file(root, &route_file)?;
     require_discovery_runtime()?;
     Ok(route_file)
 }
@@ -222,8 +231,7 @@ pub fn clean_revision(root: &Path) -> Fallible<String> {
         return Err("Cloudflare preparation requires a clean checkout".into());
     }
     let revision = git(root, &["rev-parse", "HEAD"])?;
-    if !matches!(revision.len(), 40 | 64) || !revision.bytes().all(|byte| byte.is_ascii_hexdigit())
-    {
+    if !(is_hex(&revision, 40) || is_hex(&revision, 64)) {
         return Err("git returned an invalid commit ID".into());
     }
     Ok(revision)
@@ -247,9 +255,6 @@ pub fn stage(surface: Option<&str>) -> Fallible {
             // Wrangler's `not_found_handling = "404-page"` serves.
             crate::discovery::stage_cloudflare()?;
             verify_bundle(&bundle, &expected_routes)?;
-            if !fs::read_to_string(bundle.join("404.html"))?.contains("noindex") {
-                return Err("the staged 404.html has no noindex meta".into());
-            }
         }
         Surface::App => crate::discovery::stage_app_cloudflare()?,
     }

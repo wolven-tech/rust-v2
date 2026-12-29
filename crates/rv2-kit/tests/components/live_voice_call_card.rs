@@ -6,7 +6,7 @@ use rv2_kit::components::live_voice_call_card::{
     Agent, Budget, CallPhase, LANE_BARS, Latency, Levels, LiveVoiceCallCard, SettingsItem,
     SettingsSection, Speaker, Stage, Turn, announcement, bar_percent, budget_verdict, checked_now,
     count_value, format_clock, headline_label, latest_response, median, push_sample, response_of,
-    share_percent, stage_spans, verdict_text, word_progress,
+    share_percent, stage_spans, toggle_checked, verdict_text, word_progress,
 };
 use std::collections::BTreeMap;
 
@@ -429,4 +429,26 @@ fn stage_names_are_the_five_in_order() {
         names,
         ["Endpoint", "Transcribe", "Model", "Voice", "Network"]
     );
+}
+
+#[test]
+fn toggling_a_checkable_item_flips_the_mark_read_by_its_item_id() {
+    let item = SettingsItem {
+        id: "captions".into(),
+        label: "Show captions".into(),
+        icon: None,
+        checked: Some(true),
+        on_select: None,
+    };
+    let mut overrides = BTreeMap::new();
+    toggle_checked(&item, &mut overrides);
+    assert_eq!(checked_now(&item, &overrides), Some(false));
+    toggle_checked(&item, &mut overrides);
+    assert_eq!(checked_now(&item, &overrides), Some(true));
+    let plain = SettingsItem {
+        checked: None,
+        ..item
+    };
+    toggle_checked(&plain, &mut overrides);
+    assert_eq!(checked_now(&plain, &overrides), None);
 }

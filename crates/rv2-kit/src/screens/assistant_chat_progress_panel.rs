@@ -15,6 +15,7 @@ use rv2_affect::tool_call_card::{ToolCallCard, ToolCallStatus};
 
 use super::ai_workspace_home::middle_truncate;
 use crate::components::prompt_input_bar::{ApprovalPolicy, Model, PromptInputBar, Submission};
+use crate::internal::text::{initial_of, plural};
 use crate::internal::{KIT_CSS, focus_after_frame, next_id};
 use rv2_affect::skeleton::Skeleton;
 
@@ -137,13 +138,8 @@ pub fn folded_count(steps: &[Step], visible: usize) -> usize {
     finished_prefix.min(steps.len().saturating_sub(visible))
 }
 
-/// The output count in words, singular for one.
 fn outputs_words(outputs: usize) -> String {
-    if outputs == 1 {
-        "1 output".to_string()
-    } else {
-        format!("{outputs} outputs")
-    }
+    plural(outputs, "output", "outputs")
 }
 
 /// The panel's bar label: its name, and the output count once there are outputs.
@@ -171,19 +167,12 @@ pub fn usage_present(usage: &UsageRecord) -> bool {
 
 /// The fold line's words: "1 earlier step", "3 earlier steps".
 pub fn earlier_steps_words(folded: usize) -> String {
-    if folded == 1 {
-        "1 earlier step".to_string()
-    } else {
-        format!("{folded} earlier steps")
-    }
+    plural(folded, "earlier step", "earlier steps")
 }
 
 /// The one-letter mark that stands for an app wherever its name would not fit.
 pub fn app_mark(app: &str) -> String {
-    app.chars()
-        .next()
-        .map(|c| c.to_uppercase().to_string())
-        .unwrap_or_default()
+    initial_of(app)
 }
 
 /// The uploads row: the first file name, then a count of the others.
@@ -197,11 +186,7 @@ pub fn uploads_words(names: &[String]) -> String {
 
 /// The web search row's page count, singular for one.
 pub fn pages_words(pages: usize) -> String {
-    if pages == 1 {
-        "1 page".to_string()
-    } else {
-        format!("{pages} pages")
-    }
+    plural(pages, "page", "pages")
 }
 
 /// The assistant's chat with its progress panel.
@@ -402,6 +387,7 @@ pub fn AssistantChatProgressPanel(
                             r#type: "button",
                             class: "kit-pp__heading",
                             "aria-expanded": if steps_open() { "true" } else { "false" },
+                            onclick: move |_| steps_open.toggle(),
                             "Progress"
                         }
                         if step_list.is_empty() {

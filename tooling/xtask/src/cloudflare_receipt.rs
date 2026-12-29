@@ -3,7 +3,7 @@
 use crate::{
     Fallible,
     cloudflare::{
-        bundle_digest, clean_revision, git, hex_bytes, is_hex, verify_bundle, write_immutable,
+        bundle_digest, clean_revision, hex_bytes, is_hex, verify_bundle, write_immutable,
     },
     cloudflare_assets::Surface,
     process, workspace_root,
@@ -12,7 +12,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
     fs,
-    path::{Component, Path},
+    path::Path,
     process::Command,
     time::{Duration, Instant},
 };
@@ -76,17 +76,7 @@ pub fn receipt(args: &[String]) -> Fallible {
         let manifest_path = source["route_manifest"]
             .as_str()
             .ok_or("missing prepared route manifest")?;
-        if manifest_path.is_empty()
-            || Path::new(manifest_path)
-                .components()
-                .any(|part| !matches!(part, Component::Normal(_)))
-            || !fs::symlink_metadata(root.join(manifest_path))?
-                .file_type()
-                .is_file()
-        {
-            return Err("invalid prepared route manifest path".into());
-        }
-        git(&root, &["ls-files", "--error-unmatch", "--", manifest_path])?;
+        crate::cloudflare::tracked_regular_file(&root, manifest_path)?;
         let manifest = fs::read(root.join(manifest_path))?;
         if source["route_manifest_sha256"].as_str()
             != Some(hex_bytes(&Sha256::digest(&manifest)).as_str())
@@ -145,7 +135,11 @@ fn valid_id(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
-pub fn rollback_source<'a>(deployments: &'a Value, target: &str) -> Fallible<&'a str> {
+/// The provider's deployments oldest first, refusing two with one timestamp:
+/// either would make "latest" or "prior" a guess.
+fn ordered_deployments(
+    deployments: &Value,
+) -> Fallible<Vec<(chrono::DateTime<chrono::FixedOffset>, &Value)>> {
     let mut ordered = Vec::new();
     for entry in deployments
         .as_array()
@@ -163,6 +157,11 @@ pub fn rollback_source<'a>(deployments: &'a Value, target: &str) -> Fallible<&'a
         ordered.push((time, entry));
     }
     ordered.sort_by_key(|(time, _)| *time);
+    Ok(ordered)
+}
+
+pub fn rollback_source<'a>(deployments: &'a Value, target: &str) -> Fallible<&'a str> {
+    let ordered = ordered_deployments(deployments)?;
     let previous = ordered
         .iter()
         .rev()
@@ -216,31 +215,9 @@ pub fn verify_provider<'a>(
     {
         return Err("provider version identity or annotation does not match".into());
     }
-    let mut latest = None;
-    for entry in deployments
-        .as_array()
-        .ok_or("invalid provider deployments")?
-    {
-        let timestamp = chrono::DateTime::parse_from_rfc3339(
-            entry["created_on"]
-                .as_str()
-                .ok_or("missing deployment time")?,
-        )
-        .map_err(|error| error.to_string())?;
-        if latest
-            .as_ref()
-            .is_some_and(|(previous, _)| timestamp == *previous)
-        {
-            return Err("ambiguous provider deployment timestamps".into());
-        }
-        if latest
-            .as_ref()
-            .is_none_or(|(previous, _)| timestamp > *previous)
-        {
-            latest = Some((timestamp, entry));
-        }
-    }
-    let (_, latest) = latest.ok_or("no provider deployment")?;
+    let (_, latest) = *ordered_deployments(deployments)?
+        .last()
+        .ok_or("no provider deployment")?;
     let versions = latest["versions"]
         .as_array()
         .ok_or("invalid deployment versions")?;

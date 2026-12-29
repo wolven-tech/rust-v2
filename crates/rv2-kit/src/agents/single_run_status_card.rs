@@ -43,13 +43,6 @@ pub fn initial_of(label: &str) -> String {
         .unwrap_or_else(|| "?".to_string())
 }
 
-/// Stable hue (0..360) per worker label, so a run keeps its tint across renders.
-fn identity_hue(label: &str) -> u32 {
-    label.bytes().fold(0u32, |hash, b| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 360
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunPhase {
     Standby,
@@ -304,7 +297,10 @@ pub fn SingleRunStatusCard(
     );
     let display_label = worker_identity.display_label.clone();
     let initial = initial_of(&display_label);
-    let hue_style = format!("--kit-srsc-hue: {};", identity_hue(&display_label));
+    let hue_style = format!(
+        "--kit-srsc-hue: {};",
+        crate::agents::delegation_card_tree::accent_hue(&display_label)
+    );
     let role_label = worker_identity.role_label.clone();
     let mark = worker_identity.mark.clone();
     let spend_text = spend_usd.map(format_usd);

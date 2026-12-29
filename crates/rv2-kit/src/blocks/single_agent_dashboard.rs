@@ -235,18 +235,7 @@ pub fn format_tokens(tokens: u64) -> String {
     }
 }
 
-/// A count with thousands separators: `1,800`.
-pub fn format_count(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
-}
+pub use crate::internal::text::group_thousands as format_count;
 
 /// A duration as `45 s`, `13 min` or `2 h 5 min`.
 pub fn format_duration_ms(ms: u64) -> String {

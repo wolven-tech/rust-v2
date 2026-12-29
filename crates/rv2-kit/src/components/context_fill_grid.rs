@@ -235,15 +235,11 @@ pub fn ContextFillGrid(
         String,
         bool,
         bool,
-        bool,
-        Option<String>,
         Vec<(String, String, String)>,
-        bool,
-        &'static str,
     )> = parts
         .iter()
         .enumerate()
-        .map(|(index, (part, tokens, cooling))| {
+        .map(|(index, (part, tokens, _))| {
             let key = part.part_key.clone();
             let is_open = expanded().contains(&key);
             let tone = part
@@ -262,27 +258,15 @@ pub fn ContextFillGrid(
                     )
                 })
                 .collect();
-            let compact_busy = compacting_part.as_deref() == Some(key.as_str());
-            let can_compact = part.can_compact && !part.is_locked && !is_compacting;
-            let compact_disabled = !can_compact || *cooling;
-            let compacted_label = compacted_now.contains_key(&key) && *cooling;
             (
                 index,
-                key.clone(),
+                key,
                 part.part_name.clone(),
                 token_text,
                 tone.to_string(),
                 is_open,
                 part.sub_items.is_empty(),
-                compact_disabled,
-                if compacted_label {
-                    Some("Compacted".to_string())
-                } else {
-                    None
-                },
                 items,
-                compact_busy,
-                tone,
             )
         })
         .collect();
@@ -321,7 +305,7 @@ pub fn ContextFillGrid(
                 }
             }
             ul { class: "kit-ctx__parts",
-                for (index, key, name, token_text, tone, is_open, leaf, _disabled, _label, items, _busy, _t) in rows.clone() {
+                for (index, key, name, token_text, tone, is_open, leaf, items) in rows.clone() {
                     li { key: "{index}", class: "kit-ctx__part", "data-tone": tone, "data-lit": (hovered_key.as_deref() == Some(key.as_str())).then_some("true"),
                         onmouseenter: {
                             let key = key.clone();
@@ -384,12 +368,12 @@ pub fn ContextFillGrid(
             footer { class: "kit-ctx__foot",
                 p { class: "kit-ctx__caption", role: "status", "aria-live": "polite", "data-level": level_name, "{caption}" }
                 div { class: "kit-ctx__actions",
-                    for (index, (part, _, _)) in parts.iter().enumerate() {
+                    for (index, (part, _, cooling)) in parts.iter().enumerate() {
                         if part.can_compact && !part.is_locked {
                             {
                                 let key = part.part_key.clone();
                                 let name = part.part_name.clone();
-                                let (_, _, cooling) = parts[index].clone();
+                                let cooling = *cooling;
                                 let busy = compacting_part.as_deref() == Some(key.as_str());
                                 let original = part_tokens(part);
                                 let disabled = cooling || is_compacting;

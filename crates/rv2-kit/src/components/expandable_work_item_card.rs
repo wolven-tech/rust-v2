@@ -118,8 +118,6 @@ pub fn default_footer_hint(done: usize, total: usize) -> String {
     let open = total - done;
     if open == 0 {
         "all done".to_string()
-    } else if open == 1 {
-        "1 open".to_string()
     } else {
         format!("{open} open")
     }

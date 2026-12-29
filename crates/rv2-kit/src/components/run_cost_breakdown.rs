@@ -277,6 +277,56 @@ pub fn bar_spans(steps: &[Step], folded: &BTreeSet<String>, measure: Measure) ->
     out
 }
 
+/// The step with `id`, searched through every level of the tree.
+pub fn step_by_id(steps: &[Step], id: &str) -> Option<Step> {
+    steps.iter().find_map(|step| {
+        if step.step_id == id {
+            Some(step.clone())
+        } else {
+            step_by_id(&step.child_steps, id)
+        }
+    })
+}
+
+/// What a key does on a row of a collapsible tree list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TreeKeyAction {
+    /// Move focus to this row.
+    Focus(usize),
+    Expand,
+    Collapse,
+    /// Open or close the focused row's detail.
+    Toggle,
+}
+
+/// The action for `key` on row `current` of `count`, or `None` for a key the list leaves
+/// alone. Right expands a folded row and then steps into it; Left folds an open row and then
+/// climbs to its parent. Every key that returns an action is one the list consumes.
+pub fn tree_key_action(
+    key: &Key,
+    current: usize,
+    count: usize,
+    has_children: bool,
+    expanded: bool,
+    parent: Option<usize>,
+) -> Option<TreeKeyAction> {
+    let last = count.saturating_sub(1);
+    Some(match key {
+        Key::ArrowDown => TreeKeyAction::Focus((current + 1).min(last)),
+        Key::ArrowUp => TreeKeyAction::Focus(current.saturating_sub(1)),
+        Key::Home => TreeKeyAction::Focus(0),
+        Key::End => TreeKeyAction::Focus(last),
+        Key::ArrowRight if has_children && !expanded => TreeKeyAction::Expand,
+        Key::ArrowRight if expanded => TreeKeyAction::Focus((current + 1).min(last)),
+        Key::ArrowRight => TreeKeyAction::Focus(current),
+        Key::ArrowLeft if expanded => TreeKeyAction::Collapse,
+        Key::ArrowLeft => TreeKeyAction::Focus(parent.unwrap_or(current)),
+        Key::Enter => TreeKeyAction::Toggle,
+        Key::Character(c) if c == " " => TreeKeyAction::Toggle,
+        _ => return None,
+    })
+}
+
 /// The furthest point any bar reaches on the axis, in either direction.
 pub fn bar_reach(spans: &[(f64, f64)]) -> f64 {
     spans
@@ -414,12 +464,18 @@ pub fn RunCostBreakdown(
             handler.call(next.into_iter().collect());
         }
     };
+    // Not reactive: the handlers read the latest steps without re-rendering on the write.
+    let mut detail_steps = use_hook(|| CopyValue::new(Vec::<Step>::new()));
+    detail_steps.set(step_list.clone());
     let commit_detail = move |id: Option<String>| {
         if !detail_controlled {
             detail_local.set(id.clone());
         }
         if let Some(handler) = &on_detail_change {
-            handler.call((id.clone(), None));
+            let step = id
+                .as_deref()
+                .and_then(|id| step_by_id(&detail_steps.read(), id));
+            handler.call((id.clone(), step));
         }
     };
     let mut set_measure = move |next: Measure| {
@@ -611,45 +667,30 @@ pub fn RunCostBreakdown(
             focus_index.set(i);
             crate::internal::focus_id(&row_id_of(i));
         };
-        match event.key() {
-            Key::ArrowDown => {
-                event.prevent_default();
-                move_to((current + 1).min(count - 1));
+        let Some(action) = tree_key_action(
+            &event.key(),
+            current,
+            count,
+            row.has_children,
+            row.expanded,
+            row.parent,
+        ) else {
+            return;
+        };
+        event.prevent_default();
+        match action {
+            TreeKeyAction::Focus(i) => move_to(i),
+            TreeKeyAction::Expand => {
+                let mut next = keys_folded.clone();
+                next.remove(&row.step.step_id);
+                keys_fold(next);
             }
-            Key::ArrowUp => {
-                event.prevent_default();
-                move_to(current.saturating_sub(1));
+            TreeKeyAction::Collapse => {
+                let mut next = keys_folded.clone();
+                next.insert(row.step.step_id.clone());
+                keys_fold(next);
             }
-            Key::Home => {
-                event.prevent_default();
-                move_to(0);
-            }
-            Key::End => {
-                event.prevent_default();
-                move_to(count - 1);
-            }
-            Key::ArrowRight => {
-                event.prevent_default();
-                if row.has_children && !row.expanded {
-                    let mut next = keys_folded.clone();
-                    next.remove(&row.step.step_id);
-                    keys_fold(next);
-                } else if row.expanded && current + 1 < count {
-                    move_to(current + 1);
-                }
-            }
-            Key::ArrowLeft => {
-                event.prevent_default();
-                if row.expanded {
-                    let mut next = keys_folded.clone();
-                    next.insert(row.step.step_id.clone());
-                    keys_fold(next);
-                } else if let Some(parent) = row.parent {
-                    move_to(parent);
-                }
-            }
-            Key::Enter => {
-                event.prevent_default();
+            TreeKeyAction::Toggle => {
                 let id = row.step.step_id.clone();
                 keys_detail_commit(if keys_detail.as_deref() == Some(id.as_str()) {
                     None
@@ -657,16 +698,6 @@ pub fn RunCostBreakdown(
                     Some(id)
                 });
             }
-            Key::Character(c) if c == " " => {
-                event.prevent_default();
-                let id = row.step.step_id.clone();
-                keys_detail_commit(if keys_detail.as_deref() == Some(id.as_str()) {
-                    None
-                } else {
-                    Some(id)
-                });
-            }
-            _ => {}
         }
     };
 

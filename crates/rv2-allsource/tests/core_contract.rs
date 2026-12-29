@@ -576,14 +576,7 @@ async fn b2_metadata_survives_the_append() {
 async fn b4_our_wire_grammar_is_a_fixed_point_of_the_normalizer() {
     let client = reqwest::Client::new();
 
-    // The real wire types this codebase emits, not invented samples.
-    for wire_type in [
-        "identity.user.registered",
-        "content.post.created",
-        "content.post.updated",
-        "content.post.deleted",
-        "auth.session.created",
-    ] {
+    for &wire_type in rv2_events::DomainEvent::ALL_WIRE_TYPES {
         let id = entity("b4");
         append(&client, &id, wire_type, json!({"probe": true})).await;
 

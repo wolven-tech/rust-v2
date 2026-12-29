@@ -286,6 +286,30 @@ fn mark_of(agent: &RepoAgent) -> String {
         .unwrap_or_else(|| agent.agent_name.chars().take(1).collect())
 }
 
+fn toggle_selected(mut selected: Signal<Option<usize>>, i: usize) {
+    let next = if *selected.peek() == Some(i) {
+        None
+    } else {
+        Some(i)
+    };
+    selected.set(next);
+}
+
+/// Moves the roving cursor for an arrow, Home or End key and focuses `{prefix}-{next}`.
+fn step_focus(
+    event: &KeyboardEvent,
+    total: usize,
+    i: usize,
+    mut cursor: Signal<usize>,
+    prefix: &str,
+) {
+    if let Some(next) = step_index(total, i, &event.key()) {
+        event.prevent_default();
+        cursor.set(next);
+        focus_id(&format!("{prefix}-{next}"));
+    }
+}
+
 fn place(r: Rect) -> String {
     format!(
         "left: {:.2}%; top: {:.2}%; width: {:.2}%; height: {:.2}%;",
@@ -460,16 +484,9 @@ pub fn WorkspaceTerritoryMap(
                                 tabindex: "{tab}", "aria-label": "{view.label}", "aria-expanded": "{open_here}",
                                 "data-editor": view.editor.clone(), "data-read": view.read_only.then_some("true"),
                                 "data-conflict": view.conflict.then_some("true"), "data-dim": view.dimmed.then_some("true"),
-                                onclick: move |_| selected.set(if selected() == Some(i) { None } else { Some(i) }),
+                                onclick: move |_| toggle_selected(selected, i),
                                 onfocus: move |_| cursor.set(i),
-                                onkeydown: move |event: KeyboardEvent| {
-                                    if let Some(next) = step_index(total, i, &event.key()) {
-                                        event.prevent_default();
-                                        cursor.set(next);
-                                        let target = format!("{nav_base}-tile-{next}");
-                                        crate::internal::focus_id(&target);
-                                    }
-                                },
+                                onkeydown: move |event: KeyboardEvent| step_focus(&event, total, i, cursor, &format!("{nav_base}-tile")),
                                 span { class: "kit-wtm__name", "{view.name}" }
                                 div { class: "kit-wtm__sizes",
                                     span { class: "kit-wtm__lines", "{view.lines}" }
@@ -511,16 +528,9 @@ pub fn WorkspaceTerritoryMap(
                                                 tabindex: "{tab}", "aria-label": "{view.label}", "aria-expanded": "{open_here}",
                                                 "data-editor": view.editor.clone(), "data-read": view.read_only.then_some("true"),
                                                 "data-conflict": view.conflict.then_some("true"), "data-dim": view.dimmed.then_some("true"),
-                                                onclick: move |_| selected.set(if selected() == Some(i) { None } else { Some(i) }),
+                                                onclick: move |_| toggle_selected(selected, i),
                                                 onfocus: move |_| cursor.set(i),
-                                                onkeydown: move |event: KeyboardEvent| {
-                                                    if let Some(next) = step_index(total, i, &event.key()) {
-                                                        event.prevent_default();
-                                                        cursor.set(next);
-                                                        let target = format!("{nav_base}-row-{next}");
-                                                        crate::internal::focus_id(&target);
-                                                    }
-                                                },
+                                                onkeydown: move |event: KeyboardEvent| step_focus(&event, total, i, cursor, &format!("{nav_base}-row")),
                                                 span { class: "kit-wtm__row-name", "{view.name}" }
                                                 span { class: "kit-wtm__row-meta",
                                                     span { "{view.lines}" }

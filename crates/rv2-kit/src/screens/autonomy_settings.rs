@@ -170,29 +170,25 @@ pub fn is_changed(rule: &ActionRule, level: AutonomyLevel) -> bool {
 
 /// Counts of rules at each setting, as `(on its own, asks first, never)`.
 pub fn setting_counts(rules: &[ActionRule]) -> (usize, usize, usize) {
-    rules
-        .iter()
-        .fold((0, 0, 0), |(a, s, n), r| match r.rule_setting {
-            Setting::Allow => (a + 1, s, n),
-            Setting::Ask => (a, s + 1, n),
-            Setting::Never => (a, s, n + 1),
-        })
+    count_settings(rules.iter())
+}
+
+fn count_settings<'a>(rules: impl Iterator<Item = &'a ActionRule>) -> (usize, usize, usize) {
+    rules.fold((0, 0, 0), |(a, s, n), r| match r.rule_setting {
+        Setting::Allow => (a + 1, s, n),
+        Setting::Ask => (a, s + 1, n),
+        Setting::Never => (a, s, n + 1),
+    })
 }
 
 /// The app action rules, as `(on its own, asks first, never)`. Fixed rules are counted separately.
 pub fn action_counts(rules: &[ActionRule]) -> (usize, usize, usize) {
-    let owned: Vec<ActionRule> = rules.iter().filter(|r| !r.is_fixed).cloned().collect();
-    setting_counts(&owned)
+    count_settings(rules.iter().filter(|r| !r.is_fixed))
 }
 
 /// The rules an app owns, as `(on its own, asks first, never)`. Fixed rules are counted separately.
 pub fn app_counts(rules: &[ActionRule], app_id: &str) -> (usize, usize, usize) {
-    let owned: Vec<ActionRule> = rules
-        .iter()
-        .filter(|r| r.app_id == app_id)
-        .cloned()
-        .collect();
-    action_counts(&owned)
+    count_settings(rules.iter().filter(|r| r.app_id == app_id && !r.is_fixed))
 }
 
 /// The first `limit` events of the app's action rules, in rule order. Each rule's `recent_events` must be newest
@@ -251,6 +247,14 @@ pub fn limit_sentence(limit: &AmountLimit) -> String {
 pub fn parse_limit(text: &str) -> Option<f64> {
     let value: f64 = text.trim().parse().ok()?;
     (value.is_finite() && value >= 0.0).then_some(value)
+}
+
+/// The limit text typed on `rule_id`, if the open draft belongs to that rule.
+pub fn limit_draft<'a>(draft: &'a Option<(String, String)>, rule_id: &str) -> Option<&'a str> {
+    match draft {
+        Some((id, text)) if id == rule_id => Some(text.as_str()),
+        _ => None,
+    }
 }
 
 /// Share of a total that a count takes, as a percentage; zero when there are no rules.
@@ -649,7 +653,7 @@ fn LimitField(
                     match event.key() {
                         Key::Enter => {
                             event.prevent_default();
-                            let text = draft().map(|(_, d)| d).unwrap_or_default();
+                            let text = limit_draft(&draft(), &rule.id).unwrap_or_default().to_string();
                             if let Some(value) = parse_limit(&text) {
                                 let mut updated = rule.clone();
                                 updated.amount_limit = Some(AmountLimit { amount: value, currency: currency.clone() });

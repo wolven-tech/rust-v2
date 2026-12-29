@@ -1,8 +1,9 @@
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::run_cost_breakdown::{
-    Measure, RunCostBreakdown, RunState, Step, StepKind, StepStatus, axis_ceiling, bar_geometry,
-    bar_reach, bar_spans, costliest_index, flatten, format_dollars, run_state, step_cost,
+    Measure, RunCostBreakdown, RunState, Step, StepKind, StepStatus, TreeKeyAction, axis_ceiling,
+    bar_geometry, bar_reach, bar_spans, costliest_index, flatten, format_dollars, run_state,
+    step_by_id, step_cost, tree_key_action,
 };
 use std::collections::BTreeSet;
 
@@ -92,20 +93,8 @@ fn close(a: f64, b: f64) -> bool {
 
 fn step(id: &str, cost: f64, children: Vec<Step>) -> Step {
     Step {
-        step_id: id.into(),
-        step_name: id.into(),
-        step_kind: StepKind::ModelCall,
-        step_status: StepStatus::Done,
-        model_name: None,
-        step_note: None,
-        in_tokens: Some(10.0),
-        out_tokens: Some(5.0),
-        step_cost: Some(cost),
-        step_elapsed: Some(1.0),
-        prompt_text: None,
-        result_text: None,
-        error_text: None,
         child_steps: children,
+        ..leaf(id, Some(cost))
     }
 }
 
@@ -206,5 +195,55 @@ fn the_rendered_bars_match_the_placement_of_the_first_step_and_its_child() {
         html.matches("style=\"left: 40.00%; width: 30.00%\"")
             .count(),
         2
+    );
+}
+
+#[test]
+fn the_detail_change_carries_the_step_found_at_any_depth_of_the_tree() {
+    let steps = waterfall();
+    let child = steps[1].child_steps[0].clone();
+    assert_eq!(step_by_id(&steps, &child.step_id), Some(child));
+    assert_eq!(
+        step_by_id(&steps, "plan").map(|s| s.step_id),
+        Some("plan".to_string())
+    );
+    assert_eq!(step_by_id(&steps, "missing"), None);
+}
+
+#[test]
+fn tree_keys_expand_a_folded_row_then_step_into_it_and_climb_back_to_the_parent() {
+    use TreeKeyAction::{Collapse, Expand, Focus, Toggle};
+    assert_eq!(
+        tree_key_action(&Key::ArrowRight, 1, 4, true, false, None),
+        Some(Expand)
+    );
+    assert_eq!(
+        tree_key_action(&Key::ArrowRight, 1, 4, true, true, None),
+        Some(Focus(2))
+    );
+    assert_eq!(
+        tree_key_action(&Key::ArrowLeft, 2, 4, false, false, Some(1)),
+        Some(Focus(1))
+    );
+    assert_eq!(
+        tree_key_action(&Key::ArrowLeft, 1, 4, true, true, None),
+        Some(Collapse)
+    );
+    assert_eq!(
+        tree_key_action(&Key::End, 0, 4, false, false, None),
+        Some(Focus(3))
+    );
+    assert_eq!(
+        tree_key_action(&Key::ArrowDown, 3, 4, false, false, None),
+        Some(Focus(3))
+    );
+    let space = Key::Character(" ".into());
+    assert_eq!(
+        tree_key_action(&space, 0, 4, false, false, None),
+        Some(Toggle)
+    );
+    assert_eq!(
+        tree_key_action(&Key::Character("a".into()), 0, 4, false, false, None),
+        None
     );
 }

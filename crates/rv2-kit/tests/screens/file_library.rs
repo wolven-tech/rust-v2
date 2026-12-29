@@ -1,24 +1,11 @@
-use crate::common::render;
+use crate::common::{css_block, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::file_library::{
-    Account, Account as LibraryAccount, FileLibrary, Folder, FolderFilter, Kind, Scope,
-    SortKey as LibrarySortKey, Template, TemplateFilter, matches_query, sort_folders,
-    sort_templates,
+    Account, FileLibrary, Folder, FolderFilter, Kind, Scope, SortKey, Template, TemplateFilter,
+    matches_query, sort_folders, sort_templates,
 };
 
 const CSS: &str = include_str!("../../assets/file-library.css");
-
-/// The CSS block for one selector, from its opening brace to the closing brace.
-fn rule<'a>(css: &'a str, selector: &str) -> &'a str {
-    let start = css
-        .find(&format!("{selector} {{"))
-        .unwrap_or_else(|| panic!("no rule for {selector}"));
-    let end = css[start..]
-        .find('}')
-        .map(|i| start + i)
-        .unwrap_or(css.len());
-    &css[start..end]
-}
 
 fn account() -> Account {
     Account {
@@ -110,7 +97,7 @@ fn folder_card_names_its_scope_and_file_count() {
 
 #[test]
 fn template_names_wrap_before_they_truncate() {
-    let name = rule(CSS, ".kit-fl__name");
+    let name = css_block(CSS, ".kit-fl__name");
     assert!(!name.contains("ellipsis"));
     assert!(!name.contains("nowrap"));
     assert!(name.contains("overflow-wrap: anywhere"));
@@ -118,62 +105,20 @@ fn template_names_wrap_before_they_truncate() {
 
 #[test]
 fn toolbar_stays_on_one_line_above_phone_width() {
-    let toolbar = rule(CSS, ".kit-fl__toolbar");
+    let toolbar = css_block(CSS, ".kit-fl__toolbar");
     assert!(toolbar.contains("flex-wrap: nowrap"));
     assert!(CSS.contains(".kit-fl__toolbar {\n    flex-wrap: wrap;"));
 }
 
 #[test]
 fn template_cards_sit_in_a_grid_of_at_least_240_pixel_columns() {
-    let grid = rule(CSS, ".kit-fl__items--templates.is-grid");
+    let grid = css_block(CSS, ".kit-fl__items--templates.is-grid");
     assert!(grid.contains("minmax(240px, 1fr)"));
-}
-
-fn library_folders() -> Vec<Folder> {
-    vec![
-        Folder {
-            id: "f1".into(),
-            name: "Q3 Campaign".into(),
-            scope: Scope::Shared,
-            file_count: 12,
-        },
-        Folder {
-            id: "f2".into(),
-            name: "Drafts".into(),
-            scope: Scope::Private,
-            file_count: 3,
-        },
-        Folder {
-            id: "f3".into(),
-            name: "Board packs".into(),
-            scope: Scope::Shared,
-            file_count: 7,
-        },
-    ]
-}
-
-fn library_templates() -> Vec<Template> {
-    vec![
-        Template {
-            id: "t1".into(),
-            name: "Weekly update".into(),
-            kind: Kind::Doc,
-            owner: "Ada".into(),
-            scope: Scope::Mine,
-        },
-        Template {
-            id: "t2".into(),
-            name: "Budget".into(),
-            kind: Kind::Sheet,
-            owner: "Lin".into(),
-            scope: Scope::Shared,
-        },
-    ]
 }
 
 #[test]
 fn folder_scope_tab_keeps_only_that_scope() {
-    let shared: Vec<Scope> = library_folders()
+    let shared: Vec<Scope> = rest_folders()
         .iter()
         .filter(|f| FolderFilter::Shared.admits(f.scope))
         .map(|f| f.scope)
@@ -192,42 +137,42 @@ fn search_is_case_insensitive_and_empty_matches_all() {
 
 #[test]
 fn name_sort_orders_each_section_alphabetically() {
-    let names: Vec<String> = sort_folders(&library_folders(), LibrarySortKey::Name)
+    let names: Vec<String> = sort_folders(&rest_folders(), SortKey::Name)
         .into_iter()
         .map(|f| f.name)
         .collect();
-    assert_eq!(names, vec!["Board packs", "Drafts", "Q3 Campaign"]);
-    let templates: Vec<String> = sort_templates(&library_templates(), LibrarySortKey::Name)
+    assert_eq!(
+        names,
+        vec!["Board packs", "Drafts", "Hiring", "Q3 Campaign"]
+    );
+    let templates: Vec<String> = sort_templates(&rest_templates(), SortKey::Name)
         .into_iter()
         .map(|t| t.name)
         .collect();
-    assert_eq!(templates, vec!["Budget", "Weekly update"]);
+    assert_eq!(
+        templates,
+        vec![
+            "Brand guidelines",
+            "Campaign budget",
+            "Client onboarding kit",
+            "Weekly status report"
+        ]
+    );
     assert_eq!(Kind::Sheet.code(), "XLS");
 }
 
-fn library_loaded_app() -> Element {
-    rsx! {
-        FileLibrary {
-            account: LibraryAccount { name: "Ada Lovelace".into(), avatar_url: None },
-            folders: library_folders(),
-            templates: library_templates(),
-        }
-    }
-}
-
 fn library_empty_app() -> Element {
-    rsx! { FileLibrary { account: LibraryAccount { name: "Ada Lovelace".into(), avatar_url: None }, is_empty: true } }
+    rsx! { FileLibrary { account: account(), is_empty: true } }
 }
 
 fn library_loading_app() -> Element {
-    rsx! { FileLibrary { account: LibraryAccount { name: "Ada Lovelace".into(), avatar_url: None }, is_loading: true } }
+    rsx! { FileLibrary { account: account(), is_loading: true } }
 }
 
 #[test]
 fn library_names_folder_and_template_buttons_with_scope_and_count() {
-    let html = render(library_loaded_app);
-    assert!(html.contains("aria-label=\"Q3 Campaign, Shared, 12 files\""));
-    assert!(html.contains("aria-label=\"Budget, XLS, owned by Lin, Shared\""));
+    let html = render(rest_app);
+    assert!(html.contains("aria-label=\"Campaign budget, XLS, owned by Lin, Mine\""));
     assert!(html.contains("aria-pressed=\"false\""));
 }
 

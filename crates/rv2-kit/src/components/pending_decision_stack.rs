@@ -12,7 +12,8 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::text::day_clock;
+use crate::internal::{KIT_CSS, class_list, focus_after_frame, focus_id, next_id};
 
 const CSS: Asset = asset!("/assets/pending-decision-stack.css");
 
@@ -183,13 +184,17 @@ pub fn rotate(rotation: usize, step: isize, count: usize) -> usize {
     (rotation as isize + step).rem_euclid(count as isize) as usize
 }
 
-fn format_clock(epoch_secs: i64) -> String {
-    let day_secs = epoch_secs.rem_euclid(86_400);
-    format!("{:02}:{:02}", day_secs / 3600, (day_secs % 3600) / 60)
-}
-
 /// Changed lines shown before a file block folds the rest behind a disclosure.
 const VISIBLE_LINES: usize = 4;
+
+fn change_line(added: bool, line: &str) -> Element {
+    rsx! {
+        li { class: "kit-pds__line", "data-change": if added { "added" } else { "removed" },
+            span { class: "kit-pds__sign", if added { "Added" } else { "Removed" } }
+            code { "{line}" }
+        }
+    }
+}
 
 /// Removed lines then added lines, flagged `true` when added.
 fn file_lines(change: &FileChange) -> Vec<(bool, String)> {
@@ -262,10 +267,12 @@ pub fn PendingDecisionStack(
 
     {
         let top_key = top_id.clone();
+        // Only the top card renders actions, so its Approve always carries the component's id.
+        let approve_target = format!("{id}-approve");
         use_effect(use_reactive((&top_key,), move |(top,)| {
             if focus_next() {
-                if let Some(next) = top {
-                    crate::internal::focus_id(&format!("{next}-approve"));
+                if top.is_some() {
+                    focus_id(&approve_target);
                 }
                 focus_next.set(false);
             }
@@ -324,7 +331,7 @@ pub fn PendingDecisionStack(
         } = item;
         let kind_text = request_kind.as_str();
         let blocking = !waiting_steps.is_empty();
-        let time_text = requested_at.map(format_clock).unwrap_or_default();
+        let time_text = requested_at.map(day_clock).unwrap_or_default();
         let card_id = format!("{id}-card");
         let summary_id = format!("{id}-summary");
         let prior_count = prior_steps.len();
@@ -353,10 +360,12 @@ pub fn PendingDecisionStack(
         let keys_draft = edit_seed.clone();
         let back_draft = edit_seed.clone();
         let revise_seed = edit_seed;
+        // Revise and the editor swap places, so focus waits a frame for the one that mounts.
         let revise_focus = format!("{id}-revise");
         let key_focus = revise_focus.clone();
-        let back_focus = revise_focus.clone();
-        let revise_click = revise_focus.clone();
+        let back_focus = revise_focus;
+        let editor_id = format!("{id}-editor");
+        let revise_click = editor_id.clone();
         rsx! {
             article {
                 id: "{card_id}",
@@ -370,7 +379,7 @@ pub fn PendingDecisionStack(
                         event.prevent_default();
                         editing.set(false);
                         draft.set(keys_draft.clone());
-                        crate::internal::focus_id(&key_focus);
+                        focus_after_frame(&key_focus);
                     } else if event.key() == Key::Enter && (mods.meta() || mods.ctrl()) && editing() {
                         event.prevent_default();
                         key_decide(key_id.clone(), DecisionOutcome::Edited, Some(draft()));
@@ -393,6 +402,7 @@ pub fn PendingDecisionStack(
                 p { class: "kit-pds__reason", "{request_reason}" }
                 if editing() {
                     textarea {
+                        id: "{editor_id}",
                         class: "kit-pds__editor",
                         aria_label: "Revised payload",
                         value: "{draft}",
@@ -410,10 +420,7 @@ pub fn PendingDecisionStack(
                                 code { class: "kit-pds__path", "{path}" }
                                 ul { class: "kit-pds__lines",
                                     for (added, line) in shown.iter() {
-                                        li { class: "kit-pds__line", "data-change": if *added { "added" } else { "removed" },
-                                            span { class: "kit-pds__sign", if *added { "Added" } else { "Removed" } }
-                                            code { "{line}" }
-                                        }
+                                        {change_line(*added, line)}
                                     }
                                 }
                                 if folded_count > 0 {
@@ -421,10 +428,7 @@ pub fn PendingDecisionStack(
                                         summary { "Show {folded_count} more lines" }
                                         ul { class: "kit-pds__lines",
                                             for (added, line) in folded.iter() {
-                                                li { class: "kit-pds__line", "data-change": if *added { "added" } else { "removed" },
-                                                    span { class: "kit-pds__sign", if *added { "Added" } else { "Removed" } }
-                                                    code { "{line}" }
-                                                }
+                                                {change_line(*added, line)}
                                             }
                                         }
                                     }
@@ -463,7 +467,7 @@ pub fn PendingDecisionStack(
                             onclick: move |_| {
                                 editing.set(false);
                                 draft.set(back_draft.clone());
-                                crate::internal::focus_id(&back_focus);
+                                focus_after_frame(&back_focus);
                             },
                             "Back"
                         }
@@ -482,7 +486,7 @@ pub fn PendingDecisionStack(
                             onclick: move |_| {
                                 draft.set(revise_seed.clone());
                                 editing.set(true);
-                                crate::internal::focus_id(&revise_click);
+                                focus_after_frame(&revise_click);
                             },
                             "{revise_label}"
                         }
@@ -532,11 +536,7 @@ pub fn PendingDecisionStack(
     let blocking_text = format!("Paused: {blocked_steps} steps wait on {blocked_items} items");
     let open_text = format!("{open_total} waiting on you");
     let decided_text = format!("{decided_total} decided");
-    let root_class = if root_class.is_empty() {
-        "kit-pds".to_string()
-    } else {
-        format!("kit-pds {root_class}")
-    };
+    let root_class = class_list("kit-pds", &root_class);
     let stack_label = format!("{open_total} open decisions");
     let placeholder = if is_running {
         "Running"

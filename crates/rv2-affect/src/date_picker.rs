@@ -10,6 +10,7 @@
 use dioxus::prelude::*;
 
 use crate::dom::{class_list, next_id};
+use crate::popover::{listen, listen_js, release_js};
 
 const CSS: Asset = asset!("/assets/date-picker.css");
 
@@ -593,14 +594,8 @@ return [r.left, r.top, r.right, r.bottom, document.documentElement.clientWidth |
 
 /// Window and outside-press listeners for the open card. Installing again replaces the previous set.
 fn listen_script(ids: &Ids) -> String {
-    format!(
-        r#"const owners = (window.__affectOwners ||= {{}});
-owners[{panel:?}]?.remove();
-const handlers = [];
-const on = (target, type, fn, options) => {{ target.addEventListener(type, fn, options); handlers.push(() => target.removeEventListener(type, fn, options)); }};
-const send = (message) => {{ try {{ dioxus.send(message); }} catch (_) {{}} }};
-owners[{panel:?}] = {{ remove: () => handlers.forEach((undo) => undo()) }};
-const panel = () => document.getElementById({panel:?});
+    let setup = format!(
+        r#"const panel = () => document.getElementById({panel:?});
 const trigger = () => document.getElementById({trigger:?});
 const inside = (node) => !!node && (!!panel()?.contains(node) || !!trigger()?.contains(node));
 on(document, "pointerdown", (e) => {{ if (!inside(e.target)) send("outside"); }}, true);
@@ -609,11 +604,8 @@ on(window, "resize", () => send("move"));
 on(window, "scroll", () => send("move"), true);"#,
         panel = ids.panel,
         trigger = ids.trigger,
-    )
-}
-
-fn release_script(panel: &str) -> String {
-    format!("window.__affectOwners?.[{panel:?}]?.remove();")
+    );
+    listen_js(&ids.panel, &setup)
 }
 
 /// Measures the card and sets its place. A failed measurement keeps the last place.
@@ -652,16 +644,11 @@ fn place_now(ctl: Ctl) {
 }
 
 /// Starts the listeners for the open card. The script's `send` messages move the card or close it.
-fn listen(ctl: Ctl, script: String) {
-    spawn(async move {
-        let mut events = document::eval(&script);
-        while let Ok(message) = events.recv::<String>().await {
-            match message.as_str() {
-                "move" => place_now(ctl),
-                "outside" | "blur" => ctl.hide(false),
-                _ => {}
-            }
-        }
+fn listen_card(ctl: Ctl, script: String) {
+    listen(script, move |message| match message.as_str() {
+        "move" => place_now(ctl),
+        "outside" | "blur" => ctl.hide(false),
+        _ => {}
     });
 }
 
@@ -857,11 +844,11 @@ pub fn DatePicker(
         if !open_sig() {
             let mut placed = ctl.placed;
             placed.set(None);
-            document::eval(&release_script(&ctl.ids.read().panel));
+            document::eval(&release_js(&ctl.ids.read().panel));
             return;
         }
         let script = listen_script(&ctl.ids.read());
-        listen(ctl, script);
+        listen_card(ctl, script);
         place_now(ctl);
     });
 
@@ -1163,7 +1150,7 @@ fn ArrowIcon(#[props(into)] d: String) -> Element {
 }
 
 #[component]
-fn ChevronIcon() -> Element {
+pub(crate) fn ChevronIcon() -> Element {
     rsx! {
         svg {
             "viewBox": "0 0 24 24",

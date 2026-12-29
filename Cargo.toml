@@ -31,6 +31,9 @@ better-auth = { path = "vendor/better-auth" }
 [workspace.package]
 edition = "2024"
 license = "MIT"
+# Never published: internal workspace crates. Also what makes cargo-deny's
+# `allow-wildcard-paths` apply — it is skipped for publishable crates.
+publish = false
 # The highest `rust-version` in the resolved dependency graph (ADR 001 D2);
 # `.clippy.toml` `msrv` matches it.
 rust-version = "1.89"
@@ -68,9 +71,6 @@ better-auth-allsource = { version = "0.15.4", default-features = false, features
 
 # ── Server ───────────────────────────────────────────────────────────────────
 axum = { version = "0.8.9", features = ["macros"] }
-# NOTE: reqwest 0.13 renamed the TLS feature `rustls-tls` -> `rustls`. The
-# architecture doc's table says `rustls-tls`, which is the 0.12 spelling and
-# does not resolve here.
 reqwest = { version = "0.13.4", default-features = false, features = [
   "json",
   "rustls",
@@ -240,8 +240,6 @@ debug = false
 # before it runs, so bytes cost more than the marginal speed does.
 [profile.wasm-release]
 inherits = "release"
-codegen-units = 1
-lto = "fat"
 opt-level = "z"
 panic = "abort"
 # Not `true`: from rust 1.100 a full strip drops every wasm custom section,

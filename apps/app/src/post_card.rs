@@ -1,10 +1,9 @@
 //! `PostCard` — the one component that knows about a domain type.
 //!
-//! It lives here rather than in `rv2-ui` on purpose. Taking a [`PostView`]
-//! forced the whole component kit to depend on `rv2-api-types`, which meant
-//! every consumer of a `Button` inherited the API's shapes and rebuilt whenever
-//! they changed. The kit is now `dioxus`-only, and the single component that
-//! needs a domain type sits next to the only view that renders it.
+//! It lives here rather than in `rv2-ui` on purpose: taking a [`PostView`]
+//! there would make the whole kit depend on `rv2-api-types`, so every consumer
+//! of a `Button` would inherit the API's shapes and rebuild whenever they
+//! changed.
 
 use dioxus::prelude::*;
 use rv2_api_types::PostView;

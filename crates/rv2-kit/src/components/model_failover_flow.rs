@@ -148,6 +148,11 @@ pub fn duration_text(ms: f64) -> String {
     }
 }
 
+/// Vertical centre of branch `i` of `len`, in percent of the flow, shared by the wire and the node.
+fn branch_y(i: usize, len: usize) -> f64 {
+    6.0 + (i as f64 + 0.5) / len.max(1) as f64 * 88.0
+}
+
 /// Request routed through its fallback models. Each attempt is a branch; the answering branch reaches the result.
 #[component]
 pub fn ModelFailoverFlow(
@@ -163,7 +168,6 @@ pub fn ModelFailoverFlow(
     let base = use_hook(|| format!("kit-mfl-{}", next_id()));
     let status = flow_status(&attempt_list);
     let (n, total) = attempt_position(&attempt_list);
-    let cost = total_cost(&attempt_list);
     let answered = attempt_list
         .iter()
         .position(|a| a.attempt_state == AttemptState::Answered);
@@ -177,7 +181,8 @@ pub fn ModelFailoverFlow(
         FlowStatus::Running => format!("Attempt {n} of {total}"),
     };
     let elapsed = elapsed_ms.map(duration_text).unwrap_or_default();
-    let cost_label = cost_text(Some(cost)).unwrap_or_default();
+    let reports_cost = attempt_list.iter().any(|a| a.attempt_cost.is_some());
+    let cost_label = cost_text(reports_cost.then(|| total_cost(&attempt_list))).unwrap_or_default();
     let wires_height = 128 * attempt_list.len().max(1);
     let box_height = format!("--mfl-h: {wires_height}px;");
     let routing = routing_label.clone().unwrap_or_else(|| "Route".to_string());
@@ -216,7 +221,7 @@ pub fn ModelFailoverFlow(
                 svg { class: "kit-mfl__wires", view_box: "0 0 100 100", preserve_aspect_ratio: "none", "aria-hidden": "true",
                     for (i, a) in attempt_list.iter().enumerate() {
                         {
-                            let y = 6.0 + (i as f64 + 0.5) / attempt_list.len().max(1) as f64 * 88.0;
+                            let y = branch_y(i, attempt_list.len());
                             let state = shown_state(&attempt_list, i);
                             let running = state == AttemptState::InProgress;
                             let failed = state == AttemptState::Failed;
@@ -250,7 +255,7 @@ pub fn ModelFailoverFlow(
                             };
                             let cost = cost_text(a.attempt_cost);
                             let label = format!("{}, {}, {word}", a.model_name, a.provider_name);
-                            let style = format!("--mfl-y: {:.2}%;", 6.0 + (i as f64 + 0.5) / attempt_list.len().max(1) as f64 * 88.0);
+                            let style = format!("--mfl-y: {:.2}%;", branch_y(i, attempt_list.len()));
                             let dom_id = format!("{base}-a-{i}");
                             let model = a.model_name.clone();
                             let provider = a.provider_name.clone();

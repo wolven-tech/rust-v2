@@ -120,3 +120,20 @@ fn demo_at_rest_shows_no_retry_control() {
     let html = render(demo);
     assert!(!html.contains("kit-mfl__retry"));
 }
+
+#[test]
+fn no_cost_line_when_no_attempt_reports_a_cost() {
+    fn uncosted() -> Element {
+        let list = demo_attempts()
+            .into_iter()
+            .map(|a| Attempt {
+                attempt_cost: None,
+                ..a
+            })
+            .collect();
+        flow(list)
+    }
+    let html = render(uncosted);
+    assert!(!html.contains("$0.0000"), "{html}");
+    assert_eq!(count(&html, "kit-mfl__cost"), 0);
+}

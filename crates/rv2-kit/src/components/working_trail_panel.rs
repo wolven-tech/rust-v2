@@ -131,7 +131,8 @@ pub fn WorkingTrailPanel(
             // Peek: a tracked read of a signal this effect writes re-runs it forever.
             let current_run = *run_id.peek() + 1;
             run_id.set(current_run);
-            revealed.set(0);
+            // A zero pause has nothing to reveal in sequence: resetting to 0 would blank the trail.
+            revealed.set(if pause == 0 { count } else { 0 });
             elapsed_ms.set(0);
             finished.set(false);
             more.set(Vec::new());

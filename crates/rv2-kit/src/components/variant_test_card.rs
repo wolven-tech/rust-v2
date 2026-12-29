@@ -21,6 +21,7 @@ use dioxus::prelude::*;
 use crate::components::series_trend_chart::{
     SeriesTone, finite_or_zero, signed_percent, wrap_index,
 };
+use crate::internal::text::group_thousands;
 use crate::internal::{KIT_CSS, class_list, next_id};
 use rv2_affect::button::{Button, ButtonVariant};
 
@@ -124,15 +125,7 @@ pub fn leader_index(arms: &[Arm], metric: &Metric) -> Option<usize> {
 }
 
 pub fn sample_label(n: u64) -> String {
-    let digits = n.to_string();
-    let mut grouped = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            grouped.push(',');
-        }
-        grouped.push(c);
-    }
-    format!("Sample: {grouped}")
+    format!("Sample: {}", group_thousands(n))
 }
 
 fn default_format(value: f64) -> String {

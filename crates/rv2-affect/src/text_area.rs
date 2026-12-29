@@ -10,21 +10,13 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, sleep};
+use crate::dom::{class_list, forward, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/text-area.css");
 
 /// Thousands separators, as `toLocaleString()` in an English locale.
 pub fn format_count(n: usize) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
+    crate::dom::group_digit_str(&n.to_string())
 }
 
 /// The count is in UTF-16 code units, as `String.length` in JS.
@@ -181,21 +173,9 @@ pub fn TextArea(
                             handler.call(event);
                         }
                     },
-                    onchange: move |event| {
-                        if let Some(handler) = &onchange {
-                            handler.call(event);
-                        }
-                    },
-                    onfocus: move |event| {
-                        if let Some(handler) = &onfocus {
-                            handler.call(event);
-                        }
-                    },
-                    onblur: move |event| {
-                        if let Some(handler) = &onblur {
-                            handler.call(event);
-                        }
-                    },
+                    onchange: forward(onchange),
+                    onfocus: forward(onfocus),
+                    onblur: forward(onblur),
                     ..attributes,
                 }
                 if expandable && !disabled {

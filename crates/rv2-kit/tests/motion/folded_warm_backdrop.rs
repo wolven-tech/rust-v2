@@ -5,11 +5,7 @@ use rv2_kit::motion::folded_warm_backdrop::{
     parse_serialised, regulate, render, role_css, sample,
 };
 
-fn render_app(app: fn() -> Element) -> String {
-    let mut dom = VirtualDom::new(app);
-    dom.rebuild_in_place();
-    dioxus_ssr::render(&dom)
-}
+use crate::common::render as render_app;
 
 fn default_app() -> Element {
     rsx! {

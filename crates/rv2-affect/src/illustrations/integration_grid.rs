@@ -15,7 +15,7 @@ const CSS: Asset = asset!("/assets/integration-grid.css");
 const STEP: f64 = 160.0;
 const MID_Y: f64 = 280.0;
 /// A neutral four-petal flower, drawn on a 48 × 48 grid.
-const PETAL: &str = "M24 24C17.6 19.6 16.4 9.4 24 3.5C31.6 9.4 30.4 19.6 24 24Z";
+pub(crate) const PETAL: &str = "M24 24C17.6 19.6 16.4 9.4 24 3.5C31.6 9.4 30.4 19.6 24 24Z";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct IntegrationGridLogo {
@@ -63,7 +63,10 @@ pub fn slots(columns: u8) -> Vec<Slot> {
     let n = usize::from(columns);
     let mid_x = width_for(columns) / 2.0;
     let mut out = Vec::new();
-    for (row, count) in [n - 2, n, n - 2].into_iter().enumerate() {
+    for (row, count) in [n.saturating_sub(2), n, n.saturating_sub(2)]
+        .into_iter()
+        .enumerate()
+    {
         for i in 0..count {
             let x = mid_x + (i as f64 - (count as f64 - 1.0) / 2.0) * STEP;
             let y = MID_Y + (row as f64 - 1.0) * STEP;

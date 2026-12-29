@@ -82,6 +82,7 @@ pub fn event_tallies(events: &[TimelineEvent]) -> (usize, usize, usize) {
 /// Cumulative curve of the events between `from` and `to`, as points in a unit square: x is the
 /// event's time within the window, y the share of events up to and including it.
 pub fn activity_curve(events: &[TimelineEvent], from: u64, to: u64) -> Vec<(f64, f64)> {
+    let to = to.max(from);
     let mut sorted: Vec<TimelineEvent> = events.to_vec();
     sorted.sort_by_key(|e| e.at_ms);
     let total = sorted.len().max(1) as f64;
@@ -99,6 +100,7 @@ pub fn activity_curve(events: &[TimelineEvent], from: u64, to: u64) -> Vec<(f64,
 /// Left and width of a span as percentages of the window. Spans that run past either edge
 /// are clipped; a span wholly outside the window has zero width.
 pub fn span_geometry(start: u64, end: u64, from: u64, to: u64) -> (f64, f64) {
+    let to = to.max(from);
     let span = to.saturating_sub(from).max(1) as f64;
     let s = start.clamp(from, to);
     let e = end.clamp(from, to).max(s);
@@ -186,14 +188,9 @@ pub fn AgentTimelineOverview(
     let (done, needs, failed) = event_tallies(&activity);
     let curve = activity_curve(&activity, last_seen_at, now_ms);
     let since_ago = wait_label(now_ms.saturating_sub(last_seen_at) / 1000);
-    let running_count = agents
-        .iter()
-        .filter(|a| a.status == AgentStatus::Running)
-        .count();
-    let waiting_count = agents
-        .iter()
-        .filter(|a| a.status == AgentStatus::Waiting)
-        .count();
+    let with_status = |status: AgentStatus| agents.iter().filter(|a| a.status == status).count();
+    let running_count = with_status(AgentStatus::Running);
+    let waiting_count = with_status(AgentStatus::Waiting);
     let window_minutes = window_to.saturating_sub(window_from) / 60_000;
     let spotlight = spotlight_agent_id.clone();
     let inbox: Vec<&InboxItem> = inbox_items
@@ -209,7 +206,12 @@ pub fn AgentTimelineOverview(
         .collect();
     let root_class = class_list("kit-tl", &extra_classes);
     let ticks: Vec<String> = (0..=TICKS)
-        .map(|i| axis_label(window_from + (window_to - window_from) * i / TICKS, now_ms))
+        .map(|i| {
+            axis_label(
+                window_from + window_to.saturating_sub(window_from) * i / TICKS,
+                now_ms,
+            )
+        })
         .collect();
     let now_pct = span_geometry(now_ms, now_ms, window_from, window_to).0;
     let axis_px = use_element_width("kit-tl-axis".to_string()).unwrap_or(0.0);

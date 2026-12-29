@@ -331,6 +331,32 @@ impl<T: Clone> History<T> {
     }
 }
 
+/// The text of `cell`, empty when the row has no value for its column. `None` when the cell
+/// lies outside the grid, which an empty grid's default cell always does.
+pub fn cell_text(rows: &[GridRow], columns: &[Column], cell: Cell) -> Option<String> {
+    let column = columns.get(cell.col)?;
+    let row = rows.get(cell.row)?;
+    Some(
+        row.values
+            .get(&column.column_key)
+            .cloned()
+            .unwrap_or_default(),
+    )
+}
+
+/// Empties every cell in the `(top, bottom, left, right)` span.
+fn clear_span(
+    rows: &mut [GridRow],
+    columns: &[Column],
+    (t, b, l, r): (usize, usize, usize, usize),
+) {
+    for row in rows.iter_mut().take(b + 1).skip(t) {
+        for col in columns.iter().take(r + 1).skip(l) {
+            row.values.insert(col.column_key.clone(), String::new());
+        }
+    }
+}
+
 fn key_direction(key: &Key) -> Option<(isize, isize)> {
     match key {
         Key::ArrowUp => Some((-1, 0)),
@@ -451,13 +477,8 @@ pub fn SheetGrid(
                         let text = copy_text(&rows(), &columns_for_keys, span(anchor(), active()));
                         copy_to_clipboard(&text);
                         if c.eq_ignore_ascii_case("x") && !read_only {
-                            let (t, b, l, r) = span(anchor(), active());
                             let mut next = rows();
-                            for row in next.iter_mut().take(b + 1).skip(t) {
-                                for col in columns_for_keys.iter().take(r + 1).skip(l) {
-                                    row.values.insert(col.column_key.clone(), String::new());
-                                }
-                            }
+                            clear_span(&mut next, &columns_for_keys, span(anchor(), active()));
                             commit(next);
                         }
                     }
@@ -512,20 +533,13 @@ pub fn SheetGrid(
             Key::Escape => anchor.set(active()),
             Key::Enter | Key::F2 if !read_only => {
                 let cur = active();
-                let value = rows()
-                    .get(cur.row)
-                    .and_then(|r| r.values.get(&columns_for_keys[cur.col].column_key).cloned())
-                    .unwrap_or_default();
-                editing.set(Some((cur, value)));
+                if let Some(value) = cell_text(&rows(), &columns_for_keys, cur) {
+                    editing.set(Some((cur, value)));
+                }
             }
             Key::Delete | Key::Backspace if !read_only => {
-                let (t, b, l, r) = span(anchor(), active());
                 let mut next = rows();
-                for row in next.iter_mut().take(b + 1).skip(t) {
-                    for col in columns_for_keys.iter().take(r + 1).skip(l) {
-                        row.values.insert(col.column_key.clone(), String::new());
-                    }
-                }
+                clear_span(&mut next, &columns_for_keys, span(anchor(), active()));
                 commit(next);
             }
             Key::Character(c) if !read_only && c.chars().count() == 1 => {

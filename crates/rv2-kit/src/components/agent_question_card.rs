@@ -10,7 +10,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/agent-question-card.css");
 /// Choices a question may offer; number keys 1 to 5 map to them.
@@ -145,7 +145,7 @@ pub fn AgentQuestionCard(
     use_effect(use_reactive((&reveal_token,), move |(token,)| {
         if token > 0 {
             folded.set(false);
-            crate::internal::focus_id(&format!("{reveal_id}-{token}-0"));
+            crate::internal::focus_after_frame(&format!("{reveal_id}-{token}-{}", row.peek()));
         }
     }));
 
@@ -154,15 +154,11 @@ pub fn AgentQuestionCard(
     }
 
     let total = pending_questions.len();
-    let current_index = index().min(total - 1);
+    let current_index = index_after_removal(index(), total);
     let question = pending_questions[current_index].clone();
     let waiting_text = format!("{total} {}", text_map.waiting);
     let pager = pager_text(current_index, total);
-    let class = if extra_class.is_empty() {
-        "kit-aqc".to_string()
-    } else {
-        format!("kit-aqc {extra_class}")
-    };
+    let class = class_list("kit-aqc", &extra_class);
     let question_id = question.question_id.clone();
     let choice_count = question.answer_choices.len().min(MAX_CHOICES);
     let selected = row().min(choice_count.saturating_sub(1));
@@ -180,6 +176,7 @@ pub fn AgentQuestionCard(
                 });
             }
             free_text.set(String::new());
+            row.set(0);
         }
     };
     let mut answer_key = answer.clone();
@@ -256,6 +253,7 @@ pub fn AgentQuestionCard(
     let section_title = text_map.section_title.clone();
     let fold_label = text_map.fold.clone();
     let row_prefix = format!("{id}-{reveal_token}");
+    let key_row_prefix = row_prefix.clone();
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -286,25 +284,18 @@ pub fn AgentQuestionCard(
                     }
                     return;
                 }
-                match event.key() {
-                    Key::ArrowDown | Key::ArrowRight => {
-                        event.prevent_default();
-                        row.set(step_row(selected, choice_count, 1));
-                    }
-                    Key::ArrowUp | Key::ArrowLeft => {
-                        event.prevent_default();
-                        row.set(step_row(selected, choice_count, -1));
-                    }
-                    Key::Home => {
-                        event.prevent_default();
-                        row.set(0);
-                    }
-                    Key::End => {
-                        event.prevent_default();
-                        row.set(choice_count.saturating_sub(1));
-                    }
-                    _ => {}
-                }
+                let next = match event.key() {
+                    Key::ArrowDown | Key::ArrowRight => step_row(selected, choice_count, 1),
+                    Key::ArrowUp | Key::ArrowLeft => step_row(selected, choice_count, -1),
+                    Key::Home => 0,
+                    Key::End => choice_count.saturating_sub(1),
+                    _ => return,
+                };
+                event.prevent_default();
+                row.set(next);
+                // Roving tabindex: the row that takes tabindex 0 must also take focus,
+                // or the next Tab leaves from the row the user moved away from.
+                crate::internal::focus_after_frame(&format!("{key_row_prefix}-{next}"));
             },
             header { class: "kit-aqc__head",
                 span { class: "kit-aqc__label", "{section_title}" }
@@ -422,6 +413,9 @@ pub fn AgentQuestionCard(
                         value: "{free_text}",
                         oninput: move |event: FormEvent| free_text.set(event.value()),
                         onkeydown: move |event: KeyboardEvent| {
+                            if event.key() != Key::Escape {
+                                event.stop_propagation();
+                            }
                             if event.key() == Key::Enter {
                                 event.prevent_default();
                                 let text = free_text().trim().to_string();

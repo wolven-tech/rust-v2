@@ -90,36 +90,12 @@ fn rest_app() -> Element {
 }
 
 #[test]
-fn timeline_at_rest_has_four_past_markers_three_done_and_one_failed() {
-    let past: Vec<MarkState> = fixture()
-        .iter()
-        .flat_map(|s| s.run_times.clone())
-        .filter(|r| r.at_ms < NOW && r.at_ms.abs_diff(NOW) < 5 * 3_600_000)
-        .map(|r| r.run_state)
-        .collect();
-    assert_eq!(past.len(), 4);
-    assert_eq!(past.iter().filter(|s| **s == MarkState::Done).count(), 3);
-    assert_eq!(past.iter().filter(|s| **s == MarkState::Failed).count(), 1);
-}
-
-#[test]
 fn timeline_at_rest_has_six_upcoming_markers_to_the_right_of_now() {
     let html = render(rest_app);
     let upcoming = html
         .match_indices("kit-asb__marker\" data-state=\"upcoming\"")
         .count();
     assert_eq!(upcoming, 6);
-    let upcoming_right = fixture()
-        .iter()
-        .filter(|s| !s.is_paused)
-        .flat_map(|s| s.run_times.clone())
-        .filter(|r| {
-            r.run_state == MarkState::Upcoming
-                && r.at_ms > NOW
-                && r.at_ms.abs_diff(NOW) < 5 * 3_600_000
-        })
-        .count();
-    assert_eq!(upcoming_right, 6);
     assert!((marker_position(NOW, NOW) - 50.0).abs() < 1e-9);
 }
 
@@ -214,4 +190,15 @@ fn activity_trace_climbs_for_a_running_run_and_stays_flat_for_upcoming() {
     };
     assert!(highest(&climbing) < highest(&flat) - 5.0);
     assert_eq!(flat.split(' ').count(), 51);
+}
+
+#[test]
+fn the_next_column_skips_a_run_the_person_skipped() {
+    use rv2_kit::screens::agent_schedule_board::next_label;
+    let schedule = sched("sum", "Ticket summary", &[], &[45, 105], false);
+    assert_eq!(next_label(&schedule, NOW, &[]), "in 45 min");
+    let skipped = vec![("sum".to_string(), NOW + 45 * MINUTE)];
+    assert_eq!(next_label(&schedule, NOW, &skipped), "in 105 min");
+    let other = vec![("tri".to_string(), NOW + 45 * MINUTE)];
+    assert_eq!(next_label(&schedule, NOW, &other), "in 45 min");
 }

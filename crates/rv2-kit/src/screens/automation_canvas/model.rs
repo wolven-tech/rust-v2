@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::components::automation_flow_editor::StepIcon;
+use crate::internal::text::plural;
 
 /// Pixels a nudge moves a step, and the larger step Alt+Shift uses.
 pub const NUDGE: f64 = 8.0;
@@ -257,10 +258,11 @@ pub fn failing_step(order: &[String], results: &BTreeMap<String, StepResult>) ->
 pub fn spoken_duration(seconds: f64) -> String {
     let total = seconds.max(0.0).round() as u64;
     let (m, s) = (total / 60, total % 60);
+    let seconds = plural(s as usize, "second", "seconds");
     if m == 0 {
-        format!("{s} seconds")
+        seconds
     } else {
-        format!("{m} minutes {s} seconds")
+        format!("{} {seconds}", plural(m as usize, "minute", "minutes"))
     }
 }
 
@@ -405,6 +407,15 @@ pub fn next_step_id(nodes: &[CanvasNode]) -> String {
         .map(|n| format!("step-{n}"))
         .find(|id| nodes.iter().all(|node| node.id != *id))
         .unwrap_or_default()
+}
+
+/// Why `connect` refused a link from `source` to `target`.
+pub fn link_refusal(source: &str, target: &str) -> &'static str {
+    if source == target {
+        "A step cannot link to itself"
+    } else {
+        "Those steps are already linked"
+    }
 }
 
 /// The edge list with a new link, or None when the link would loop onto its own step or already exists.

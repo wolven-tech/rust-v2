@@ -233,10 +233,164 @@ fn empty_run_shows_heading_and_chips_but_no_rows() {
 
 #[test]
 fn exchange_diagram_phone_edge_cue_is_a_scroll_cover_and_its_lifelines_are_edged_in_dark() {
-    let css = include_str!("../../assets/exchange-diagram.css");
+    let css = DIAGRAM_CSS;
     assert!(css.contains(
         "linear-gradient(to right, var(--kit-surface) 30%, transparent) left center / 24px 100% no-repeat local"
     ));
     assert!(!css.contains("mask-image: linear-gradient(to right"));
     assert!(css.contains("--kit-agsq-edge: color-mix"));
+}
+
+const DIAGRAM_CSS: &str = include_str!("../../assets/exchange-diagram.css");
+
+fn cast() -> Vec<Actor> {
+    vec![
+        actor("p", ActorRole::Person, "You"),
+        actor("a", ActorRole::Agent, "Planner"),
+        actor("t", ActorRole::Agent, "Researcher"),
+        actor("w", ActorRole::Agent, "Writer"),
+        actor("r", ActorRole::Agent, "Reviewer"),
+    ]
+}
+
+fn exchange_in(
+    key: &str,
+    from: &str,
+    to: &str,
+    kind: ExchangeKind,
+    state: ExchangeState,
+    headline: &str,
+) -> Exchange {
+    Exchange {
+        state,
+        ..exchange(key, from, to, kind, headline)
+    }
+}
+
+/// Instance one: an open request from You to Planner, and Planner's self-addressed exchange.
+fn diagram_at_rest() -> Vec<Exchange> {
+    vec![
+        exchange_in(
+            "e1",
+            "p",
+            "a",
+            ExchangeKind::Request,
+            ExchangeState::Ok,
+            "Plan the release notes",
+        ),
+        exchange_in(
+            "e2",
+            "a",
+            "a",
+            ExchangeKind::Answer,
+            ExchangeState::Ok,
+            "Scope noted",
+        ),
+    ]
+}
+
+/// Instance two: the first two rows as at rest, then a failed request, a request
+/// awaiting the person, and the answer that closes e1.
+fn diagram_branched() -> Vec<Exchange> {
+    let mut answer = exchange_in(
+        "e5",
+        "a",
+        "p",
+        ExchangeKind::Answer,
+        ExchangeState::Ok,
+        "Plan ready, four steps",
+    );
+    answer.answers_key = Some("e1".to_string());
+    let mut rows = diagram_at_rest();
+    rows.extend([
+        exchange_in(
+            "e3",
+            "a",
+            "r",
+            ExchangeKind::Request,
+            ExchangeState::Failed,
+            "Review the draft",
+        ),
+        exchange_in(
+            "e4",
+            "a",
+            "p",
+            ExchangeKind::Request,
+            ExchangeState::AwaitingPerson,
+            "Approve the outline?",
+        ),
+        answer,
+    ]);
+    rows
+}
+
+fn row_names(html: &str) -> Vec<String> {
+    html.split("aria-label=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .filter(|name| name.contains("Opens a card."))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn diagram_at_rest_shows_five_chips_and_counts_working_and_messages() {
+    let html = render(|| {
+        rsx! { ExchangeDiagram { actors: cast(), exchanges: diagram_at_rest(), run_heading: "Release run" } }
+    });
+    assert_eq!(html.matches("class=\"kit-agsq__chip\"").count(), 5);
+    assert_eq!(html.matches("class=\"kit-agsq__life\"").count(), 10);
+    assert!(html.contains("1 working · 2 messages"));
+}
+
+#[test]
+fn request_carries_its_headline_tag_and_open_bar_and_self_loop_is_marked() {
+    let html = render(|| {
+        rsx! { ExchangeDiagram { actors: cast(), exchanges: diagram_at_rest(), run_heading: "Release run" } }
+    });
+    assert!(html.contains(">Plan the release notes<"));
+    assert_eq!(html.matches("data-state=\"working\"").count(), 1);
+    assert_eq!(html.matches("data-self=\"true\"").count(), 1);
+}
+
+#[test]
+fn arrows_are_not_boxed_and_only_group_frames_draw_a_frame() {
+    let html = render(|| {
+        rsx! { ExchangeDiagram { actors: cast(), exchanges: diagram_at_rest(), run_heading: "Release run" } }
+    });
+    assert_eq!(html.matches("kit-agsq__group").count(), 0);
+    let row_rule = DIAGRAM_CSS
+        .split(".kit-agsq__row {")
+        .nth(1)
+        .and_then(|rest| rest.split('}').next())
+        .unwrap_or_default();
+    assert!(row_rule.contains("background: none;"));
+    assert!(row_rule.contains("border: 0;"));
+}
+
+#[test]
+fn answer_runs_back_and_failed_and_awaiting_exchanges_say_so_in_words() {
+    let html = render(|| {
+        rsx! { ExchangeDiagram { actors: cast(), exchanges: diagram_branched(), run_heading: "Release run" } }
+    });
+    assert!(html.contains("data-direction=\"backward\""));
+    assert!(html.contains("Planner to Reviewer, Review the draft, Failed. Opens a card."));
+    assert_eq!(html.matches("kit-agsq__cross").count(), 1);
+    assert!(html.contains("Needs your reply"));
+    assert!(html.contains("data-state=\"awaiting-person\""));
+}
+
+#[test]
+fn rows_of_the_first_diagram_keep_their_places_in_the_second() {
+    let first = render(|| {
+        rsx! { ExchangeDiagram { actors: cast(), exchanges: diagram_at_rest(), run_heading: "Release run" } }
+    });
+    let second = render(|| {
+        rsx! { ExchangeDiagram { actors: cast(), exchanges: diagram_branched(), run_heading: "Release run" } }
+    });
+    let first_rows = row_names(&first);
+    let second_rows = row_names(&second);
+    assert_eq!(first_rows.len(), 2);
+    assert_eq!(second_rows.len(), 5);
+    assert_eq!(second_rows[..2], first_rows[..]);
 }

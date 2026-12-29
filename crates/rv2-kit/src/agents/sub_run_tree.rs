@@ -14,6 +14,7 @@
 use dioxus::prelude::*;
 
 use crate::agents::single_run_status_card::{format_mm_ss, format_usd};
+use crate::internal::text::{initial_of, plural, str_hash, toggled};
 use crate::internal::{KIT_CSS, focus_after_frame, next_id};
 
 const CSS: Asset = asset!("/assets/sub-run-tree.css");
@@ -176,29 +177,22 @@ pub fn visible_keys(root: &Node, folded: &[String]) -> Vec<String> {
 
 /// Identity slot (1..=6) per unit key, so a unit keeps its colour across renders.
 pub fn identity_slot(key: &str) -> u32 {
-    key.bytes().fold(0u32, |hash, b| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 6
-        + 1
+    str_hash(key) % 6 + 1
 }
 
 /// Label of a fold toggle: how many units sit below, and their spend.
 pub fn fold_label(node: &Node, format: &dyn Fn(f64) -> String) -> String {
-    let below = node.branches.len();
-    let units = if below == 1 { "unit" } else { "units" };
     format!(
-        "{below} {units} · {}",
+        "{} · {}",
+        plural(node.branches.len(), "unit", "units"),
         format(subtree_spend(node) - node.spend)
     )
 }
 
-#[derive(Clone, PartialEq, Debug)]
-struct Summary {
-    units: usize,
-    active: usize,
-    awaiting: usize,
-    errored: usize,
-    spend: String,
+/// The folded keys after toggling `key`, starting from the host's keys when it
+/// controls them and from the local ones otherwise.
+pub fn next_folded(folded_keys: Option<&[String]>, local: &[String], key: &str) -> Vec<String> {
+    toggled(folded_keys.unwrap_or(local), key)
 }
 
 #[component]
@@ -218,6 +212,7 @@ pub fn SubRunTree(
     let mut folded_local = use_signal(|| default_folded_keys.clone());
     let window = use_signal(|| None::<String>);
     let controlled = folded_keys.is_some();
+    let host_folded = folded_keys.clone();
     let folded = folded_keys.unwrap_or_else(|| folded_local());
 
     let summary = summarize(root_node.as_ref());
@@ -225,32 +220,17 @@ pub fn SubRunTree(
         Some(format) => format.call(summary.spend),
         None => format_usd(summary.spend),
     };
-    let counts = Summary {
-        units: summary.units,
-        active: summary.active,
-        awaiting: summary.awaiting,
-        errored: summary.errored,
-        spend: spend_text,
-    };
-    let units_text = format!("{} units", counts.units);
-    let active_text = format!("{} active", counts.active);
-    let awaiting_text = format!("{} awaiting input", counts.awaiting);
-    let errored_text = format!("{} errored", counts.errored);
-    let announce = format!(
-        "{}, {}, {}, {}, {}",
-        units_text, active_text, awaiting_text, errored_text, counts.spend
-    );
+    let units_text = format!("{} units", summary.units);
+    let active_text = format!("{} active", summary.active);
+    let awaiting_text = format!("{} awaiting input", summary.awaiting);
+    let errored_text = format!("{} errored", summary.errored);
+    let announce =
+        format!("{units_text}, {active_text}, {awaiting_text}, {errored_text}, {spend_text}");
     let heading_id = format!("{id}-heading");
     let class = format!("kit-srt {class_name}");
 
     let on_toggle = Callback::new(move |key: String| {
-        let mut next = folded_local();
-        match next.iter().position(|k| *k == key) {
-            Some(at) => {
-                next.remove(at);
-            }
-            None => next.push(key),
-        }
+        let next = next_folded(host_folded.as_deref(), &folded_local.peek(), &key);
         if !controlled {
             folded_local.set(next.clone());
         }
@@ -269,7 +249,7 @@ pub fn SubRunTree(
                 span { class: "kit-srt__stat", "data-tone": "active", {active_text} }
                 span { class: "kit-srt__stat", "data-tone": "awaiting", {awaiting_text} }
                 span { class: "kit-srt__stat", "data-tone": "errored", {errored_text} }
-                span { class: "kit-srt__stat kit-srt__spend", {counts.spend.clone()} }
+                span { class: "kit-srt__stat kit-srt__spend", {spend_text} }
             }
             span { class: "kit-srt__live", role: "status", "aria-live": "polite", {announce} }
             if let Some(root) = root_node {
@@ -302,10 +282,9 @@ fn SubRunBranch(
     on_toggle: Callback<String>,
     on_pick: Option<EventHandler<Node>>,
     on_resolve: Option<EventHandler<(Node, ResolveChoice)>>,
-    window: Signal<Option<String>>,
+    mut window: Signal<Option<String>>,
     id_prefix: String,
 ) -> Element {
-    let mut window = window;
     let key = node.node_key.clone();
     let is_folded = folded.contains(&key);
     let has_children = !node.branches.is_empty();
@@ -347,17 +326,12 @@ fn SubRunBranch(
     };
     let has_badge = !answers.is_empty();
     let slot = identity_slot(&key);
-    let below = node.branches.len();
-    let unit_word = if below == 1 { "unit" } else { "units" };
+    let units = plural(node.branches.len(), "unit", "units");
     let fold_action = if is_folded { "Show" } else { "Hide" };
-    let fold_aria = format!("{fold_action} {below} {unit_word} under {caption}");
-    let folded_text = format!("{below} {unit_word} folded");
+    let fold_aria = format!("{fold_action} {units} under {caption}");
+    let folded_text = format!("{units} folded");
     let folded_spend = format(subtree_spend(&node) - node.spend);
-    let initial = caption
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().to_string())
-        .unwrap_or_default();
+    let initial = initial_of(&caption);
     let answer_targets: Vec<(usize, ResolveChoice, Node)> = answers
         .into_iter()
         .enumerate()
@@ -373,9 +347,6 @@ fn SubRunBranch(
     let toggle_key = key.clone();
     let branch_key = key.clone();
     let branch_folded = folded.clone();
-    let pick_handler = on_pick;
-    let resolve_handler = on_resolve;
-    let mut close_window = window;
 
     rsx! {
         li {
@@ -402,13 +373,13 @@ fn SubRunBranch(
                 tabindex: if pickable { "0" } else { "-1" },
                 "data-picked": if pickable { None } else { Some("false") },
                 onclick: move |_| {
-                    if let Some(handler) = &pick_handler {
+                    if let Some(handler) = &on_pick {
                         handler.call(click_node.clone());
                     }
                 },
                 onkeydown: move |event: KeyboardEvent| {
                     if event.key() == Key::Enter {
-                        if let Some(handler) = &pick_handler {
+                        if let Some(handler) = &on_pick {
                             handler.call(key_node.clone());
                         }
                     }
@@ -472,7 +443,7 @@ fn SubRunBranch(
                         onkeydown: move |event: KeyboardEvent| {
                             event.stop_propagation();
                             if event.key() == Key::Escape {
-                                close_window.set(None);
+                                window.set(None);
                                 focus_after_frame(&badge_id);
                             }
                         },
@@ -496,7 +467,7 @@ fn SubRunBranch(
                                     },
                                     onclick: move |event: MouseEvent| {
                                         event.stop_propagation();
-                                        if let Some(handler) = &resolve_handler {
+                                        if let Some(handler) = &on_resolve {
                                             handler.call((target.clone(), choice));
                                         }
                                     },
@@ -524,8 +495,8 @@ fn SubRunBranch(
                             clock_ms: clock_ms,
                             format_spend: format_spend,
                             on_toggle: on_toggle,
-                            on_pick: pick_handler,
-                            on_resolve: resolve_handler,
+                            on_pick: on_pick,
+                            on_resolve: on_resolve,
                             window: window,
                             id_prefix: id_prefix.clone(),
                         }

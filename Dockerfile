@@ -1,10 +1,6 @@
 # syntax=docker/dockerfile:1
 # `apps/api` — the only server process in rust-v2.
 #
-# The repository had no container build at all, which meant it went from `git
-# clone` to `localhost` and stopped. That is a fine starting point and a bad
-# place to leave a foundation other projects are meant to be started from.
-#
 # Two stages: build with the full toolchain, ship a runtime image with none of
 # it. What actually gets shipped is one statically-linked-ish binary and a CA
 # bundle.

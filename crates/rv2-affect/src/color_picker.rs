@@ -6,7 +6,8 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id};
+use crate::dom::{class_list, forward, next_id};
+use crate::popover::{listen, listen_js, release_js};
 
 const CSS: Asset = asset!("/assets/color-picker.css");
 
@@ -450,10 +451,10 @@ pub fn ColorPicker(
             if !now_open {
                 let mut placed = placed;
                 placed.set(None);
-                document::eval(&release_script(&ids.card));
+                document::eval(&release_js(&ids.card));
                 return;
             }
-            listen(ids.clone(), side, align, placed, set_open);
+            listen_card(ids.clone(), side, align, placed, set_open);
             place_card_now(ids.clone(), side, align, placed);
         }));
     }
@@ -519,21 +520,9 @@ pub fn ColorPicker(
                         handler.call(event);
                     }
                 },
-                onfocus: move |event| {
-                    if let Some(handler) = &onfocus {
-                        handler.call(event);
-                    }
-                },
-                onblur: move |event| {
-                    if let Some(handler) = &onblur {
-                        handler.call(event);
-                    }
-                },
-                onkeydown: move |event| {
-                    if let Some(handler) = &onkeydown {
-                        handler.call(event);
-                    }
-                },
+                onfocus: forward(onfocus),
+                onblur: forward(onblur),
+                onkeydown: forward(onkeydown),
                 ..attributes,
                 span { class: "ui-clpc__swatch", style: "{swatch_style}", aria_hidden: "true" }
                 span { class: if show_value { "ui-clpc__value" } else { "ui-clpc__sr" },
@@ -944,7 +933,6 @@ el.addEventListener("pointercancel", up);"#
 
 fn key_name(key: &Key) -> Option<&str> {
     Some(match key {
-        Key::Character(c) => c.as_str(),
         Key::ArrowLeft => "ArrowLeft",
         Key::ArrowRight => "ArrowRight",
         Key::ArrowUp => "ArrowUp",
@@ -953,7 +941,6 @@ fn key_name(key: &Key) -> Option<&str> {
         Key::PageDown => "PageDown",
         Key::Home => "Home",
         Key::End => "End",
-        Key::Escape => "Escape",
         _ => return None,
     })
 }
@@ -975,21 +962,11 @@ next?.click();"#
     )
 }
 
-fn release_script(card: &str) -> String {
-    format!("window.__affectOwners?.[{card:?}]?.remove();")
-}
-
 /// Window, outside-press and Escape listeners for the open card. Installing again replaces the previous set.
 /// Messages: `move` (re-place), `outside` or `close` (close).
 fn listen_script(ids: &PopIds) -> String {
-    format!(
-        r#"const owners = (window.__affectOwners ||= {{}});
-owners[{card:?}]?.remove();
-const handlers = [];
-const on = (target, type, fn, options) => {{ target.addEventListener(type, fn, options); handlers.push(() => target.removeEventListener(type, fn, options)); }};
-const send = (message) => {{ try {{ dioxus.send(message); }} catch (_) {{}} }};
-owners[{card:?}] = {{ remove: () => handlers.forEach((undo) => undo()) }};
-const card = () => document.getElementById({card:?});
+    let setup = format!(
+        r#"const card = () => document.getElementById({card:?});
 const button = () => document.getElementById({button:?});
 const inside = (node) => !!node && (!!card()?.contains(node) || !!button()?.contains(node));
 on(document, "pointerdown", (e) => {{ if (!inside(e.target)) send("outside"); }}, true);
@@ -1010,26 +987,23 @@ if (window.ResizeObserver && card()) {{
 }}"#,
         card = ids.card,
         button = ids.button,
-    )
+    );
+    listen_js(&ids.card, &setup)
 }
 
-/// Starts the listeners for the open card. Runs until the listeners are released by `release_script`.
-fn listen(
+/// Starts the listeners for the open card. Runs until the listeners are released by `release_js`.
+fn listen_card(
     ids: PopIds,
     side: CardSide,
     align: CardAlign,
     placed: Signal<Option<CardPlace>>,
     close: Callback<bool>,
 ) {
-    spawn(async move {
-        let mut events = document::eval(&listen_script(&ids));
-        while let Ok(message) = events.recv::<String>().await {
-            match message.as_str() {
-                "move" => place_card_now(ids.clone(), side, align, placed),
-                "outside" | "close" => close.call(false),
-                _ => {}
-            }
-        }
+    let script = listen_script(&ids);
+    listen(script, move |message| match message.as_str() {
+        "move" => place_card_now(ids.clone(), side, align, placed),
+        "outside" | "close" => close.call(false),
+        _ => {}
     });
 }
 

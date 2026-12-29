@@ -20,6 +20,7 @@ use super::settings_profile::{
     SettingsCard, SettingsRow, SettingsShell, SettingsSkel, SettingsStatus,
 };
 use crate::internal::next_id;
+use crate::internal::text::toggled;
 
 const MODELS_CSS: Asset = asset!("/assets/settings-model-access.css");
 
@@ -202,24 +203,62 @@ fn kind_matches(filter: ModelFilter, provider: &ProviderEntry) -> bool {
     }
 }
 
-/// Models the chat selector offers: enabled chat models, after Auto.
-pub fn chat_choices(providers: &[ProviderEntry]) -> Vec<(String, String)> {
+fn enabled_choices(providers: &[ProviderEntry], kind: ModelKind) -> Vec<(String, String)> {
     providers
         .iter()
         .flat_map(|p| p.model_list.iter())
-        .filter(|m| m.model_kind == ModelKind::Chat && m.is_enabled)
+        .filter(|m| m.model_kind == kind && m.is_enabled)
         .map(|m| (m.id.clone(), m.display_name.clone()))
         .collect()
 }
 
+/// Models the chat selector offers: enabled chat models, after Auto.
+pub fn chat_choices(providers: &[ProviderEntry]) -> Vec<(String, String)> {
+    enabled_choices(providers, ModelKind::Chat)
+}
+
 /// Models the image selector offers: enabled image models.
 pub fn image_choices(providers: &[ProviderEntry]) -> Vec<(String, String)> {
+    enabled_choices(providers, ModelKind::Image)
+}
+
+/// Applies `edit` to every model with `id`, in every provider.
+fn edit_model(state: &mut ModelAccessState, id: &str, edit: impl Fn(&mut ModelEntry)) {
+    state
+        .providers
+        .iter_mut()
+        .flat_map(|p| p.model_list.iter_mut())
+        .filter(|m| m.id == id)
+        .for_each(edit);
+}
+
+/// The id a new custom model named `name` takes.
+/// A second model with the same name takes a `-2` suffix, a third `-3`, so no two share an id.
+pub fn custom_model_id(name: &str, providers: &[ProviderEntry]) -> String {
+    let base = format!("custom-{}", name.to_lowercase().replace(' ', "-"));
+    let taken = |id: &str| {
+        providers
+            .iter()
+            .flat_map(|p| p.model_list.iter())
+            .any(|m| m.id == id)
+    };
+    if !taken(&base) {
+        return base;
+    }
+    (2..)
+        .map(|n| format!("{base}-{n}"))
+        .find(|id| !taken(id))
+        .unwrap_or(base)
+}
+
+/// The provider a new API key is for: the one picked, else the first one the select lists.
+pub fn key_provider_choice(picked: &str, providers: &[ProviderEntry]) -> String {
+    if !picked.is_empty() {
+        return picked.to_string();
+    }
     providers
-        .iter()
-        .flat_map(|p| p.model_list.iter())
-        .filter(|m| m.model_kind == ModelKind::Image && m.is_enabled)
-        .map(|m| (m.id.clone(), m.display_name.clone()))
-        .collect()
+        .first()
+        .map_or_else(|| "custom".to_string(), |p| p.id.clone())
 }
 
 /// Model access settings page.
@@ -247,7 +286,7 @@ pub fn SettingsModelAccess(
     });
     let mut kind_filter = use_signal(|| filter);
     let mut search = use_signal(|| query.clone());
-    let mut toggled = use_signal({
+    let mut toggled_ids = use_signal({
         let seed = open_provider.clone();
         move || seed.iter().cloned().collect::<Vec<String>>()
     });
@@ -423,7 +462,7 @@ pub fn SettingsModelAccess(
                             }
                             let endpoint = custom_endpoint().trim().to_string();
                             let model = ModelEntry {
-                                id: format!("custom-{}", name.to_lowercase().replace(' ', "-")),
+                                id: custom_model_id(&name, &state.peek().providers),
                                 display_name: name.clone(),
                                 model_kind: ModelKind::Chat,
                                 is_enabled: true,
@@ -484,7 +523,7 @@ pub fn SettingsModelAccess(
                 ul { class: "kit-mdl__providers",
                     for provider in visible.clone() {
                         {
-                            let open = searching || toggled().contains(&provider.id);
+                            let open = searching || toggled_ids().contains(&provider.id);
                             let enabled_count = provider.model_list.iter().filter(|m| m.is_enabled).count();
                             let panel_id = format!("{uid}-panel-{}", provider.id);
                             let toggle_id = provider.id.clone();
@@ -506,14 +545,7 @@ pub fn SettingsModelAccess(
                                         aria_expanded: open.to_string(),
                                         aria_controls: "{panel_id}",
                                         onclick: move |_| {
-                                            let id = toggle_id.clone();
-                                            toggled.with_mut(|list| {
-                                                if let Some(pos) = list.iter().position(|x| *x == id) {
-                                                    list.remove(pos);
-                                                } else {
-                                                    list.push(id);
-                                                }
-                                            });
+                                            toggled_ids.with_mut(|list| *list = toggled(list, &toggle_id));
                                         },
                                         span { class: "kit-mdl__logo", aria_hidden: "true", "{provider.display_name.chars().next().unwrap_or('?')}" }
                                         span { class: "kit-mdl__provider-name", "{provider.display_name}" }
@@ -545,17 +577,10 @@ pub fn SettingsModelAccess(
                                                                             let on = e.checked();
                                                                             let id = model_id.clone();
                                                                             apply(&|s| {
-                                                                                let removed = (!on).then(|| id.clone());
-                                                                                for p in s.providers.iter_mut() {
-                                                                                    for m in p.model_list.iter_mut() {
-                                                                                        if m.id == id {
-                                                                                            m.is_enabled = on;
-                                                                                        }
-                                                                                    }
-                                                                                }
-                                                                                if let Some(removed) = removed {
-                                                                                    s.default_chat = chat_fallback(&s.default_chat, &removed);
-                                                                                    s.default_image = image_fallback(&s.providers, &s.default_image, &removed);
+                                                                                edit_model(s, &id, |m| m.is_enabled = on);
+                                                                                if !on {
+                                                                                    s.default_chat = chat_fallback(&s.default_chat, &id);
+                                                                                    s.default_image = image_fallback(&s.providers, &s.default_image, &id);
                                                                                 }
                                                                             });
                                                                         }
@@ -570,15 +595,7 @@ pub fn SettingsModelAccess(
                                                                     move |e: FormEvent| {
                                                                         let level = AccessLevel::from_str_value(&e.value());
                                                                         let id = model_id.clone();
-                                                                        apply(&|s| {
-                                                                            for p in s.providers.iter_mut() {
-                                                                                for m in p.model_list.iter_mut() {
-                                                                                    if m.id == id {
-                                                                                        m.access_level = level;
-                                                                                    }
-                                                                                }
-                                                                            }
-                                                                        });
+                                                                        apply(&|s| edit_model(s, &id, |m| m.access_level = level));
                                                                     }
                                                                 },
                                                                 option { value: "everyone", selected: access == AccessLevel::Everyone, "Everyone" }
@@ -642,7 +659,7 @@ pub fn SettingsModelAccess(
                                 status.set("Enter the key before adding it.".to_string());
                                 return;
                             }
-                            let provider = if key_provider().is_empty() { "custom".to_string() } else { key_provider() };
+                            let provider = key_provider_choice(&key_provider(), &state.peek().providers);
                             if let Some(h) = &on_add_key {
                                 h.call((provider, value));
                             }

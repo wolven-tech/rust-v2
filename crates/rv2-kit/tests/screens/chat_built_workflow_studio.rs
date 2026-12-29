@@ -1,7 +1,7 @@
 //! Chat-built workflow studio: the structure of each state the screen names, rendered without a browser, and the
 //! pure rules behind the canvas, the logs and the composer. Motion, focus and pane drags are checked in the gallery.
 
-use crate::common::render;
+use crate::common::{count, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::chat_built_workflow_studio::{
     Chat, ChatBuiltWorkflowStudio, ChatMessage, ChatState, Dir, Edge, Group, GroupTone, LogRow,
@@ -11,10 +11,6 @@ use rv2_kit::screens::chat_built_workflow_studio::{
     format_duration_default, group_heads, key_target, layout_cells, log_heads, nearest_step,
     origin_of, resize_value, run_summary, step_name, world_size, zoom_by,
 };
-
-fn count_of(html: &str, needle: &str) -> usize {
-    html.matches(needle).count()
-}
 
 /// Whether the logs row titled `title` reads pressed. A plain text search would land on the canvas card with the
 /// same title, which is drawn before the logs.
@@ -345,8 +341,8 @@ fn live_app() -> Element {
 #[test]
 fn rest_state_draws_six_steps_with_a_dashed_skipped_branch() {
     let html = render(rest_app);
-    assert_eq!(count_of(&html, "class=\"kit-wbs__step\""), 6);
-    assert_eq!(count_of(&html, "data-state=\"skipped\""), 1);
+    assert_eq!(count(&html, "class=\"kit-wbs__step\""), 6);
+    assert_eq!(count(&html, "data-state=\"skipped\""), 1);
     assert!(html.contains("Skipped: no items on this branch"));
     assert!(html.contains("aria-label=\"Steps of Weekly newsletter drafts\""));
 }
@@ -354,20 +350,22 @@ fn rest_state_draws_six_steps_with_a_dashed_skipped_branch() {
 #[test]
 fn rest_state_shows_the_group_tags_of_the_workflow_in_order() {
     let html = render(rest_app);
-    for tag in ["Read", "Draft", "Check", "Queue"] {
-        assert!(html.contains("kit-wbs__group-tag"), "{tag}");
-        assert!(html.contains(&format!(">{tag}<")), "{tag}");
-    }
+    let tags: Vec<&str> = html
+        .split("class=\"kit-wbs__group-tag\"")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('>')?.1.split('<').next())
+        .collect();
+    assert_eq!(tags, ["Read", "Draft", "Check", "Queue"]);
 }
 
 #[test]
 fn rest_state_question_has_exactly_two_answer_buttons_and_shares_the_status_wording() {
     let html = render(rest_app);
-    assert_eq!(count_of(&html, "class=\"kit-wbs__answer\""), 2);
+    assert_eq!(count(&html, "class=\"kit-wbs__answer\""), 2);
     assert!(html.contains("Run live test"));
     assert!(html.contains("Not yet"));
     assert!(html.contains("Needs you"));
-    assert!(count_of(&html, "Run a live test on Story pitches?") >= 2);
+    assert!(count(&html, "Run a live test on Story pitches?") >= 2);
 }
 
 #[test]
@@ -394,9 +392,9 @@ fn rest_state_has_no_loading_placeholders_and_no_running_step() {
 fn loading_state_shows_placeholders_and_keeps_the_composer() {
     let html = render(loading_app);
     assert!(html.contains("aria-busy=\"true\""));
-    assert_eq!(count_of(&html, "kit-wbs__ph"), 3);
+    assert_eq!(count(&html, "kit-wbs__ph"), 3);
     assert!(html.contains("class=\"kit-wbs__input\""));
-    assert_eq!(count_of(&html, "class=\"kit-wbs__step\""), 0);
+    assert_eq!(count(&html, "class=\"kit-wbs__step\""), 0);
 }
 
 #[test]
@@ -404,20 +402,20 @@ fn empty_state_invites_a_first_prompt_and_has_no_log_rows() {
     let html = render(empty_app);
     assert!(html.contains("Describe the automation you want"));
     assert!(html.contains("Describe the automation in the chat"));
-    assert_eq!(count_of(&html, "class=\"kit-wbs__log-row\""), 0);
+    assert_eq!(count(&html, "class=\"kit-wbs__log-row\""), 0);
 }
 
 #[test]
 fn ready_state_says_the_next_run_uses_sample_rows() {
     let html = render(ready_app);
     assert!(html.contains("The next test run uses sample rows."));
-    assert_eq!(count_of(&html, "class=\"kit-wbs__log-row\""), 6);
+    assert_eq!(count(&html, "class=\"kit-wbs__log-row\""), 6);
 }
 
 #[test]
 fn building_state_marks_steps_to_drop_in_and_splits_the_reply_into_words() {
     let html = render(building_app);
-    assert_eq!(count_of(&html, "data-building=\"true\""), 6 + 5);
+    assert_eq!(count(&html, "data-building=\"true\""), 6 + 5);
     assert!(html.contains("kit-wbs__word"));
 }
 

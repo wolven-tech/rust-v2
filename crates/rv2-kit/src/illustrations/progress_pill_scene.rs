@@ -38,14 +38,7 @@ impl PillState {
     }
 }
 
-/// Progress clamped to 0..=1; NaN reads as 0.
-pub fn clamp_progress(progress: f64) -> f64 {
-    if progress.is_nan() {
-        0.0
-    } else {
-        progress.clamp(0.0, 1.0)
-    }
-}
+pub use crate::motion::folded_warm_backdrop::clamp_unit as clamp_progress;
 
 /// The whole-number percentage shown on the pill.
 pub fn percent_value(progress: f64) -> u32 {

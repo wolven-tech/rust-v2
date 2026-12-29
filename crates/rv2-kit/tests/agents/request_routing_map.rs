@@ -519,37 +519,19 @@ fn only_a_request_already_being_read_shows_a_certainty_bar() {
 fn routing_map_draws_a_link_per_request_and_card_handler() {
     let html = render(|| {
         let router = RouterNode {
-            node_key: "router".to_string(),
             node_label: "Triage".to_string(),
             model_label: None,
-            reading_text: None,
-            model_mark: None,
+            ..router()
         };
         let handler = HandlerNode {
-            handler_key: "billing".to_string(),
-            handler_label: "Billing".to_string(),
-            model_label: None,
-            handler_state: None,
-            activity_text: None,
-            load_count: None,
-            queued_request_keys: Vec::new(),
-            is_person: false,
             accent_slot: 1,
-            handler_mark: None,
-            model_mark: None,
+            ..handler("billing", "Billing", false)
         };
         let row = |key: &str, state: RequestState, assigned: Option<&str>| RequestRow {
-            request_key: key.to_string(),
-            request_title: format!("Request {key}"),
             sender_label: None,
-            channel_kind: Channel::Mail,
-            preview_text: None,
-            request_state: state,
-            assigned_to_key: assigned.map(str::to_string),
             certainty_fraction: 0.5,
             score_map: BTreeMap::new(),
-            reason_text: None,
-            tag_list: Vec::new(),
+            ..request(key, &format!("Request {key}"), state, assigned)
         };
         let rows = vec![
             row("r1", RequestState::Sorting, None),

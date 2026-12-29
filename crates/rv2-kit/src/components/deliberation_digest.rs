@@ -173,11 +173,7 @@ pub fn merged_kinds(overrides: &BTreeMap<String, KindSpec>) -> BTreeMap<String, 
 
 /// Non-numeric, NaN and negative times count as zero.
 pub fn sanitize_time(value: f64) -> f64 {
-    if value.is_finite() && value > 0.0 {
-        value
-    } else {
-        0.0
-    }
+    crate::components::series_trend_chart::non_negative(value)
 }
 
 pub fn total_time(steps: &[DigestStep]) -> f64 {
@@ -276,15 +272,7 @@ pub fn format_count(value: u64) -> String {
     } else if value >= 10_000 {
         format!("{:.1}k", value as f64 / 1_000.0)
     } else {
-        let digits = value.to_string();
-        let mut out = String::new();
-        for (i, c) in digits.chars().enumerate() {
-            if i > 0 && (digits.len() - i).is_multiple_of(3) {
-                out.push(',');
-            }
-            out.push(c);
-        }
-        out
+        crate::internal::text::group_thousands(value)
     }
 }
 
@@ -298,10 +286,7 @@ pub fn is_related(step: &DigestStep, focus: &Focus) -> bool {
 
 /// The first letter of a name, uppercased; empty for an empty name.
 pub fn initial(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_default()
+    crate::internal::text::initial_of(name)
 }
 
 /// The digest card.
@@ -365,28 +350,24 @@ pub fn DeliberationDigest(
     let total_text = format_duration(total);
     let remainder_style = format!("width: {remainder:.2}%;");
     let detail_id = format!("{base}-detail");
-    let open_detail = model_open
+    let open_row = model_open
         .as_deref()
-        .and_then(|open| model_list.iter().find(|m| m.model_id == open))
-        .map(|model| {
-            (
-                model.provider_name.clone(),
-                model.token_counts.map(|t| {
-                    format!(
-                        "in {} · out {}",
-                        format_count(t.input),
-                        format_count(t.output)
-                    )
-                }),
-                model.spend.map(|s| format!("${s:.2}")),
-                model.selection_note.clone(),
-            )
-        });
-    let open_name = model_open
-        .as_deref()
-        .and_then(|open| model_list.iter().find(|m| m.model_id == open))
-        .map(|m| m.display_name.clone())
-        .unwrap_or_default();
+        .and_then(|open| model_list.iter().find(|m| m.model_id == open));
+    let open_detail = open_row.map(|model| {
+        (
+            model.provider_name.clone(),
+            model.token_counts.map(|t| {
+                format!(
+                    "in {} · out {}",
+                    format_count(t.input),
+                    format_count(t.output)
+                )
+            }),
+            model.spend.map(|s| format!("${s:.2}")),
+            model.selection_note.clone(),
+        )
+    });
+    let open_name = open_row.map(|m| m.display_name.clone()).unwrap_or_default();
     let announcement = announce();
     let reasoning_now = is_reasoning;
     let summary_now = header.clone();

@@ -355,23 +355,13 @@ pub fn count_text(count: &SegmentCount) -> Option<String> {
         SegmentCount::Number(n) => *n,
     };
     let fixed = format!("{:.3}", n.abs());
-    let trimmed = if fixed.contains('.') {
-        fixed.trim_end_matches('0').trim_end_matches('.')
-    } else {
-        fixed.as_str()
-    };
+    let trimmed = fixed.trim_end_matches('0').trim_end_matches('.');
     let (int, frac) = match trimmed.split_once('.') {
         Some((int, frac)) => (int, Some(frac)),
         None => (trimmed, None),
     };
-    let mut grouped = String::with_capacity(int.len() + int.len() / 3);
-    for (i, digit) in int.chars().enumerate() {
-        if i > 0 && (int.len() - i) % 3 == 0 {
-            grouped.push(',');
-        }
-        grouped.push(digit);
-    }
-    let sign = if n < 0.0 { "-" } else { "" };
+    let grouped = crate::dom::group_digit_str(int);
+    let sign = if n < 0.0 && trimmed != "0" { "-" } else { "" };
     Some(match frac {
         Some(frac) => format!("{sign}{grouped}.{frac}"),
         None => format!("{sign}{grouped}"),

@@ -27,18 +27,17 @@ pub struct AppState {
     /// `Some` when a sign-in provider is configured. See [`OAuthRuntime`].
     pub oauth: Option<OAuthRuntime>,
     pub cors_origins: Vec<String>,
-    /// Replaces rust-v1's `packages/kv` Upstash limiter (D20). Keyed by client
-    /// ip; in-memory, because a rate-limit counter is explicitly *not* an event
-    /// (D19 / §9.2).
+    /// The rate limiter (D20), keyed by client ip; in-memory, because a
+    /// rate-limit counter is explicitly *not* an event (D19 / §9.2).
     pub rate_limiter: KeyedRateLimiter<String>,
     /// `TRUSTED_PROXY_HOPS`. `0` means the limiter ignores `x-forwarded-for`
     /// and keys on the socket address — see `infrastructure::rate_limit`, where
     /// trusting the header by default was both a bypass and an unbounded-memory
     /// vector.
     pub trusted_proxy_hops: usize,
-    /// Replaces rust-v1's `packages/analytics` (PostHog). `Disabled` without
-    /// `POSTHOG_API_KEY`, which is a supported state — a missing analytics key
-    /// must never fail a request that would otherwise have succeeded.
+    /// PostHog analytics. `Disabled` without `POSTHOG_API_KEY`, which is a
+    /// supported state — a missing analytics key must never fail a request that
+    /// would otherwise have succeeded.
     pub analytics: Analytics,
     /// Where single-use claims and audit events are written. See [`Coordination`].
     pub coordination: Coordination,

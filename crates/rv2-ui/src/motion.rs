@@ -65,7 +65,7 @@ pub enum Mood {
 }
 
 impl Mood {
-    /// Eye shape, as an SVG path fragment per eye.
+    /// Whether the mood draws its eyes shut.
     const fn eyes_closed(self) -> bool {
         matches!(self, Mood::Password | Mood::Happy)
     }
@@ -190,7 +190,6 @@ pub fn Blob(
                     fill: "var(--jelly-body, #a78bfa)",
                 }
 
-                // Cheeks.
                 ellipse { cx: "27", cy: "62", rx: "8", ry: "5", fill: "var(--jelly-cheek, #f0abfc)", opacity: "0.55" }
                 ellipse { cx: "73", cy: "62", rx: "8", ry: "5", fill: "var(--jelly-cheek, #f0abfc)", opacity: "0.55" }
 
@@ -239,7 +238,6 @@ pub fn Blob(
                     }
                 }
 
-                // Mouth.
                 path {
                     d: "M40 62 Q50 {62.0 + curve} 60 62",
                     stroke: "var(--jelly-eye, #1e1b4b)",
@@ -481,7 +479,6 @@ pub fn PullCord(
                 // theme would be the wrong grey on half the apps.
                 div { class: "w-[2px] h-24 bg-gradient-to-b from-ink-faint to-rule rounded-full" }
 
-                // The knob.
                 button {
                     r#type: "button",
                     class: "h-6 w-6 -mt-[2px] cursor-grab rounded-full bg-ink \

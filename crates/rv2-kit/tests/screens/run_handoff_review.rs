@@ -1,7 +1,7 @@
 //! SSR checks for the run handoff review: the main states render with the right
 //! rows and names, and the pure rules (state, status, hand-off derivation) hold.
 
-use crate::common::render;
+use crate::common::{count, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::run_handoff_review::{
     Handoff, HandoffState, Lane, LaneKind, RunHandoffReview, RunStatus, RunStep, Task, TaskState,
@@ -181,24 +181,18 @@ fn steps() -> Vec<RunStep> {
     list
 }
 
-fn with_tasks_and_steps(f: impl FnOnce(Vec<Task>, Vec<RunStep>) -> Element) -> Element {
-    f(tasks(), steps())
-}
-
 fn sample_at_approval() -> Element {
-    with_tasks_and_steps(|tasks, steps| {
-        rsx! {
-            RunHandoffReview {
-                title: "Ship the release fix",
-                run_number: "R-1042",
-                lanes: lanes(),
-                tasks,
-                request: Some("The request".to_string()),
-                steps,
-                step: Some(7),
-            }
+    rsx! {
+        RunHandoffReview {
+            title: "Ship the release fix",
+            run_number: "R-1042",
+            lanes: lanes(),
+            tasks: tasks(),
+            request: Some("The request".to_string()),
+            steps: steps(),
+            step: Some(7),
         }
-    })
+    }
 }
 
 fn empty_run() -> Element {
@@ -223,10 +217,6 @@ fn loading_run() -> Element {
             loading: true,
         }
     }
-}
-
-fn count(haystack: &str, needle: &str) -> usize {
-    haystack.matches(needle).count()
 }
 
 #[test]

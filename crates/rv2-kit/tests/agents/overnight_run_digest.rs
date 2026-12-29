@@ -2,8 +2,8 @@ use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::agents::overnight_run_digest::{
     CardOverride, CardStage, DigestEvent, DigestLane, MainAction, OvernightRunDigest, Transition,
-    band_edges, base_stage, chart_paths, chart_points, clock_utc, dom_slug, fraction, iso_utc,
-    lane_cards, lane_total, main_label, stage_of, transition, visible_events,
+    band_edges, base_stage, card_stage, chart_paths, chart_points, clock_utc, dom_slug, fraction,
+    iso_utc, lane_cards, lane_total, main_label, stage_of, transition, visible_events,
 };
 
 fn event(key: &str, lane: DigestLane, at: Option<u64>) -> DigestEvent {
@@ -87,7 +87,53 @@ fn pointing_in_a_band_snaps_to_its_nearest_event() {
 }
 
 #[test]
-fn pending_action_leaves_card_in_prior_state_on_rejection() {
+fn a_host_acted_card_reverts_to_reverted_without_a_revert_handler() {
+    let event = event("h", DigestLane::AwaitingDecision, Some(1));
+    let acted = vec!["h".to_string()];
+    let (stage, prior) = card_stage(&event, &[], &acted, &[]);
+    assert_eq!(stage, CardStage::Acted);
+    let next = transition(stage, prior, Transition::Revert, false);
+    assert_eq!(next, Some((CardStage::Reverted, CardStage::Acted)));
+    let overrides = vec![CardOverride {
+        event_key: "h".to_string(),
+        stage: CardStage::Reverted,
+        prior: CardStage::Acted,
+    }];
+    assert_eq!(
+        card_stage(&event, &overrides, &acted, &[]).0,
+        CardStage::Reverted
+    );
+}
+
+#[test]
+fn a_host_reverted_card_reapplies_to_acted_when_the_host_also_lists_it_acted() {
+    let event = event("r", DigestLane::AwaitingDecision, Some(1));
+    let key = vec!["r".to_string()];
+    let (stage, prior) = card_stage(&event, &[], &key, &key);
+    assert_eq!((stage, prior), (CardStage::Reverted, CardStage::Acted));
+    assert_eq!(
+        transition(stage, prior, Transition::Reapply, false),
+        Some((CardStage::Acted, CardStage::Reverted))
+    );
+}
+
+#[test]
+fn host_reverted_keys_win_over_a_local_override() {
+    let event = event("k", DigestLane::AwaitingDecision, Some(1));
+    let overrides = vec![CardOverride {
+        event_key: "k".to_string(),
+        stage: CardStage::Acted,
+        prior: CardStage::Awaiting,
+    }];
+    let reverted = vec!["k".to_string()];
+    assert_eq!(
+        card_stage(&event, &overrides, &[], &reverted),
+        (CardStage::Reverted, CardStage::Acted)
+    );
+}
+
+#[test]
+fn a_card_without_an_override_takes_its_lane_stage() {
     let stage = CardStage::Awaiting;
     assert_eq!(
         stage_of(&event("x", DigestLane::AwaitingDecision, Some(1)), &[]).0,

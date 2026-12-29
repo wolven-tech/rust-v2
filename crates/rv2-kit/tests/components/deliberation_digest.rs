@@ -174,24 +174,13 @@ fn finished_digest_header_takes_the_total_form_and_drops_the_live_indicator() {
     assert_eq!(count(&html, "kit-digest__pulse"), 0);
 }
 
-fn dstep(id: &str, kind: &str, secs: Option<f64>) -> DigestStep {
-    DigestStep {
-        step_id: id.to_string(),
-        kind_key: kind.to_string(),
-        step_label: id.to_string(),
-        elapsed_time: secs,
-        is_running: secs.is_none(),
-        model_id: None,
-    }
-}
-
 #[test]
 fn digest_segments_are_proportional_and_bad_times_count_zero() {
     let steps = vec![
-        dstep("a", "read", Some(2.0)),
-        dstep("b", "write", Some(f64::NAN)),
-        dstep("c", "tool", Some(-4.0)),
-        dstep("d", "check", Some(6.0)),
+        step("a", "read", Some(2.0)),
+        step("b", "write", Some(f64::NAN)),
+        step("c", "tool", Some(-4.0)),
+        step("d", "check", Some(6.0)),
     ];
     assert!(close(total_time(&steps), 8.0));
     let (widths, remainder) = segment_widths(&steps, None);
@@ -215,9 +204,9 @@ fn digest_kind_totals_keep_first_appearance_and_unknown_uses_key() {
     let table = merged_kinds(&BTreeMap::new());
     assert!(table.contains_key("reasoning") && builtin_kinds().contains_key("read"));
     let steps = vec![
-        dstep("a", "zebra", Some(1.0)),
-        dstep("b", "read", Some(2.0)),
-        dstep("c", "zebra", Some(3.0)),
+        step("a", "zebra", Some(1.0)),
+        step("b", "read", Some(2.0)),
+        step("c", "zebra", Some(3.0)),
     ];
     let totals = kind_totals(&steps, &table);
     assert_eq!(totals[0].key, "zebra");
@@ -228,7 +217,7 @@ fn digest_kind_totals_keep_first_appearance_and_unknown_uses_key() {
 
 #[test]
 fn digest_focus_highlights_matching_steps_only() {
-    let step = dstep("a", "read", Some(1.0));
+    let step = step("a", "read", Some(1.0));
     assert!(is_related(&step, &Focus::Kind("read".into())));
     assert!(!is_related(&step, &Focus::Kind("write".into())));
     assert_eq!(format_count(1234), "1,234");

@@ -14,7 +14,7 @@ const CSS: Asset = asset!("/assets/frost-cloud.css");
 
 /// Motion engine. `__ID__` is the root's DOM id and `__P__` the class prefix. Reads
 /// `data-follow` from the root each event.
-const SCRIPT: &str = r#"
+pub(crate) const SCRIPT: &str = r#"
 const root = document.getElementById("__ID__");
 if (!root) return;
 const q = (name) => root.querySelector(".__P____" + name);
@@ -132,11 +132,11 @@ const PUFFS: [(f64, f64, f64); 5] = [
     (72.0, 126.0, 34.0),
 ];
 
-const EYE_Y: f64 = 106.0;
-const EYE_W: f64 = 18.0;
-const EYE_H: f64 = 31.0;
-const EYE_LEFT: f64 = 96.5;
-const EYE_RIGHT: f64 = 127.5;
+pub(crate) const EYE_Y: f64 = 106.0;
+pub(crate) const EYE_W: f64 = 18.0;
+pub(crate) const EYE_H: f64 = 31.0;
+pub(crate) const EYE_LEFT: f64 = 96.5;
+pub(crate) const EYE_RIGHT: f64 = 127.5;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CloudColor {
@@ -157,7 +157,7 @@ impl CloudColor {
 }
 
 /// The five puffs and the core that the goo filter melts into one shape.
-fn puffs() -> Element {
+pub(crate) fn puffs() -> Element {
     rsx! {
         for (cx, cy, r) in PUFFS {
             circle { cx: "{cx}", cy: "{cy}", r: "{r}" }

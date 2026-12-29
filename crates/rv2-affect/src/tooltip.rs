@@ -52,7 +52,7 @@ pub fn Tooltip(
     let tip_id = format!("ui-tip-{uid}");
     let anchor_id = format!("ui-tip-anchor-{uid}");
     let anchor = format!("document.getElementById({anchor_id:?})?.firstElementChild");
-    let empty = !has_label(&content);
+    let empty = content.is_empty();
     let mut shown = use_signal(|| false);
     let mut instant = use_signal(|| false);
     let mut blocked = use_signal(|| false);

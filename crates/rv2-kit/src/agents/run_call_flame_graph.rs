@@ -34,6 +34,7 @@ use rv2_affect::segmented_control::{
 use rv2_affect::text_field::TextField;
 
 use crate::agents::single_run_status_card::format_mm_ss;
+use crate::internal::text::fnv1a64;
 use crate::internal::{
     KIT_CSS, class_list, focus_id, next_id, sleep, use_element_width, use_now_ms,
 };
@@ -53,10 +54,7 @@ pub use model::*;
 
 /// Stable id for a block's DOM element, so focus can be moved to it by block id.
 fn block_dom(prefix: &str, block: &str) -> String {
-    let hash = block.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
-        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
-    });
-    format!("{prefix}-b{hash:x}")
+    format!("{prefix}-b{:x}", fnv1a64(block))
 }
 
 fn commit<T: Clone + 'static>(

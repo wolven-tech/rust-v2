@@ -186,9 +186,8 @@ pub fn styles_are_current() -> Fallible {
 
     let mut stale = Vec::new();
     for sheet in styles::compile(Some(&scratch))? {
-        let committed = styles::committed(&root, sheet.app);
-        if std::fs::read(&committed).unwrap_or_default() != std::fs::read(&sheet.path)? {
-            stale.push(committed.display().to_string());
+        if std::fs::read(&sheet.committed).unwrap_or_default() != std::fs::read(&sheet.path)? {
+            stale.push(sheet.committed.display().to_string());
         }
     }
 
@@ -215,20 +214,18 @@ pub fn styles_are_current() -> Fallible {
 /// to apply broadly stops being an exception.
 const PREDECESSOR_OPT_OUT: &str = "predecessor-mention-ok";
 
-/// The marker a line may carry to opt out of [`no_hardcoded_hues`].
-///
-/// Same reasoning as [`PREDECESSOR_OPT_OUT`], and the scan's own test fixtures
-/// are the case that forced it: a test asserting that `bg-white` is reported
-/// has to contain the string `bg-white`.
-const HUE_OPT_OUT: &str = "hue-scan-ok";
+// The marker a line may carry to opt out of `no_hardcoded_hues`. Same reasoning
+// as `PREDECESSOR_OPT_OUT`, and the scan's own test fixtures are the case that
+// forced it: a test asserting that `bg-white` is reported has to contain the
+// string `bg-white`.
+use crate::kit_colours::OPT_OUT as HUE_OPT_OUT;
 
 /// No trace of the predecessor stack, anywhere, documentation included.
 ///
-/// This needed allow-listed exceptions while a migration binary existed to read
-/// the old database. It does not any more, so it is the strict form: zero
-/// matches, no exclusions beyond build output, this tool's own source (which
-/// necessarily contains the words it searches for), and any line explicitly
-/// marked with [`PREDECESSOR_OPT_OUT`].
+/// Zero matches in tracked files, except this tool's own source (which
+/// necessarily contains the words it searches for), the five upstream lines of
+/// `vendor/better-auth` listed below, and any line marked with
+/// [`PREDECESSOR_OPT_OUT`].
 pub fn no_predecessor() -> Fallible {
     let matches = git_grep(&[
         // Tracked files only: a local graph export, log or tracker store
@@ -348,10 +345,8 @@ pub fn wasm_boundary() -> Fallible {
     }
     run("cargo", &check)?;
 
-    // One `cargo tree` per app, not one per (app, crate) pair. The tree depends
-    // only on the app, so the nested loop this replaced ran the same two
-    // commands five times each — ten resolutions for two distinct answers, on
-    // every gate run.
+    // One `cargo tree` per app, not one per (app, crate) pair: the tree depends
+    // only on the app.
     for wasm_app in ["app", "web"] {
         let tree = capture(Command::new("cargo").args([
             "tree",

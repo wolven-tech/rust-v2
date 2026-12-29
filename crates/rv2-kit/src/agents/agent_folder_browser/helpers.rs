@@ -1,12 +1,9 @@
 use super::*;
+use crate::agents::overnight_run_digest::dom_slug;
 
 /// Unique per component instance: the `uid` prefixes every item id.
 pub(super) fn item_dom(uid: usize, id: &str) -> String {
-    let slug: String = id
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect();
-    format!("kit-afb-{uid}-{slug}")
+    format!("kit-afb-{uid}-{}", dom_slug(id))
 }
 
 pub(super) fn entry_id(entry: &FinderEntry) -> &str {
@@ -227,10 +224,7 @@ pub(super) fn view_of(
     };
     View {
         id: row.id.clone(),
-        dom: format!(
-            "{root}-{}",
-            row.id.replace(|c: char| !c.is_ascii_alphanumeric(), "-")
-        ),
+        dom: format!("{root}-{}", dom_slug(&row.id)),
         name: entry_name(entry).to_string(),
         label: label_of(entry),
         file,
@@ -334,18 +328,7 @@ pub(super) fn info_rows(entry: &FinderEntry) -> Vec<(&'static str, String)> {
     rows
 }
 
-/// Digits grouped in thousands: 51954 reads "51,954".
-pub fn format_count(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
-}
+pub use crate::internal::text::group_thousands as format_count;
 
 /// Bytes as "212 KB" or "1.4 MB".
 pub fn format_size(bytes: u64) -> String {

@@ -323,7 +323,7 @@ pub fn FileDropArea(
                 ("notes.md", 4_000),
             ];
             for (index, (name, size)) in samples.into_iter().enumerate() {
-                let mut progress = Signal::new(0.0_f64);
+                let progress = Signal::new(0.0_f64);
                 let item_id = format!("{demo_id}-demo-{index}");
                 let item = FileItem {
                     item_id: item_id.clone(),
@@ -343,10 +343,7 @@ pub fn FileDropArea(
                         task: None,
                     })
                 });
-                for step in 1..=10 {
-                    sleep(120).await;
-                    progress.set(step as f64 / 10.0);
-                }
+                run_simulated(progress).await;
                 set_state(entries, &item_id, ItemState::Done, None);
             }
         });
@@ -510,8 +507,7 @@ fn spawn_upload(
     progress: Signal<f64>,
 ) -> dioxus::core::Task {
     spawn(async move {
-        let started = clock_ms().await;
-        set_started(entries, &item_id, started);
+        mark_uploading(entries, &item_id, clock_ms().await);
         let request = UploadRequest {
             item_id: item_id.clone(),
             file,
@@ -526,17 +522,32 @@ fn spawn_upload(
 fn simulate_upload(
     entries: Signal<Vec<Entry>>,
     item_id: String,
-    mut progress: Signal<f64>,
+    progress: Signal<f64>,
 ) -> dioxus::core::Task {
     spawn(async move {
-        let started = clock_ms().await;
-        set_started(entries, &item_id, started);
-        for step in 1..=10 {
-            sleep(120).await;
-            progress.set(step as f64 / 10.0);
-        }
+        mark_uploading(entries, &item_id, clock_ms().await);
+        run_simulated(progress).await;
         set_state(entries, &item_id, ItemState::Done, None);
     })
+}
+
+async fn run_simulated(mut progress: Signal<f64>) {
+    for step in 1..=10 {
+        sleep(120).await;
+        progress.set(step as f64 / 10.0);
+    }
+}
+
+/// A queued row becomes Uploading once its handler is entered, so the row shows bytes and time
+/// left instead of "Starting" for the whole transfer.
+fn mark_uploading(mut entries: Signal<Vec<Entry>>, item_id: &str, started: Option<f64>) {
+    entries.with_mut(|list| {
+        for entry in list.iter_mut().filter(|e| e.item.item_id == item_id) {
+            entry.started_ms = started;
+            entry.item.item_state = ItemState::Uploading;
+            entry.item.error_text = None;
+        }
+    });
 }
 
 fn set_started(mut entries: Signal<Vec<Entry>>, item_id: &str, started: Option<f64>) {

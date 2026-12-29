@@ -12,7 +12,7 @@ pub fn strip_runtime(html: &str) -> Fallible<String> {
         );
     }
     let without_plain = replace_exact_scripts(html, "<script>", |_| String::new());
-    let without_modules = replace_module_scripts(&without_plain, String::new);
+    let without_modules = remove_module_scripts(&without_plain);
     // The staged release drops the runtime bundle, so a preload left behind costs
     // every page view a 404 and a console warning.
     let without_preloads = remove_script_preloads(&without_modules);
@@ -90,7 +90,7 @@ fn replace_exact_scripts(
     output
 }
 
-fn replace_module_scripts(html: &str, replacement: impl Fn() -> String) -> String {
+fn remove_module_scripts(html: &str) -> String {
     let marker = "<script type=\"module\"";
     let mut output = String::with_capacity(html.len());
     let mut remaining = html;
@@ -105,7 +105,6 @@ fn replace_module_scripts(html: &str, replacement: impl Fn() -> String) -> Strin
             output.push_str(&remaining[start..]);
             return output;
         };
-        output.push_str(&replacement());
         remaining = &body[end + "</script>".len()..];
     }
     output.push_str(remaining);

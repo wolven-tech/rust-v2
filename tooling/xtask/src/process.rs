@@ -63,7 +63,7 @@ pub fn run_with_deadline(command: &mut Command, deadline: Duration) -> Fallible 
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit());
-    let status = supervise(command, deadline, &shown)?;
+    let status = supervise_with(command, deadline, &shown, |_| {})?;
     if !status.success() {
         return Err(format!("`{shown}` failed: {status}").into());
     }
@@ -108,10 +108,6 @@ fn drain(mut pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8
         let _ = pipe.read_to_end(&mut bytes);
         bytes
     })
-}
-
-fn supervise(command: &mut Command, deadline: Duration, shown: &str) -> Result<ExitStatus, String> {
-    supervise_with(command, deadline, shown, |_| {})
 }
 
 fn supervise_with(

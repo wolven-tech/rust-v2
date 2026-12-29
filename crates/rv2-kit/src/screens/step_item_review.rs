@@ -126,10 +126,7 @@ pub fn format_duration(ms: u64) -> String {
 
 /// A bar's width in percent of the step's longest activity.
 pub fn bar_percent(duration_ms: u64, longest_ms: u64) -> f64 {
-    if longest_ms == 0 {
-        return 0.0;
-    }
-    (duration_ms as f64 / longest_ms as f64 * 100.0).clamp(0.0, 100.0)
+    crate::blocks::run_tree_inspector::bar_percent(duration_ms as f64, longest_ms as f64)
 }
 
 /// The status word a tab and a summary show.
@@ -265,10 +262,6 @@ fn push_run(out: &mut Vec<(String, String)>, removed: &mut Vec<String>, added: &
 /// The inline style that sizes an activity bar against the step's longest activity.
 pub fn bar_style(duration_ms: u64, longest_ms: u64) -> String {
     format!("width: {:.1}%;", bar_percent(duration_ms, longest_ms))
-}
-
-fn item_key_now(selected: Signal<Option<String>>) -> Option<String> {
-    selected.peek().clone()
 }
 
 fn step_at<'a>(data: &'a [Step], key: &str) -> Option<&'a Step> {
@@ -413,7 +406,11 @@ pub fn StepItemReview(
 
     let root_width = use_element_width(base.clone());
 
+    let mut stream = use_signal(|| None::<dioxus::core::Task>);
     use_effect(use_reactive((&answer,), move |(text,)| {
+        if let Some(previous) = stream.write().take() {
+            previous.cancel();
+        }
         let Some(text) = text else {
             return;
         };
@@ -428,14 +425,14 @@ pub fn StepItemReview(
         }
         let words = text.split_whitespace().count();
         revealed.set(0);
-        spawn(async move {
+        stream.set(Some(spawn(async move {
             for word in 1..=words {
                 revealed.set(word);
                 sleep(WORD_MS).await;
             }
             draft.set(String::new());
             announce.set(format!("Answer: {text}"));
-        });
+        })));
     }));
 
     let narrow = is_narrow(root_width);
@@ -613,7 +610,7 @@ pub fn StepItemReview(
                                 onclick: {
                                     let data = data.clone();
                                     move |_| {
-                                        open_step(&data, index, item_key_now(selected), active, selected, why_open, compare);
+                                        open_step(&data, index, selected.peek().clone(), active, selected, why_open, compare);
                                         mobile_detail.set(false);
                                     }
                                 },
@@ -631,14 +628,14 @@ pub fn StepItemReview(
                                         if let Some(target) = target {
                                             e.prevent_default();
                                             let target = target.min(data.len().saturating_sub(1));
-                                            open_step(&data, target, item_key_now(selected), active, selected, why_open, compare);
+                                            open_step(&data, target, selected.peek().clone(), active, selected, why_open, compare);
                                             focus_after_frame(&tab_id(&base, target));
                                         }
                                     }
                                 },
                                 span { dir: "auto", "{tab.label}" }
                                 span { class: "kit-sir__tab-status",
-                                    if tab.status == StepStatus::NeedsFix { "needs a fix" } else { "done" }
+                                    {step_status_word(tab.status)}
                                 }
                             }
                         }
@@ -860,7 +857,7 @@ pub fn StepItemReview(
                                                         if let Some(note) = &act.note {
                                                             p { class: "kit-sir__act-note", dir: "auto", "{note}" }
                                                         }
-                                                        if act.why.is_some() {
+                                                        if let Some(reason) = act.why.clone() {
                                                             button {
                                                                 id: "{base}-why-{row}",
                                                                 class: "kit-sir__why",
@@ -878,9 +875,7 @@ pub fn StepItemReview(
                                                                 "Why"
                                                             }
                                                             if why_open() == Some(row) {
-                                                                if let Some(reason) = &act.why {
-                                                                    p { id: "{base}-why-text-{row}", class: "kit-sir__why-text", dir: "auto", "{reason}" }
-                                                                }
+                                                                p { id: "{base}-why-text-{row}", class: "kit-sir__why-text", dir: "auto", "{reason}" }
                                                             }
                                                         }
                                                     }
@@ -905,19 +900,25 @@ pub fn StepItemReview(
                                             div { class: "kit-sir__ph kit-sir__ph--block", "aria-hidden": "true" }
                                         } else if comparing {
                                             if let Some(previous) = item.previous_output.clone() {
-                                                div { class: "kit-sir__compare",
-                                                    p { class: "kit-sir__body", dir: "auto",
-                                                        for part in word_diff(&previous.body, &item.output.body) {
-                                                            match part {
-                                                                DiffPart::Same(word) => rsx! { span { "{word} " } },
-                                                                DiffPart::Removed(word) => rsx! { del { class: "kit-sir__del", "{word} " } },
-                                                                DiffPart::Added(word) => rsx! { ins { class: "kit-sir__ins", "{word} " } },
+                                                {
+                                                    let parts = word_diff(&previous.body, &item.output.body);
+                                                    let runs = changed_runs(&parts);
+                                                    rsx! {
+                                                        div { class: "kit-sir__compare",
+                                                            p { class: "kit-sir__body", dir: "auto",
+                                                                for part in parts {
+                                                                    match part {
+                                                                        DiffPart::Same(word) => rsx! { span { "{word} " } },
+                                                                        DiffPart::Removed(word) => rsx! { del { class: "kit-sir__del", "{word} " } },
+                                                                        DiffPart::Added(word) => rsx! { ins { class: "kit-sir__ins", "{word} " } },
+                                                                    }
+                                                                }
+                                                            }
+                                                            p { class: "kit-sir__size", "Previous run {previous_run}: {previous.size_label}; now {item.output.size_label}" }
+                                                            for (old, new) in runs {
+                                                                p { class: "kit-sr", "Changed from {old} to {new}" }
                                                             }
                                                         }
-                                                    }
-                                                    p { class: "kit-sir__size", "Previous run {previous_run}: {previous.size_label}; now {item.output.size_label}" }
-                                                    for (old, new) in changed_runs(&word_diff(&previous.body, &item.output.body)) {
-                                                        p { class: "kit-sr", "Changed from {old} to {new}" }
                                                     }
                                                 }
                                             }

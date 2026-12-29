@@ -197,35 +197,22 @@ pub fn DecisionQueue(
             .and_then(|id| all.iter().find(|r| r.id == *id))
             .cloned();
         let key = event.key();
+        let delta = match &key {
+            Key::ArrowDown => Some(1),
+            Key::ArrowUp => Some(-1),
+            Key::Character(c) if c == "j" || c == "J" => Some(1),
+            Key::Character(c) if c == "k" || c == "K" => Some(-1),
+            _ => None,
+        };
+        if let Some(delta) = delta {
+            event.prevent_default();
+            if let Some(i) = step_index(list.len(), current, delta) {
+                selected.set(list.get(i).cloned());
+                picked.set(None);
+            }
+            return;
+        }
         match key {
-            Key::Character(ref c) if c == "j" || c == "J" => {
-                event.prevent_default();
-                if let Some(i) = step_index(list.len(), current, 1) {
-                    selected.set(list.get(i).cloned());
-                    picked.set(None);
-                }
-            }
-            Key::Character(ref c) if c == "k" || c == "K" => {
-                event.prevent_default();
-                if let Some(i) = step_index(list.len(), current, -1) {
-                    selected.set(list.get(i).cloned());
-                    picked.set(None);
-                }
-            }
-            Key::ArrowDown => {
-                event.prevent_default();
-                if let Some(i) = step_index(list.len(), current, 1) {
-                    selected.set(list.get(i).cloned());
-                    picked.set(None);
-                }
-            }
-            Key::ArrowUp => {
-                event.prevent_default();
-                if let Some(i) = step_index(list.len(), current, -1) {
-                    selected.set(list.get(i).cloned());
-                    picked.set(None);
-                }
-            }
             Key::ArrowRight if current_tab == Tab::Open => {
                 event.prevent_default();
                 tab.set(Tab::Done);
@@ -272,10 +259,12 @@ pub fn DecisionQueue(
                         let option_id = picked()
                             .and_then(|i| req.option_list.get(i))
                             .map(|o| o.id.clone());
-                        let answer = match req.request_kind {
-                            RequestKind::Approval => Some(AnswerValue::Approve),
-                            kind => answer_for(kind, option_id.as_deref(), &reply(), None),
-                        };
+                        let answer = answer_for(
+                            req.request_kind,
+                            option_id.as_deref(),
+                            &reply(),
+                            Some(true),
+                        );
                         if let Some(value) = answer {
                             send(
                                 &req.id,

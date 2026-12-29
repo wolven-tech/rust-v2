@@ -18,7 +18,7 @@ use rv2_affect::email_draft::{
 };
 use rv2_affect::message_actions::{
     MessageActionKey, MessageActions, MessageText, announcement, clamp_index, feedback_reason,
-    speak_duration_ms, unique_actions as unique_message_actions, version_count,
+    speak_duration_ms, unique_actions as unique_message_actions,
 };
 use rv2_affect::notification_stack::{
     Notice, NoticePattern, NotificationStack, PEEK, card_depth, card_scale, card_y, ray_end,
@@ -549,7 +549,6 @@ fn message_action_helpers_bound_their_inputs() {
         unique_message_actions(&[MessageActionKey::Speak, MessageActionKey::Speak]),
         [MessageActionKey::Speak]
     );
-    assert_eq!(version_count(0), 1);
     assert_eq!(clamp_index(5, 3), 2);
     assert_eq!(speak_duration_ms(None, None), 2600);
     assert_eq!(
@@ -814,4 +813,29 @@ fn change_summary_renders_each_row_with_its_tone() {
     assert!(html.contains("data-tone=\"good\""));
     assert!(html.contains("Up 6% to 18.2K"));
     assert!(html.contains("This week"));
+}
+
+#[test]
+fn short_count_promotes_a_count_that_rounds_up_to_the_next_unit() {
+    assert_eq!(short_count(999_600_000), "1B");
+    assert_eq!(short_count(999_960), "1M");
+}
+
+#[test]
+fn next_folded_skips_a_decision_added_after_mount_that_renders_open() {
+    let decisions = vec![
+        decision("a", false),
+        decision("new", false),
+        decision("c", true),
+    ];
+    let states = initial_state(&[decision("a", false), decision("c", true)]);
+    assert_eq!(next_folded(&decisions, &states, "a"), Some("c"));
+}
+
+#[test]
+fn reply_ids_stay_unique_when_the_clock_reads_zero() {
+    assert_ne!(
+        rv2_affect::comment_thread::reply_id(0),
+        rv2_affect::comment_thread::reply_id(0)
+    );
 }

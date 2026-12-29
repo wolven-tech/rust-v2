@@ -18,6 +18,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text;
 use crate::internal::{KIT_CSS, focus_after_frame, sleep};
 
 const CSS: Asset = asset!("/assets/agent-spend-overview.css");
@@ -117,23 +118,14 @@ pub fn format_money(amount: f64, code: &str) -> String {
     let sign = if amount < 0.0 { "-" } else { "" };
     let fixed = format!("{:.2}", amount.abs());
     let (whole, cents) = fixed.split_once('.').unwrap_or((fixed.as_str(), "00"));
-    let grouped = group_thousands(whole);
+    let grouped = whole
+        .parse::<u64>()
+        .map_or_else(|_| whole.to_string(), text::group_thousands);
     if symbol.is_empty() {
         format!("{sign}{grouped}.{cents} {code}")
     } else {
         format!("{sign}{symbol}{grouped}.{cents}")
     }
-}
-
-fn group_thousands(digits: &str) -> String {
-    let mut grouped = String::new();
-    for (index, digit) in digits.chars().enumerate() {
-        if index > 0 && (digits.len() - index).is_multiple_of(3) {
-            grouped.push(',');
-        }
-        grouped.push(digit);
-    }
-    grouped
 }
 
 /// Running total by day.
@@ -556,8 +548,6 @@ pub fn AgentSpendOverview(
     let panel_day_span = format!("Day 1 to day {}", panel_bars.len());
     let attention_list = attention_items.clone();
     let currency = currency_code.clone();
-    let projects_currency = currency_code.clone();
-    let models_currency = currency_code.clone();
     let spent_label = format!("Spent in {month_label}");
     let week_label = format!("Usage, {month_label}");
 
@@ -667,37 +657,28 @@ pub fn AgentSpendOverview(
                                     }
                                 }
                             }
-                            if tab() == EntryKind::Project {
-                                BreakdownList {
-                                    heading: "Projects",
-                                    rows: projects,
-                                    kind: EntryKind::Project,
-                                    total: project_total,
-                                    code: projects_currency,
-                                    selected: picked.clone(),
-                                    on_pick: move |(kind, id): (EntryKind, String)| {
-                                        selected.set(Some((kind, id.clone())));
-                                        panel_open.set(true);
-                                        if let Some(handler) = on_select {
-                                            handler.call((kind, id));
-                                        }
-                                    },
-                                }
-                            } else {
-                                BreakdownList {
-                                    heading: "Models",
-                                    rows: models,
-                                    kind: EntryKind::Model,
-                                    total: model_total,
-                                    code: models_currency,
-                                    selected: picked.clone(),
-                                    on_pick: move |(kind, id): (EntryKind, String)| {
-                                        selected.set(Some((kind, id.clone())));
-                                        panel_open.set(true);
-                                        if let Some(handler) = on_select {
-                                            handler.call((kind, id));
-                                        }
-                                    },
+                            {
+                                let (heading, rows, kind, total) = if tab() == EntryKind::Project {
+                                    ("Projects", projects, EntryKind::Project, project_total)
+                                } else {
+                                    ("Models", models, EntryKind::Model, model_total)
+                                };
+                                rsx! {
+                                    BreakdownList {
+                                        heading,
+                                        rows,
+                                        kind,
+                                        total,
+                                        code: currency_code.clone(),
+                                        selected: picked.clone(),
+                                        on_pick: move |(kind, id): (EntryKind, String)| {
+                                            selected.set(Some((kind, id.clone())));
+                                            panel_open.set(true);
+                                            if let Some(handler) = on_select {
+                                                handler.call((kind, id));
+                                            }
+                                        },
+                                    }
                                 }
                             }
                         }

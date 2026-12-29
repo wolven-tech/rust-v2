@@ -253,7 +253,14 @@ pub fn AiWorkspaceHome(
                     custom_footer: footer,
                 }
             }
-            if is_empty {
+            if is_loading {
+                div { class: "kit-home__board", "aria-busy": "true",
+                    Skeleton { width: "100%", height: "180px" }
+                    Skeleton { width: "100%", height: "180px" }
+                    Skeleton { width: "100%", height: "180px" }
+                    Skeleton { width: "100%", height: "180px" }
+                }
+            } else if is_empty {
                 section { class: "kit-home__empty",
                     h2 { class: "kit-home__empty-title", "Nothing here yet" }
                     p { class: "kit-home__empty-line", "Chats, usage and files you make will appear here." }
@@ -262,13 +269,6 @@ pub fn AiWorkspaceHome(
                         label: "Start a chat",
                         onclick: focus_composer,
                     }
-                }
-            } else if is_loading {
-                div { class: "kit-home__board", "aria-busy": "true",
-                    Skeleton { width: "100%", height: "180px" }
-                    Skeleton { width: "100%", height: "180px" }
-                    Skeleton { width: "100%", height: "180px" }
-                    Skeleton { width: "100%", height: "180px" }
                 }
             } else {
                 div { class: "kit-home__board",

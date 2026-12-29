@@ -285,18 +285,9 @@ fn no_banner_while_the_connection_is_up() {
     assert!(!html.contains("kit-ot__banner"));
 }
 
-fn failed_and_streaming_app() -> Element {
-    rsx! {
-        OrchestratorThread {
-            message_list: thread_messages(),
-            clock_ms: Some(1_795_219_200_000),
-        }
-    }
-}
-
 #[test]
 fn failed_message_offers_retry_and_a_streaming_answer_is_marked_busy() {
-    let html = render(failed_and_streaming_app);
+    let html = render(online_app);
     assert!(html.contains("Not sent"));
     assert!(html.contains(">Retry<"));
     assert!(html.contains("data-streaming=\"true\""));

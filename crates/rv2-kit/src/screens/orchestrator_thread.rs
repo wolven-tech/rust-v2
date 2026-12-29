@@ -23,7 +23,7 @@
 //! transcription are the host's; `on_voice_clip` reports the length of the clip.
 //! Design choice: a streaming answer reveals word by word only where the browser
 //! allows motion; otherwise the text shows whole.
-//! Not implemented: the reconnect countdown. A reconnecting state shows its text only.
+//! Design choice: while reconnecting, the banner counts down to the host's `retry_at_ms`.
 
 use dioxus::html::FileData;
 use dioxus::prelude::*;
@@ -231,7 +231,7 @@ fn dispatch(
 
 /// An answer that reveals word by word while it streams.
 #[component]
-fn StreamedText(text: String, streaming: bool) -> Element {
+fn StreamedText(text: String) -> Element {
     let mut shown = use_signal(|| 0usize);
     let mut motion = use_signal(|| false);
     let mut total = use_signal(|| 0usize);
@@ -255,7 +255,7 @@ fn StreamedText(text: String, streaming: bool) -> Element {
             }
         })
     });
-    let visible = if streaming && motion() {
+    let visible = if motion() {
         reveal_prefix(&text, shown())
     } else {
         text.as_str()
@@ -578,7 +578,7 @@ pub fn OrchestratorThread(
                                                             match part {
                                                                 Part::Text(text) => {
                                                                     if is_streaming {
-                                                                        rsx! { StreamedText { key: "{part_key}", text: text, streaming: true } }
+                                                                        rsx! { StreamedText { key: "{part_key}", text: text } }
                                                                     } else {
                                                                         rsx! { p { key: "{part_key}", class: "kit-ot__text", "{text}" } }
                                                                     }
@@ -800,22 +800,17 @@ pub fn OrchestratorThread(
                             "aria-label": "{dock_label}",
                             onkeydown: move |event: KeyboardEvent| {
                                 let count = docked_key_count;
-                                if count == 0 {
-                                    if event.key() == Key::Escape {
-                                        if let Some(handler) = on_later {
-                                            handler.call(later_id.clone());
-                                        }
+                                if event.key() == Key::Escape {
+                                    if let Some(handler) = on_later {
+                                        handler.call(later_id.clone());
                                     }
+                                    return;
+                                }
+                                if count == 0 {
                                     return;
                                 }
                                 let current = highlight().min(count - 1);
                                 let next = match event.key() {
-                                    Key::Escape => {
-                                        if let Some(handler) = on_later {
-                                            handler.call(later_id.clone());
-                                        }
-                                        return;
-                                    }
                                     Key::ArrowDown | Key::ArrowRight => (current + 1) % count,
                                     Key::ArrowUp | Key::ArrowLeft => (current + count - 1) % count,
                                     Key::Home => 0,

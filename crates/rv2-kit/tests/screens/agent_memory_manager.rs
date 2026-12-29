@@ -141,16 +141,6 @@ fn panel_for_the_selected_memory_lists_text_applies_source_usage_then_forget() {
 }
 
 #[test]
-fn to_review_lists_exactly_the_flagged_memories() {
-    let flagged: Vec<String> = fixture()
-        .into_iter()
-        .filter(|m| m.is_pending_review)
-        .map(|m| m.id)
-        .collect();
-    assert_eq!(flagged, vec!["m3".to_string(), "m12".to_string()]);
-}
-
-#[test]
 fn remember_line_is_closed_and_no_undo_notice_at_rest() {
     let html = render(rest_app);
     assert!(!html.contains("kit-amm__remember\""));
@@ -212,4 +202,13 @@ fn memory_count_text_is_singular_for_one() {
     assert_eq!(memory_noun(1), "memory");
     assert_eq!(memory_noun(0), "memories");
     assert_eq!(memory_noun(3), "memories");
+}
+
+#[test]
+fn a_remembered_memory_never_reuses_an_id_after_a_forget_or_a_double_submit() {
+    use rv2_kit::screens::agent_memory_manager::new_memory_id;
+    let after_forget = vec![memory("new-2", "Kept from before", None, false)];
+    assert_ne!(new_memory_id(&after_forget, 0), "new-2");
+    let list = fixture();
+    assert_ne!(new_memory_id(&list, 0), new_memory_id(&list, 1));
 }

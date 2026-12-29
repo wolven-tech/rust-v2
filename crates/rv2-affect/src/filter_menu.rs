@@ -11,23 +11,9 @@ use dioxus::prelude::*;
 
 use crate::dom::{class_list, next_id};
 use crate::pagination::group_digits;
-use crate::popover::{listen, listen_js};
+use crate::popover::{glide_js, listen, listen_js};
 
 const CSS: Asset = asset!("/assets/filter-menu.css");
-
-/// Keeps the chip box as tall as its content, and animates that height from the second frame on.
-const SMOOTH: &str = r#"
-const outer = document.getElementById("__OUTER__");
-const inner = document.getElementById("__INNER__");
-if (outer && inner) {
-  const sync = () => {
-    outer.style.height = inner.offsetHeight + "px";
-  };
-  sync();
-  new ResizeObserver(sync).observe(inner);
-  requestAnimationFrame(() => outer.setAttribute("data-smooth", ""));
-}
-"#;
 
 #[derive(Clone, PartialEq)]
 pub struct FilterOption {
@@ -184,9 +170,7 @@ pub fn FilterMenu(
     let fit_owner = format!("ui-fmc-{uid}-fit");
     let mut fit = use_signal(|| usize::MAX);
     let groups_id = format!("ui-fmc-{uid}-groups");
-    let smooth_script = SMOOTH
-        .replace("__OUTER__", &outer_id)
-        .replace("__INNER__", &inner_id);
+    let smooth_script = glide_js(&outer_id, &inner_id);
     use_effect(move || {
         document::eval(&smooth_script);
     });
@@ -237,14 +221,7 @@ pub fn FilterMenu(
                     ctx.move_to(format!("g:{gi}"));
                 }
             }
-            Key::Enter => {
-                let Some(row) = keys.get(at.max(0) as usize).copied().filter(|_| at >= 0) else {
-                    return;
-                };
-                event.prevent_default();
-                ctx.activate(&key_groups, &key_picked, row);
-            }
-            Key::Character(ref ch) if ch.as_str() == " " => {
+            ref key if *key == Key::Enter || *key == Key::Character(" ".to_string()) => {
                 let Some(row) = keys.get(at.max(0) as usize).copied().filter(|_| at >= 0) else {
                     return;
                 };

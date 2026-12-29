@@ -13,10 +13,10 @@ use std::collections::BTreeSet;
 use dioxus::prelude::*;
 
 use crate::dom::{class_list, next_id, sleep};
+use crate::illustrations::integration_grid::PETAL;
 
 const CSS: Asset = asset!("/assets/integration-beam.css");
 const SPRITE: &str = include_str!("../../assets/integration-beam.svg");
-const PETAL: &str = "M24 24C17.6 19.6 16.4 9.4 24 3.5C31.6 9.4 30.4 19.6 24 24Z";
 /// How long a tool's tooltip stays up after a tap, in ms.
 const FLASH_MS: u32 = 1400;
 
@@ -255,15 +255,7 @@ pub struct BeamCenter {
 
 /// The sprite's symbol with this id, as inner SVG markup.
 fn symbol(id: &str) -> &'static str {
-    let needle = format!("<symbol id=\"{id}\"");
-    let Some(start) = SPRITE.find(&needle) else {
-        return "";
-    };
-    let body = start + SPRITE[start..].find('>').unwrap_or(0) + 1;
-    let end = SPRITE[body..]
-        .find("</symbol>")
-        .map_or(body, |offset| body + offset);
-    &SPRITE[body..end]
+    crate::illustrations::agent_team::sprite_symbol(SPRITE, id)
 }
 
 fn brand(id: &str) -> Element {
@@ -483,7 +475,7 @@ pub fn IntegrationBeam(
                     }
                 }
                 for i in 0..total {
-                    path { key: "{i}", class: "ui-ibm__line", "data-off": offset_attr(off(), i), "data-focus": (focus() == Some(i)).then_some("") }
+                    path { key: "{i}", class: "ui-ibm__line", "data-off": off.read().contains(&i).then_some(""), "data-focus": (focus() == Some(i)).then_some("") }
                 }
                 for i in 0..total {
                     g { key: "{i}", class: "ui-ibm__pulse", "data-focus": (focus() == Some(i)).then_some(""),
@@ -511,8 +503,4 @@ pub fn IntegrationBeam(
             span { class: "ui-ibm__sr", "aria-live": "polite", "{announce}" }
         }
     }
-}
-
-fn offset_attr(off: BTreeSet<usize>, index: usize) -> Option<&'static str> {
-    off.contains(&index).then_some("")
 }

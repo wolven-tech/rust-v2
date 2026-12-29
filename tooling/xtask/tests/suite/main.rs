@@ -6,6 +6,7 @@ mod actions;
 mod ci_state;
 mod cloudflare;
 mod collection_art;
+mod common;
 mod compose;
 mod core_version;
 mod discovery;

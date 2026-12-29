@@ -298,6 +298,14 @@ struct LeadView {
     tab: &'static str,
 }
 
+/// `amount` written by the host's formatter, or as dollars to two places.
+fn format_money(format_spend: Option<Callback<f64, String>>, amount: f64) -> String {
+    match format_spend {
+        Some(format) => format.call(amount),
+        None => format!("${amount:.2}"),
+    }
+}
+
 #[component]
 pub fn WorkerFleetPanel(
     #[props(default = "Agents".to_string(), into)] heading: String,
@@ -321,10 +329,7 @@ pub fn WorkerFleetPanel(
 
     let open = expanded();
     let totals = fleet_totals(&lead_agents);
-    let money = |amount: f64| match format_spend {
-        Some(format) => format.call(amount),
-        None => format!("${amount:.2}"),
-    };
+    let money = |amount: f64| format_money(format_spend, amount);
     let spend_text = money(totals.spend);
     let agents_text = format!("{} agents", totals.agents);
     let subs_text = format!("{} sub-agents", totals.sub_agents);
@@ -473,6 +478,7 @@ pub fn WorkerFleetPanel(
                                         work_open: work_open,
                                         on_pick: on_pick,
                                         on_respond: on_respond,
+                                        format_spend: format_spend,
                                         id_prefix: id.clone(),
                                     }
                                 }
@@ -492,6 +498,7 @@ fn SubAgentTree(
     work_open: Signal<Option<String>>,
     on_pick: Option<EventHandler<SubAgent>>,
     on_respond: Option<EventHandler<(SubAgent, RespondAction)>>,
+    format_spend: Option<Callback<f64, String>>,
     id_prefix: String,
 ) -> Element {
     let tree_label = format!("Sub-agents of {}", lead.name);
@@ -504,6 +511,7 @@ fn SubAgentTree(
                     work_open: work_open,
                     on_pick: on_pick,
                     on_respond: on_respond,
+                    format_spend: format_spend,
                     id_prefix: id_prefix.clone(),
                     nested: false,
                 }
@@ -521,6 +529,7 @@ fn SubAgentNode(
     work_open: Signal<Option<String>>,
     on_pick: Option<EventHandler<SubAgent>>,
     on_respond: Option<EventHandler<(SubAgent, RespondAction)>>,
+    format_spend: Option<Callback<f64, String>>,
     id_prefix: String,
     nested: bool,
 ) -> Element {
@@ -542,6 +551,7 @@ fn SubAgentNode(
     let target = sub.clone();
     let name = format!("{}, {}", sub.name, sub.state.word());
     let hue = format!("--kit-wfp-hue: {}", accent_hue(&sub.id));
+    let spend_text = sub.spend.map(|amount| format_money(format_spend, amount));
     rsx! {
         span { class: "kit-wfp__rail", "aria-hidden": "true" }
         div { class: class, role: "treeitem", "data-state": sub.state.as_str(), "aria-label": "{name}", style: "{hue}",
@@ -571,7 +581,9 @@ fn SubAgentNode(
                     span { class: "kit-wfp__sub-assignment", {sub.assignment.clone()} }
                 }
                 div { class: "kit-wfp__sub-footer",
-                    span { class: "kit-wfp__sub-spend", {format!("${:.2}", sub.spend.unwrap_or(0.0))} }
+                    if let Some(spend) = spend_text {
+                        span { class: "kit-wfp__sub-spend", {spend} }
+                    }
                     if let Some(step) = step {
                         span { class: "kit-wfp__sub-step", {step} }
                     }
@@ -618,6 +630,7 @@ fn SubAgentNode(
                             work_open: work_open,
                             on_pick: on_pick,
                             on_respond: on_respond,
+                            format_spend: format_spend,
                             id_prefix: id_prefix.clone(),
                             nested: true,
                         }

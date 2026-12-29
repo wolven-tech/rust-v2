@@ -127,13 +127,5 @@ pub fn format_count(count: i64, max: i64) -> String {
 
 /// Groups a non-negative number's digits in threes: `1234567` → `1,234,567`.
 pub fn group_thousands(value: i64) -> String {
-    let digits = value.max(0).to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (idx, ch) in digits.chars().enumerate() {
-        if idx > 0 && (digits.len() - idx).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
+    crate::dom::group_digit_str(&value.max(0).to_string())
 }

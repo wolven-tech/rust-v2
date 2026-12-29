@@ -180,6 +180,21 @@ pub fn tree_order(agents: &[RunAgent]) -> Vec<String> {
     out
 }
 
+/// The card's level in the tree, 1 for a root agent. A parent chain that loops or names a
+/// missing agent stops counting there rather than spinning.
+pub fn tree_level(agents: &[RunAgent], id: &str) -> usize {
+    let mut level = 1;
+    let mut current = agents.iter().find(|a| a.id == id);
+    while let Some(parent) = current.and_then(|a| a.parent_id.as_deref()) {
+        current = agents.iter().find(|a| a.id == parent);
+        if current.is_none() || level > agents.len() {
+            break;
+        }
+        level += 1;
+    }
+    level
+}
+
 /// The parent of the hovered card: its parent's child lines light up with the hovered card's.
 pub fn parent_of_hovered(agents: &[RunAgent], hovered: Option<&str>) -> Option<String> {
     let id = hovered?;
@@ -201,10 +216,6 @@ impl Expansion {
         }
         set.set(next);
     }
-}
-
-fn focus_card(id: &str) {
-    focus_id_quiet(id);
 }
 
 fn card_dom(agent: &str) -> String {
@@ -249,6 +260,7 @@ fn AgentNode(
         .cloned()
         .collect();
     let dom = card_dom(&agent.id);
+    let level = tree_level(&agents, &agent.id);
     let toggle_id = agent.id.clone();
     let key_id = agent.id.clone();
     let elapsed = duration_label(agent.elapsed_secs);
@@ -260,7 +272,7 @@ fn AgentNode(
     let prev = me.checked_sub(1).map(|i| order[i].clone());
     let next = order.get(me + 1).cloned();
     rsx! {
-        li { key: "{agent.id}", role: "treeitem", "aria-level": "1", "aria-label": "{agent.name}",
+        li { key: "{agent.id}", role: "treeitem", "aria-level": "{level}", "aria-label": "{agent.name}",
             "aria-expanded": if open { "true" } else { "false" },
             div { class: "kit-rti__card", "data-status": agent.status.label().to_lowercase(),
                 "data-link": link,
@@ -281,7 +293,7 @@ fn AgentNode(
                         };
                         if let Some(target) = target {
                             e.prevent_default();
-                            focus_card(&card_dom(&target));
+                            focus_id_quiet(&card_dom(&target));
                         }
                         if e.key() == Key::ArrowRight && !open {
                             e.prevent_default();

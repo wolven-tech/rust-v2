@@ -122,13 +122,7 @@ pub enum NavKey {
 
 /// `m:ss`, with hours in front past one hour. A negative time reads as zero.
 pub fn clock_text(ms: i64) -> String {
-    let total = ms.max(0) / 1000;
-    let (h, m, s) = (total / 3600, total / 60 % 60, total % 60);
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
+    crate::internal::text::clock_secs(ms.max(0) as u64 / 1000)
 }
 
 /// Column indices of an exchange's sender and receiver, or `None` when either
