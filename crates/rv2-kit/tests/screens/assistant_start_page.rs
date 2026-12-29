@@ -1,9 +1,8 @@
-//! Lane screens-a: SSR and pure-logic tests for the assistant and workspace screens.
-
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::screens::assistant_start_page::{
-    OutputKind as StartOutputKind, active_after_close, can_send, send_text, tab_after_move,
+    AssistantStartPage, ConnectedApp, Suggestion, ToolChip, active_after_close,
+    active_index_after_close, can_send, send_text, tab_after_move,
 };
 
 #[test]
@@ -16,7 +15,19 @@ fn start_page_send_and_tab_rules() {
     assert_eq!(active_after_close(1, 3), 1);
     assert_eq!(active_after_close(2, 3), 1);
     assert_eq!(active_after_close(0, 1), 0);
-    let _kind = StartOutputKind::Folder;
+}
+
+#[test]
+fn closing_an_inactive_tab_keeps_the_active_tab_selected() {
+    assert_eq!(active_index_after_close(2, 0, 3), 0, "close C while on A");
+    assert_eq!(active_index_after_close(0, 2, 3), 1, "close A while on C");
+}
+
+#[test]
+fn closing_the_active_tab_selects_its_neighbour() {
+    assert_eq!(active_index_after_close(1, 1, 3), 1);
+    assert_eq!(active_index_after_close(2, 2, 3), 1);
+    assert_eq!(active_index_after_close(0, 0, 1), 0);
 }
 
 fn start_app() -> Element {
@@ -36,9 +47,6 @@ fn start_page_greets_and_offers_connect_apps_when_none_are_connected() {
 }
 
 fn start_rest_app() -> Element {
-    use rv2_kit::screens::assistant_start_page::{
-        AssistantStartPage, ConnectedApp, Suggestion, ToolChip,
-    };
     let chip = |id: &str, label: &str| ToolChip {
         id: id.into(),
         entry_label: label.into(),
@@ -104,7 +112,6 @@ fn start_page_composer_footer_shows_folder_mode_and_app_marks_without_names() {
 }
 
 fn start_open_app() -> Element {
-    use rv2_kit::screens::assistant_start_page::{AssistantStartPage, Suggestion};
     rsx! {
         AssistantStartPage {
             greeting_text: "Good afternoon",

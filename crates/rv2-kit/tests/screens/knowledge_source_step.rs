@@ -3,7 +3,7 @@ use crate::domains;
 use dioxus::prelude::*;
 use rv2_kit::screens::knowledge_source_step::{
     KnowledgeSourceStep, SourceStatus, can_continue as knowledge_can_continue, clean_domain,
-    count_line, split_entries, step_state,
+    count_line, next_status, split_entries, step_state,
 };
 
 fn knowledge_at_rest() -> Element {
@@ -66,7 +66,6 @@ fn knowledge_preview_is_a_sketch_with_one_question_and_one_answer_bubble() {
 
 #[test]
 fn next_status_cycles_queued_learning_ready() {
-    use rv2_kit::screens::knowledge_source_step::{SourceStatus, next_status};
     assert_eq!(next_status(SourceStatus::Queued), SourceStatus::Learning);
     assert_eq!(next_status(SourceStatus::Learning), SourceStatus::Ready);
     assert_eq!(next_status(SourceStatus::Ready), SourceStatus::Queued);

@@ -8,7 +8,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/trust-level-selector.css");
 
@@ -124,11 +124,7 @@ pub fn TrustLevelSelector(
     let (runs, asks) = group_counts(&capabilities, level, &pins);
     let announcement = level_announcement(level, runs, asks);
     let level_description = LEVEL_DESCRIPTIONS[usize::from(level)];
-    let root_class = if root_class.is_empty() {
-        "kit-tls".to_string()
-    } else {
-        format!("kit-tls {root_class}")
-    };
+    let root_class = class_list("kit-tls", &root_class);
     let count_line = format!("{runs} run without confirmation, {asks} need confirmation");
     let empty = capabilities.is_empty();
     let level_items: Vec<(u8, &'static str)> = (0..3_u8)

@@ -1,4 +1,4 @@
-use crate::common::render;
+use crate::common::{css_rule, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::connected_apps_catalogue::{
     App, ConnectedAppsCatalogue, Tab, can_submit, effective_connected, tab_count, visible_apps,
@@ -366,25 +366,21 @@ fn the_grid_is_two_columns_on_desktop_and_one_below_phone_width() {
 #[test]
 fn the_header_with_tabs_and_search_is_sticky() {
     let css = include_str!("../../assets/connected-apps-catalogue.css");
-    let head = css
-        .split(".kit-cac__head {")
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .expect("header rule");
+    let head = css_rule(css, ".kit-cac__head");
     assert!(head.contains("position: sticky;"), "{head}");
     assert!(head.contains("top: 0;"), "{head}");
 }
 
 fn catalogue_apps() -> Vec<App> {
-    let app = |id: &str, name: &str, category: &str, connected: bool, popular: bool| App {
-        id: id.into(),
-        name: name.into(),
-        summary: format!("{name} summary"),
-        category: category.into(),
-        connected,
-        popular,
-        logo_url: None,
-        bundle: Vec::new(),
+    let app = |id, name: &str, category, connected, popular| {
+        app(
+            id,
+            name,
+            category,
+            &format!("{name} summary"),
+            connected,
+            popular,
+        )
     };
     vec![
         app("slack", "Slack", "Messaging", true, true),

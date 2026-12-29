@@ -10,5 +10,6 @@ mod internal_helpers;
 mod navigation;
 mod overlays;
 mod primitives;
+mod pub_helpers;
 mod step_rail;
 mod visuals;

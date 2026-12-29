@@ -3,7 +3,8 @@ use crate::css_rule;
 use dioxus::prelude::*;
 use rv2_kit::blocks::agent_fleet_overview::AgentStatus;
 use rv2_kit::blocks::agent_timeline_overview::{
-    TimelineSpan, axis_label, effective_end, lane_spans, since_last_seen, span_geometry,
+    AgentTimelineOverview, TimelineAgent, TimelineEvent, TimelineSpan, activity_curve, axis_label,
+    effective_end, lane_spans, since_last_seen, span_geometry,
 };
 
 const TIMELINE_CSS: &str = include_str!("../../assets/agent-timeline-overview.css");
@@ -61,9 +62,6 @@ fn timeline_lanes_keep_time_order_and_summary_counts() {
 
 #[test]
 fn ssr_timeline_marks_running_span_and_grid() {
-    use rv2_kit::blocks::agent_timeline_overview::{
-        AgentTimelineOverview, TimelineAgent, TimelineSpan,
-    };
     fn app() -> Element {
         rsx! {
             AgentTimelineOverview {
@@ -85,9 +83,6 @@ fn ssr_timeline_marks_running_span_and_grid() {
 
 #[test]
 fn ssr_timeline_lane_carries_one_compact_bar_segment_per_span() {
-    use rv2_kit::blocks::agent_timeline_overview::{
-        AgentTimelineOverview, TimelineAgent, TimelineSpan,
-    };
     fn app() -> Element {
         let span = |id: &str, start: u64, end: u64| TimelineSpan {
             id: id.into(),
@@ -129,4 +124,33 @@ fn timeline_pan_snaps_to_minutes_and_keeps_length() {
     use rv2_kit::blocks::agent_timeline_overview::pan_window;
     assert_eq!(pan_window(600_000, 2_400_000, 90_000), (660_000, 2_460_000));
     assert_eq!(pan_window(0, 1_800_000, -60_000), (0, 1_800_000));
+}
+
+#[test]
+fn ssr_timeline_renders_when_last_seen_and_window_run_backwards() {
+    fn app() -> Element {
+        rsx! {
+            AgentTimelineOverview {
+                agents: vec![TimelineAgent { id: "dev".into(), name: "Dev".into(), model_label: "m".into(), status: AgentStatus::Running }],
+                spans: vec![TimelineSpan { id: "s".into(), agent_id: "dev".into(), label: "Build".into(), start_at: 0, end_at: None, status: AgentStatus::Running, error_line: None }],
+                inbox_items: vec![],
+                activity: vec![TimelineEvent { at_ms: 200_000, status: AgentStatus::Done }],
+                window_from: 600_000,
+                window_to: 0,
+                now_ms: 300_000,
+                last_seen_at: 400_000,
+            }
+        }
+    }
+    assert!(render(app).contains("role=\"grid\""));
+}
+
+#[test]
+fn timeline_geometry_of_a_backwards_window_is_empty() {
+    assert_eq!(span_geometry(10, 20, 100, 50), (0.0, 0.0));
+    let events = [TimelineEvent {
+        at_ms: 75,
+        status: AgentStatus::Done,
+    }];
+    assert_eq!(activity_curve(&events, 100, 50), vec![(0.0, 1.0)]);
 }

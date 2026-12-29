@@ -8,10 +8,6 @@ use rv2_kit::agents::step_loop_row::{
 
 const CSS: &str = include_str!("../../assets/step-loop-row.css");
 
-fn step(key: &str, label: &str, status: StepStatus) -> Step {
-    Step::new(key, label, status)
-}
-
 fn run_loop(from: &str, to: &str, count: u32, label: &str) -> Loop {
     Loop {
         loop_key: None,
@@ -26,23 +22,23 @@ fn run_loop(from: &str, to: &str, count: u32, label: &str) -> Loop {
 /// The spec's demo run: Draft, Implement, Verify (failed), Peer review (running),
 /// Scan (queued).
 fn demo_steps() -> Vec<Step> {
-    let mut draft = step("draft", "Draft", StepStatus::Done);
+    let mut draft = Step::new("draft", "Draft", StepStatus::Done);
     draft.summary = "Outlining the change set".into();
-    let mut implement = step("implement", "Implement", StepStatus::Done);
+    let mut implement = Step::new("implement", "Implement", StepStatus::Done);
     implement.summary = "Applied the migration and config changes".into();
     implement.elapsed_ms = Some(192_000);
     implement.tokens = Some(48_000);
-    let mut verify = step("verify", "Verify", StepStatus::Failed);
+    let mut verify = Step::new("verify", "Verify", StepStatus::Failed);
     verify.summary = "Two integration checks failed".into();
     verify.elapsed_ms = Some(74_000);
     verify.tokens = Some(1_200_000);
-    let mut review = step("review", "Peer review", StepStatus::Running);
+    let mut review = Step::new("review", "Peer review", StepStatus::Running);
     review.summary = "Reading the migration against the config keys".into();
     review.elapsed_ms = Some(41_000);
     review.progress = Some(0.4);
     review.agent.name = Some("Reviewer".into());
     review.model.name = "Forge 2".into();
-    let scan = step("scan", "Scan", StepStatus::Queued);
+    let scan = Step::new("scan", "Scan", StepStatus::Queued);
     vec![draft, implement, verify, review, scan]
 }
 
@@ -224,7 +220,7 @@ fn loop_forward_or_missing_is_not_drawn() {
 #[test]
 fn self_loop_is_drawn_and_repeated_keys_resolve_to_the_first() {
     let mut steps = demo_steps();
-    steps.push(step("verify", "Second verify", StepStatus::Queued));
+    steps.push(Step::new("verify", "Second verify", StepStatus::Queued));
     let drawn = drawn_loops(&steps, &[run_loop("verify", "verify", 1, "again")]);
     assert_eq!(drawn.len(), 1);
     assert_eq!((drawn[0].from, drawn[0].to), (2, 2));

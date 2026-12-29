@@ -7,7 +7,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id};
+use crate::dom::{class_list, forward, next_id};
 
 const CSS: Asset = asset!("/assets/switch.css");
 
@@ -82,31 +82,11 @@ pub fn Switch(
                         class: "ui-swc__input",
                         disabled,
                         aria_describedby: described_by,
-                        onchange: move |event| {
-                            if let Some(handler) = &onchange {
-                                handler.call(event);
-                            }
-                        },
-                        oninput: move |event| {
-                            if let Some(handler) = &oninput {
-                                handler.call(event);
-                            }
-                        },
-                        onfocus: move |event| {
-                            if let Some(handler) = &onfocus {
-                                handler.call(event);
-                            }
-                        },
-                        onblur: move |event| {
-                            if let Some(handler) = &onblur {
-                                handler.call(event);
-                            }
-                        },
-                        onkeydown: move |event| {
-                            if let Some(handler) = &onkeydown {
-                                handler.call(event);
-                            }
-                        },
+                        onchange: forward(onchange),
+                        oninput: forward(oninput),
+                        onfocus: forward(onfocus),
+                        onblur: forward(onblur),
+                        onkeydown: forward(onkeydown),
                         ..attributes,
                     }
                     span { class: "ui-swc__track", aria_hidden: "true",

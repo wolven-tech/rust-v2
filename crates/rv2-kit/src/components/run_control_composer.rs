@@ -8,7 +8,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/run-control-composer.css");
 /// Queued messages shown before the tray scrolls.
@@ -169,11 +169,7 @@ pub fn RunControlComposer(
     } else {
         input_hint.clone()
     };
-    let root_class = if root_class.is_empty() {
-        "kit-rcc".to_string()
-    } else {
-        format!("kit-rcc {root_class}")
-    };
+    let root_class = class_list("kit-rcc", &root_class);
     let state_word = match run_state {
         RunState::Idle => "Idle",
         RunState::Running => "Running",
@@ -185,60 +181,35 @@ pub fn RunControlComposer(
     let access_menu_open = access_open();
     let access_menu_id = format!("{id}-access-menu");
     let access_toggle_id = format!("{id}-access-toggle");
-    let stop_now = on_stop.clone();
 
-    let submit = {
-        let on_submit = on_submit.clone();
-        let on_steer = on_steer.clone();
-        let on_queue = on_queue.clone();
-        move |queue: bool| {
-            let text = draft().trim().to_string();
-            if text.is_empty() {
-                return;
-            }
-            draft.set(String::new());
-            if running {
-                let handler = if queue { &on_queue } else { &on_steer };
-                if let Some(h) = handler {
-                    h.call(text);
-                }
-            } else if let Some(h) = &on_submit {
+    let mut submit = move |queue: bool| {
+        let text = draft().trim().to_string();
+        if text.is_empty() {
+            return;
+        }
+        draft.set(String::new());
+        if running {
+            let handler = if queue { on_queue } else { on_steer };
+            if let Some(h) = handler {
                 h.call(text);
             }
+        } else if let Some(h) = on_submit {
+            h.call(text);
         }
     };
-    let mut submit_key = submit.clone();
-    let mut submit_click = submit.clone();
-    let set_mode = {
-        let handler = on_work_mode_change.clone();
-        move |next: WorkMode| {
-            mode.set(next);
-            if let Some(h) = &handler {
-                h.call(next);
-            }
+    let mut set_mode = move |next: WorkMode| {
+        mode.set(next);
+        if let Some(h) = on_work_mode_change {
+            h.call(next);
         }
     };
-    let mut mode_left = set_mode.clone();
-    let mut mode_right = set_mode.clone();
-    let mut mode_chat = set_mode.clone();
-    let mut mode_act = set_mode.clone();
-    let set_access = {
-        let handler = on_access_change.clone();
-        move |next: AccessLevel| {
-            access.set(next);
-            access_open.set(false);
-            if let Some(h) = &handler {
-                h.call(next);
-            }
+    let mut set_access = move |next: AccessLevel| {
+        access.set(next);
+        access_open.set(false);
+        if let Some(h) = on_access_change {
+            h.call(next);
         }
     };
-    let mut access_pick_ask = set_access.clone();
-    let mut access_pick_edits = set_access.clone();
-    let mut access_pick_full = set_access.clone();
-    let resume = on_resume.clone();
-    let retry = on_retry.clone();
-    let dismiss = on_dismiss.clone();
-    let dequeue = on_dequeue.clone();
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -255,7 +226,7 @@ pub fn RunControlComposer(
                         access_open.set(false);
                     } else if running {
                         event.prevent_default();
-                        if let Some(h) = &stop_now {
+                        if let Some(h) = &on_stop {
                             h.call(());
                         }
                     }
@@ -301,7 +272,7 @@ pub fn RunControlComposer(
                                     aria_label: "Remove queued message",
                                     onclick: {
                                         let queue_id = item.queue_id.clone();
-                                        let handler = dequeue.clone();
+                                        let handler = on_dequeue;
                                         move |_| {
                                             if let Some(h) = &handler {
                                                 h.call(queue_id.clone());
@@ -328,11 +299,7 @@ pub fn RunControlComposer(
                     if event.key() == Key::Enter && !event.modifiers().shift() {
                         event.prevent_default();
                         let queue = event.modifiers().alt();
-                        if running && queue {
-                            submit_key(true);
-                        } else {
-                            submit_key(false);
-                        }
+                        submit(running && queue);
                     }
                 },
             }
@@ -342,8 +309,8 @@ pub fn RunControlComposer(
                 div { class: "kit-rcc__mode", role: "radiogroup", aria_label: "Mode",
                     onkeydown: move |event: KeyboardEvent| {
                         match event.key() {
-                            Key::ArrowLeft => mode_left(WorkMode::Chat),
-                            Key::ArrowRight => mode_right(WorkMode::Act),
+                            Key::ArrowLeft => set_mode(WorkMode::Chat),
+                            Key::ArrowRight => set_mode(WorkMode::Act),
                             _ => {}
                         }
                     },
@@ -352,7 +319,7 @@ pub fn RunControlComposer(
                         role: "radio",
                         class: "kit-rcc__mode-option",
                         "aria-checked": if chat { "true" } else { "false" },
-                        onclick: move |_| mode_chat(WorkMode::Chat),
+                        onclick: move |_| set_mode(WorkMode::Chat),
                         "Chat"
                     }
                     button {
@@ -360,7 +327,7 @@ pub fn RunControlComposer(
                         role: "radio",
                         class: "kit-rcc__mode-option",
                         "aria-checked": if chat { "false" } else { "true" },
-                        onclick: move |_| mode_act(WorkMode::Act),
+                        onclick: move |_| set_mode(WorkMode::Act),
                         "Act"
                     }
                 }
@@ -409,21 +376,21 @@ pub fn RunControlComposer(
                                 r#type: "button",
                                 role: "menuitemradio",
                                 "aria-checked": if current_access == AccessLevel::Ask { "true" } else { "false" },
-                                onclick: move |_| access_pick_ask(AccessLevel::Ask),
+                                onclick: move |_| set_access(AccessLevel::Ask),
                                 "Ask"
                             }
                             button {
                                 r#type: "button",
                                 role: "menuitemradio",
                                 "aria-checked": if current_access == AccessLevel::Edits { "true" } else { "false" },
-                                onclick: move |_| access_pick_edits(AccessLevel::Edits),
+                                onclick: move |_| set_access(AccessLevel::Edits),
                                 "Edits"
                             }
                             button {
                                 r#type: "button",
                                 role: "menuitemradio",
                                 "aria-checked": if current_access == AccessLevel::Full { "true" } else { "false" },
-                                onclick: move |_| access_pick_full(AccessLevel::Full),
+                                onclick: move |_| set_access(AccessLevel::Full),
                                 "Full"
                             }
                         }
@@ -457,7 +424,7 @@ pub fn RunControlComposer(
                             r#type: "button",
                             class: "kit-rcc__primary",
                             onclick: move |_| {
-                                if let Some(h) = &resume {
+                                if let Some(h) = &on_resume {
                                     h.call(());
                                 }
                             },
@@ -467,7 +434,7 @@ pub fn RunControlComposer(
                             r#type: "button",
                             class: "kit-rcc__secondary",
                             onclick: move |_| {
-                                if let Some(h) = &retry {
+                                if let Some(h) = &on_retry {
                                     h.call(());
                                 }
                             },
@@ -477,7 +444,7 @@ pub fn RunControlComposer(
                             r#type: "button",
                             class: "kit-rcc__secondary",
                             onclick: move |_| {
-                                if let Some(h) = &dismiss {
+                                if let Some(h) = &on_dismiss {
                                     h.call(());
                                 }
                             },
@@ -488,7 +455,7 @@ pub fn RunControlComposer(
                             r#type: "button",
                             class: "kit-rcc__secondary",
                             onclick: move |_| {
-                                if let Some(h) = &retry {
+                                if let Some(h) = &on_retry {
                                     h.call(());
                                 }
                             },
@@ -499,7 +466,7 @@ pub fn RunControlComposer(
                             r#type: "button",
                             class: "kit-rcc__primary",
                             disabled: draft().trim().is_empty(),
-                            onclick: move |_| submit_click(false),
+                            onclick: move |_| submit(false),
                             "Submit"
                         }
                     }

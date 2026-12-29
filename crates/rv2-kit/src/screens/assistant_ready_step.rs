@@ -15,7 +15,7 @@ use dioxus::prelude::*;
 use rv2_affect::button::{Button, ButtonVariant};
 
 use super::assistant_naming_step::proposed_name;
-use super::assistant_persona_step::{ReplyLength, VoiceTone, sample_reply};
+use super::assistant_persona_step::{ReplyLength, VoiceTone, handover_line, sample_reply};
 use super::knowledge_source_step::{
     DashboardPreview, FrameStyle, OnboardingShell, PreviewSource, SourceStatus,
 };
@@ -168,11 +168,7 @@ pub fn AssistantReadyStep(
             status: SourceStatus::Ready,
         })
         .collect();
-    let handover_line = if handover_to.trim().is_empty() {
-        "Nobody takes over; the assistant answers itself.".to_string()
-    } else {
-        format!("Hands over to {} when unsure.", handover_to.trim())
-    };
+    let handover_line = handover_line(!handover_to.trim().is_empty(), &handover_to);
     let preview = rsx! {
         DashboardPreview {
             assistant_name: name.clone(),

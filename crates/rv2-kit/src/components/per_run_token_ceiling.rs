@@ -85,11 +85,7 @@ pub fn usable_tokens(value: f64) -> Option<f64> {
 }
 
 fn usable_limit(limit: f64) -> f64 {
-    if limit.is_finite() && limit >= 0.0 {
-        limit
-    } else {
-        0.0
-    }
+    usable_tokens(limit).unwrap_or(0.0)
 }
 
 /// The runs that are plotted, averaged and counted, in their given order.

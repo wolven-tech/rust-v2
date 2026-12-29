@@ -2,43 +2,17 @@
 //! keyboard and pointer behaviour; the block passes each one its payload.
 
 use super::*;
-use crate::blocks::metric_overview_board::{ROLL_STEPS, roll_at};
-use crate::internal::motion_allowed;
-use crate::internal::{next_id, sleep, use_element_width};
-
-/// Pacing of a headline roll, one frame per step.
-const ROLL_FRAME_MS: u32 = 30;
+use crate::blocks::metric_overview_board::{roll_at, use_roll};
+use crate::internal::{next_id, use_element_width};
 
 /// A headline figure that counts to a new value over `ROLL_STEPS` frames. It starts at its final
 /// value, so SSR and a first render show the figure, not a counter.
 #[component]
 fn Roll(value: f64, format: fn(f64) -> String) -> Element {
-    let shown = use_signal(|| value);
-    let mut run = use_signal(|| 0_u32);
-    use_effect(use_reactive((&value,), move |(to,): (f64,)| {
-        let from = *shown.peek();
-        if from == to {
-            return;
-        }
-        let this = *run.peek() + 1;
-        run.set(this);
-        spawn(async move {
-            let mut shown = shown;
-            if !motion_allowed(false) {
-                shown.set(to);
-                return;
-            }
-            for step in 1..=ROLL_STEPS {
-                if *run.peek() != this {
-                    return;
-                }
-                shown.set(roll_at(from, to, step, ROLL_STEPS));
-                sleep(ROLL_FRAME_MS).await;
-            }
-            shown.set(to);
-        });
-    }));
-    let text = format(shown());
+    let shown = use_roll(vec![value], |a, b, step, steps| {
+        roll_at(*a, *b, step, steps)
+    });
+    let text = format(shown[0]);
     rsx! {
         span { class: "kit-sad__num", "{text}" }
     }

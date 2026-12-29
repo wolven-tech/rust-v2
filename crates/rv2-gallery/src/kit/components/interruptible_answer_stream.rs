@@ -47,6 +47,11 @@ pub fn InterruptibleAnswerStreamDemo() -> Element {
         name: "Writer".into(),
         color: None,
     };
+    let mut resume = move |what: &str| {
+        last.set(what.to_string());
+        released.set(true);
+        status.set(StreamStatus::Streaming);
+    };
     rsx! {
         Item { slug: "interruptible-answer-stream", name: "InterruptibleAnswerStream",
             InterruptibleAnswerStream {
@@ -60,16 +65,8 @@ pub fn InterruptibleAnswerStreamDemo() -> Element {
                     last.set("stopped".to_string());
                     status.set(StreamStatus::Stopped);
                 },
-                on_continue: move |_| {
-                    last.set("continued".to_string());
-                    released.set(true);
-                    status.set(StreamStatus::Streaming);
-                },
-                on_retry: move |_| {
-                    last.set("retry".to_string());
-                    released.set(true);
-                    status.set(StreamStatus::Streaming);
-                },
+                on_continue: move |_| resume("continued"),
+                on_retry: move |_| resume("retry"),
                 on_dismiss: move |_| {
                     last.set("dismissed, restarting".to_string());
                     shown.set(0);

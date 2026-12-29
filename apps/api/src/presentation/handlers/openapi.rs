@@ -274,31 +274,21 @@ mod tests {
         }
     }
 
-    /// The documented bounds are the ones the handler applies.
+    /// Pagination that is not in the contract is pagination no client knows to
+    /// send, which makes the default page look like a truncated list. The
+    /// documented bounds are the ones the handler applies.
     #[test]
-    fn the_list_bounds_come_from_the_query_type() {
+    fn the_list_endpoint_documents_its_pagination_and_bounds() {
         let spec = document();
-        let limit = &spec["paths"]["/posts"]["get"]["parameters"][0]["schema"];
+        let parameters = &spec["paths"]["/posts"]["get"]["parameters"];
+        assert_eq!(parameters[0]["name"], "limit");
+        assert_eq!(parameters[1]["name"], "offset");
+        let limit = &parameters[0]["schema"];
         assert_eq!(
             limit["default"],
             rv2_api_types::ListPostsQuery::DEFAULT_LIMIT
         );
         assert_eq!(limit["maximum"], rv2_api_types::ListPostsQuery::MAX_LIMIT);
-    }
-
-    /// Pagination that is not in the contract is pagination no client knows to
-    /// send, which makes the default page look like a truncated list.
-    #[test]
-    fn the_list_endpoint_documents_its_pagination() {
-        let spec = document();
-        let names: Vec<_> = spec["paths"]["/posts"]["get"]["parameters"]
-            .as_array()
-            .expect("no parameters on GET /posts")
-            .iter()
-            .map(|p| p["name"].as_str().unwrap_or_default().to_string())
-            .collect();
-        assert!(names.contains(&"limit".to_string()));
-        assert!(names.contains(&"offset".to_string()));
     }
 
     #[test]

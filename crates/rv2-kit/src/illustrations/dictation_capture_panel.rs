@@ -18,6 +18,7 @@
 use dioxus::prelude::*;
 
 use crate::internal::{KIT_CSS, class_list, next_id};
+use crate::motion::folded_warm_backdrop::clamp_unit;
 use crate::motion::glow_floor_backdrop::{GlowIntensity, intensity_opacity};
 
 const CSS: Asset = asset!("/assets/dictation-capture-panel.css");
@@ -76,7 +77,7 @@ pub fn bar_heights(samples: &[f64], bars: usize) -> Vec<f64> {
     heights.extend(
         samples[samples.len() - take..]
             .iter()
-            .map(|s| if s.is_nan() { 0.0 } else { s.clamp(0.0, 1.0) }),
+            .map(|s| clamp_unit(*s)),
     );
     heights
 }
@@ -87,7 +88,7 @@ pub fn loudness(samples: &[f64]) -> f64 {
     if recent.is_empty() {
         0.0
     } else {
-        recent.iter().map(|s| s.clamp(0.0, 1.0)).sum::<f64>() / recent.len() as f64
+        recent.iter().map(|s| clamp_unit(*s)).sum::<f64>() / recent.len() as f64
     }
 }
 

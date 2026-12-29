@@ -16,7 +16,8 @@
 use dioxus::prelude::*;
 
 use crate::components::series_trend_chart::{
-    SeriesTone, finite_or_zero, group_digits, non_negative, share, signed_percent, wrap_index,
+    SeriesTone, finite_or_zero, group_digits, non_negative, share, share_label, signed_percent,
+    wrap_index,
 };
 use crate::internal::{KIT_CSS, class_list, next_id};
 
@@ -107,10 +108,7 @@ pub fn PartOfTotalCard(
     let (total_text, caption) = match focused {
         Some(part) => (
             format_amount(non_negative(part.part_amount)),
-            format!(
-                "{} of total",
-                share_label_text(share(part.part_amount, total))
-            ),
+            format!("{} of total", share_label(share(part.part_amount, total))),
         ),
         None => (format_amount(total), total_caption.clone()),
     };
@@ -244,7 +242,7 @@ pub fn PartOfTotalCard(
                             let part = part_entries[index].clone();
                             let key = part_identity(&part);
                             let amount = format_amount(non_negative(part.part_amount));
-                            let pct = share_label_text(share(part.part_amount, total));
+                            let pct = share_label(share(part.part_amount, total));
                             let tone = part.part_color.unwrap_or_default().as_str();
                             let lit = hovered_key.as_deref() == Some(key.as_str());
                             let enter_key = key.clone();
@@ -293,8 +291,4 @@ pub fn PartOfTotalCard(
 enum TrailingKind {
     TopPart(String),
     Custom(Element),
-}
-
-fn share_label_text(ratio: f64) -> String {
-    crate::components::series_trend_chart::share_label(ratio)
 }

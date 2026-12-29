@@ -486,6 +486,17 @@ pub fn KnowledgeSourceStep(
     let id = use_hook(|| format!("kit-src-{}", next_id()));
     let list = entries();
     let count = list.len();
+    // Stages typed parts; a rejected part stays in the field and is named in the hint.
+    let mut stage = move |parts: &[String]| match stage_entries(entries, parts) {
+        Some(raw) => {
+            draft.set(raw.clone());
+            invalid.set(Some(raw));
+        }
+        None => {
+            draft.set(String::new());
+            invalid.set(None);
+        }
+    };
     let domains: Vec<String> = list.iter().map(|e| e.domain.clone()).collect();
     let pages: Vec<PreviewSource> = list.iter().flat_map(|e| e.pages.clone()).collect();
     let domain_row: Vec<PreviewSource> = pages.iter().take(1).cloned().collect();
@@ -556,17 +567,7 @@ pub fn KnowledgeSourceStep(
                         oninput: move |event: FormEvent| {
                             let value = event.value();
                             if value.contains(ENTRY_SEPARATORS) {
-                                let parts = split_entries(&value);
-                                match stage_entries(entries, &parts) {
-                                    Some(raw) => {
-                                        draft.set(raw.clone());
-                                        invalid.set(Some(raw));
-                                    }
-                                    None => {
-                                        draft.set(String::new());
-                                        invalid.set(None);
-                                    }
-                                }
+                                stage(&split_entries(&value));
                             } else {
                                 draft.set(value);
                                 invalid.set(None);
@@ -578,13 +579,7 @@ pub fn KnowledgeSourceStep(
                             let enter = matches!(event.key(), Key::Enter);
                             if (enter || separator) && !typed.trim().is_empty() {
                                 event.prevent_default();
-                                match stage_entries(entries, &[typed.trim().to_string()]) {
-                                    Some(raw) => invalid.set(Some(raw)),
-                                    None => {
-                                        draft.set(String::new());
-                                        invalid.set(None);
-                                    }
-                                }
+                                stage(&[typed.trim().to_string()]);
                             } else if enter && count > 0 {
                                 event.prevent_default();
                                 on_continue.call(domains.clone());
@@ -601,15 +596,8 @@ pub fn KnowledgeSourceStep(
                         "aria-label": "Add website",
                         onclick: move |_| {
                             let typed = draft().trim().to_string();
-                            if typed.is_empty() {
-                                return;
-                            }
-                            match stage_entries(entries, &[typed]) {
-                                Some(raw) => invalid.set(Some(raw)),
-                                None => {
-                                    draft.set(String::new());
-                                    invalid.set(None);
-                                }
+                            if !typed.is_empty() {
+                                stage(&[typed]);
                             }
                         },
                         svg { class: "kit-src__glyph", view_box: "0 0 16 16", fill: "none", stroke: "currentColor", stroke_width: "1.75", stroke_linecap: "round", "aria-hidden": "true",

@@ -29,12 +29,6 @@ fn typing(target: Option<web_sys::EventTarget>) -> bool {
             .is_some_and(|el| el.is_content_editable())
 }
 
-fn focus_element(el: &web_sys::Element) {
-    if let Some(el) = el.dyn_ref::<web_sys::HtmlElement>() {
-        let _ = el.focus();
-    }
-}
-
 /// Page-wide keys: ⌘K, Ctrl+K and `/` focus the search; with the mobile drawer
 /// open, Escape closes it and Tab cycles inside it.
 fn shortcut(event: web_sys::Event) {
@@ -101,10 +95,10 @@ fn shortcut(event: web_sys::Event) {
         };
         if event.shift_key() && active.as_ref() == Some(&first) {
             event.prevent_default();
-            focus_element(&last);
+            dom::focus_element(&last);
         } else if !event.shift_key() && active.as_ref() == Some(&last) {
             event.prevent_default();
-            focus_element(&first);
+            dom::focus_element(&first);
         }
     }
 }

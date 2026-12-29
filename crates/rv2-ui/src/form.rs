@@ -22,6 +22,19 @@ pub fn field_description(id: &str, help: Option<&str>, error: Option<&str>) -> O
     (!ids.is_empty()).then(|| ids.join(" "))
 }
 
+/// A field's id (its own, or one from the scope), its description ids and
+/// whether it shows an error.
+fn field_parts(
+    id: Option<String>,
+    help: Option<&str>,
+    error: Option<&str>,
+) -> (String, Option<String>, bool) {
+    let id = id.unwrap_or_else(|| format!("rv2-field-{}", current_scope_id().0));
+    let description = field_description(&id, help, error);
+    let invalid = error.is_some_and(|v| !v.trim().is_empty());
+    (id, description, invalid)
+}
+
 /// Labels a custom control whose ID and description attributes the caller binds.
 #[component]
 pub fn FieldShell(
@@ -139,9 +152,7 @@ pub fn TextField(
     oninput: EventHandler<FormEvent>,
     #[props(default)] onfocusin: Option<EventHandler<FocusEvent>>,
 ) -> Element {
-    let id = id.unwrap_or_else(|| format!("rv2-field-{}", current_scope_id().0));
-    let description = field_description(&id, help.as_deref(), error.as_deref());
-    let invalid = error.as_ref().is_some_and(|v| !v.trim().is_empty());
+    let (id, description, invalid) = field_parts(id, help.as_deref(), error.as_deref());
     rsx! {
         FieldShell { id: id.clone(), label, help, error,
             Input {
@@ -178,9 +189,7 @@ pub fn TextArea(
     #[props(default)] error: Option<String>,
     oninput: EventHandler<FormEvent>,
 ) -> Element {
-    let id = id.unwrap_or_else(|| format!("rv2-field-{}", current_scope_id().0));
-    let description = field_description(&id, help.as_deref(), error.as_deref());
-    let invalid = error.as_ref().is_some_and(|v| !v.trim().is_empty());
+    let (id, description, invalid) = field_parts(id, help.as_deref(), error.as_deref());
     rsx! {
         FieldShell { id: id.clone(), label, help, error,
             textarea {
@@ -224,9 +233,7 @@ pub fn UnitField(
     #[props(default)] placeholder: String,
     oninput: EventHandler<FormEvent>,
 ) -> Element {
-    let id = id.unwrap_or_else(|| format!("rv2-field-{}", current_scope_id().0));
-    let description = field_description(&id, help.as_deref(), error.as_deref());
-    let invalid = error.as_ref().is_some_and(|v| !v.trim().is_empty());
+    let (id, description, invalid) = field_parts(id, help.as_deref(), error.as_deref());
     rsx! {
         FieldShell { id: id.clone(), label, help, error,
             div { class: "flex w-full items-center rounded-md border border-rule bg-surface focus-within:ring-2 focus-within:ring-accent",

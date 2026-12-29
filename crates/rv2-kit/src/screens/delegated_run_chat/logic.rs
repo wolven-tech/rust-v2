@@ -304,8 +304,7 @@ pub fn stage_width(agents: &[Agent]) -> f64 {
         .iter()
         .map(|(_, row)| row.len())
         .max()
-        .unwrap_or(1)
-        .max(1) as f64;
+        .unwrap_or(1) as f64;
     widest * CARD_WIDTH + (widest - 1.0) * GAP + 2.0 * PAD
 }
 

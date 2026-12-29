@@ -87,13 +87,9 @@ fn paused_prompt_rests_on_half_its_text_with_the_last_key_lit() {
     );
 }
 
-fn prompt_one_pill_app() -> Element {
-    rsx! { KeyboardPromptInput { sample_prompts: vec!["Draft a reply".to_string()] } }
-}
-
 #[test]
 fn scene_has_one_pill_one_keyboard_and_one_floor() {
-    let html = render(prompt_one_pill_app);
+    let html = render(prompt_decorative_app);
     assert_eq!(html.matches("class=\"kit-kbp__field\"").count(), 1);
     assert_eq!(html.matches("class=\"kit-kbp__keyboard\"").count(), 1);
     assert_eq!(html.matches("kit-glow__backdrop").count(), 1);
@@ -102,7 +98,7 @@ fn scene_has_one_pill_one_keyboard_and_one_floor() {
 
 #[test]
 fn keyboard_draws_six_rows_from_the_function_row_to_the_bottom_row() {
-    let html = render(prompt_one_pill_app);
+    let html = render(prompt_decorative_app);
     assert_eq!(html.matches("data-row=").count(), 6);
     assert!(html.contains("data-row=\"0\""));
     assert!(html.contains("data-row=\"5\""));
@@ -155,11 +151,7 @@ fn keyboard_pill_is_narrower_than_the_keyboard_and_the_floor_is_wider_than_it() 
 #[test]
 fn keyboard_pill_halo_is_an_identity_colour_spread_on_all_four_sides() {
     let css = include_str!("../../assets/keyboard-prompt-input.css");
-    let field = css
-        .split(".kit-kbp__field {")
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .expect("field rule");
+    let field = crate::common::css_rule(css, ".kit-kbp__field");
     assert!(field.contains("0 0 0 3px color-mix(in srgb, var(--kit-id-2)"));
     assert!(field.contains("0 0 22px 6px color-mix(in srgb, var(--kit-id-2)"));
 }

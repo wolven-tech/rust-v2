@@ -9,7 +9,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, prefers_motion_script};
+use crate::dom::{class_list, forward, next_id, prefers_motion_script};
 
 const CSS: Asset = asset!("/assets/button.css");
 
@@ -136,21 +136,9 @@ pub fn Button(
                     handler.call(event);
                 }
             },
-            onfocus: move |event| {
-                if let Some(handler) = &onfocus {
-                    handler.call(event);
-                }
-            },
-            onblur: move |event| {
-                if let Some(handler) = &onblur {
-                    handler.call(event);
-                }
-            },
-            onkeydown: move |event| {
-                if let Some(handler) = &onkeydown {
-                    handler.call(event);
-                }
-            },
+            onfocus: forward(onfocus),
+            onblur: forward(onblur),
+            onkeydown: forward(onkeydown),
             ..attributes,
             // A new key remounts the part that changed, which replays its enter animation.
             if let Some(icon) = icon {

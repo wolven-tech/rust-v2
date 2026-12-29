@@ -296,3 +296,54 @@ fn charge_builder_renders_table_with_headers() {
     assert!(html.contains("<th"));
     assert!(html.contains("First invoice"));
 }
+
+#[test]
+fn every_discount_row_counts_and_the_highest_minimum_is_the_floor() {
+    let product = Line {
+        line_id: "p".into(),
+        kind: LineKind::Product(ProductLine {
+            name: "p".into(),
+            recurrence: Recurrence::Monthly,
+            timing: Timing::UpFront,
+            amount: "100".into(),
+            quantity: "1".into(),
+        }),
+    };
+    let line = |id: &str, kind: LineKind| Line {
+        line_id: id.into(),
+        kind,
+    };
+    let lines = vec![
+        product,
+        line(
+            "d1",
+            LineKind::Discount {
+                percent: true,
+                amount: "10".into(),
+            },
+        ),
+        line(
+            "d2",
+            LineKind::Discount {
+                percent: false,
+                amount: "5".into(),
+            },
+        ),
+        line(
+            "m1",
+            LineKind::Minimum {
+                amount: "200".into(),
+            },
+        ),
+        line(
+            "m2",
+            LineKind::Minimum {
+                amount: "50".into(),
+            },
+        ),
+    ];
+    let sums = totals(&lines);
+    assert_eq!(sums.discount, 15.0);
+    assert_eq!(sums.minimum, Some(200.0));
+    assert_eq!(sums.phase_sum, 200.0);
+}

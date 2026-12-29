@@ -413,6 +413,14 @@ pub fn connector_paths(x1: f64, y1: f64, x2: f64, y2: f64, channel: f64) -> (Str
     (body, head)
 }
 
+/// A lane's accessible name: its name, then its role when it has one.
+pub fn lane_label(name: &str, role: Option<&str>) -> String {
+    match role {
+        Some(role) => format!("{name}, {role}"),
+        None => name.to_string(),
+    }
+}
+
 /// Lane count and stage height for the grid.
 pub fn stage_height(lanes: usize) -> f64 {
     lanes.max(1) as f64 * ROW_PX
@@ -448,9 +456,7 @@ fn lane_colours(lane: &Lane) -> (String, String) {
     match &lane.color {
         Some(colour) => (colour.clone(), colour.clone()),
         None => {
-            let hue = lane.id.bytes().fold(0u32, |hash, b| {
-                hash.wrapping_mul(31).wrapping_add(u32::from(b))
-            }) % 360;
+            let hue = crate::agents::delegation_card_tree::accent_hue(&lane.id);
             (
                 format!("oklch(var(--kit-tint-strong-l) var(--kit-tint-strong-c) {hue})"),
                 format!("oklch(var(--kit-tint-ink-l) var(--kit-tint-ink-c) {hue})"),
@@ -630,6 +636,18 @@ fn lane_mark(lane: &Lane) -> String {
 
 /// Focuses the card that is laid out. The wide grid and the phone list each render
 /// a card for the open step; the hidden one cannot take focus.
+/// A lane's name and, when it has one, its role.
+fn lane_who(lane: &LaneView) -> Element {
+    rsx! {
+        span { class: "kit-rpl__who",
+            span { class: "kit-rpl__lane-name", "{lane.name}" }
+            if lane.has_role {
+                span { class: "kit-rpl__lane-role", "{lane.role}" }
+            }
+        }
+    }
+}
+
 fn focus_visible_card(root: &str) -> String {
     format!(
         r#"requestAnimationFrame(() => requestAnimationFrame(() => {{
@@ -654,10 +672,7 @@ fn step_card(diagram: &Diagram, index: usize, hooks: &Hooks) -> Element {
     let step = &placed.step;
     let lane = &diagram.lanes[placed.lane];
     let kicker = shape_word(step.shape);
-    let lane_line = match &lane.role {
-        Some(role) => format!("{}, {role}", lane.name),
-        None => lane.name.clone(),
-    };
+    let lane_line = lane_label(&lane.name, lane.role.as_deref());
     let from: Vec<String> = diagram
         .edges
         .iter()
@@ -756,7 +771,7 @@ pub fn RunProcessLanes(
     let focus_card = use_signal(|| false);
 
     let diagram = normalise(&lanes, &steps);
-    let status = run_status.unwrap_or_else(|| run_status_of(&diagram));
+    let status = run_status.unwrap_or_else(|| self::run_status(&diagram.steps));
     let done = done_count(&diagram.steps);
     let total = counted_total(&diagram.steps);
     let counter = format!("{done} of {total} done");
@@ -871,7 +886,7 @@ pub fn RunProcessLanes(
                     .steps
                     .iter()
                     .any(|p| p.lane == row && p.step.status == StepStatus::Running),
-                aria: format!("{}, {}", lane.name, lane.role.clone().unwrap_or_default()),
+                aria: lane_label(&lane.name, lane.role.as_deref()),
                 target,
             }
         })
@@ -1104,12 +1119,7 @@ pub fn RunProcessLanes(
                                 },
                                 span { class: if lane.running { "kit-rpl__mark is-wave" } else { "kit-rpl__mark" }, "aria-hidden": "true", "{lane.mark}" }
                                 if !narrow {
-                                    span { class: "kit-rpl__who",
-                                        span { class: "kit-rpl__lane-name", "{lane.name}" }
-                                        if lane.has_role {
-                                            span { class: "kit-rpl__lane-role", "{lane.role}" }
-                                        }
-                                    }
+                                    {lane_who(lane)}
                                 }
                             }
                         } else {
@@ -1120,12 +1130,7 @@ pub fn RunProcessLanes(
                                 style: "top: {lane.top}px; --rpl-lane: {lane.tint}; --rpl-ink: {lane.ink};",
                                 span { class: "kit-rpl__mark", "aria-hidden": "true", "{lane.mark}" }
                                 if !narrow {
-                                    span { class: "kit-rpl__who",
-                                        span { class: "kit-rpl__lane-name", "{lane.name}" }
-                                        if lane.has_role {
-                                            span { class: "kit-rpl__lane-role", "{lane.role}" }
-                                        }
-                                    }
+                                    {lane_who(lane)}
                                 }
                             }
                         }
@@ -1168,58 +1173,35 @@ pub fn RunProcessLanes(
                         }
                     }
                     for view in step_views {
-                        if view.shape == "step" {
-                            button {
-                                key: "{view.dom_id}",
-                                id: "{view.dom_id}",
-                                r#type: "button",
-                                class: "kit-rpl__box",
-                                "data-status": view.status,
-                                "data-rpl-node": "{frame_id}",
-                                "aria-haspopup": "dialog",
-                                "aria-expanded": if view.expanded { "true" } else { "false" },
-                                "aria-label": "{view.aria}",
-                                style: "left: {view.left}px; top: {view.top}px; width: {view.width}px; height: {view.height}px; --rpl-i: {view.column}; --rpl-lane: {view.tint}; --rpl-ink: {view.ink};",
-                                onclick: {
-                                    let hooks = hooks.clone();
-                                    let step = view.step.clone();
-                                    let dom_id = view.dom_id.clone();
-                                    move |_| hooks.activate(&step, dom_id.clone(), false)
-                                },
-                                onkeydown: {
-                                    let hooks = hooks.clone();
-                                    move |event: KeyboardEvent| hooks.keyed(&event)
-                                },
+                        button {
+                            key: "{view.dom_id}",
+                            id: "{view.dom_id}",
+                            r#type: "button",
+                            class: if view.shape == "step" { "kit-rpl__box" } else { "kit-rpl__shape" },
+                            "data-shape": (view.shape != "step").then_some(view.shape),
+                            "data-status": view.status,
+                            "data-rpl-node": "{frame_id}",
+                            "aria-haspopup": "dialog",
+                            "aria-expanded": if view.expanded { "true" } else { "false" },
+                            "aria-label": "{view.aria}",
+                            style: "left: {view.left}px; top: {view.top}px; width: {view.width}px; height: {view.height}px; --rpl-i: {view.column}; --rpl-lane: {view.tint}; --rpl-ink: {view.ink};",
+                            onclick: {
+                                let hooks = hooks.clone();
+                                let step = view.step.clone();
+                                let dom_id = view.dom_id.clone();
+                                move |_| hooks.activate(&step, dom_id.clone(), false)
+                            },
+                            onkeydown: {
+                                let hooks = hooks.clone();
+                                move |event: KeyboardEvent| hooks.keyed(&event)
+                            },
+                            if view.shape == "step" {
                                 span { class: if view.skipped { "kit-rpl__title-text is-skipped" } else { "kit-rpl__title-text" }, "{view.step.title}" }
-                                span { class: "kit-rpl__status", "data-status": view.status, "{view.step.status.word()}" }
-                            }
-                        } else {
-                            button {
-                                key: "{view.dom_id}",
-                                id: "{view.dom_id}",
-                                r#type: "button",
-                                class: "kit-rpl__shape",
-                                "data-shape": view.shape,
-                                "data-status": view.status,
-                                "data-rpl-node": "{frame_id}",
-                                "aria-haspopup": "dialog",
-                                "aria-expanded": if view.expanded { "true" } else { "false" },
-                                "aria-label": "{view.aria}",
-                                style: "left: {view.left}px; top: {view.top}px; width: {view.width}px; height: {view.height}px; --rpl-i: {view.column}; --rpl-lane: {view.tint}; --rpl-ink: {view.ink};",
-                                onclick: {
-                                    let hooks = hooks.clone();
-                                    let step = view.step.clone();
-                                    let dom_id = view.dom_id.clone();
-                                    move |_| hooks.activate(&step, dom_id.clone(), false)
-                                },
-                                onkeydown: {
-                                    let hooks = hooks.clone();
-                                    move |event: KeyboardEvent| hooks.keyed(&event)
-                                },
+                            } else {
                                 span { class: "kit-rpl__glyph", "data-shape": view.shape, "aria-hidden": "true" }
                                 span { class: "kit-rpl__shape-title", "{view.step.title}" }
-                                span { class: "kit-rpl__status", "data-status": view.status, "{view.step.status.word()}" }
                             }
+                            span { class: "kit-rpl__status", "data-status": view.status, "{view.step.status.word()}" }
                         }
                     }
                 }
@@ -1327,8 +1309,4 @@ fn title_of(diagram: &Diagram, open: &Option<Open>) -> String {
     open.as_ref()
         .and_then(|o| diagram.steps.iter().find(|p| p.step.id == o.step))
         .map_or_else(String::new, |p| format!("{} details", p.step.title))
-}
-
-fn run_status_of(diagram: &Diagram) -> RunStatus {
-    run_status(&diagram.steps)
 }

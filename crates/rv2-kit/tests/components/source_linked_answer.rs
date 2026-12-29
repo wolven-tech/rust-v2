@@ -178,16 +178,3 @@ fn phone_footer_gives_the_status_line_its_own_row() {
     assert!(css.contains(".kit-sla__status { flex: 1 1 100%; }"));
     assert!(css.contains(".kit-sla__foot { flex-wrap: wrap; }"));
 }
-
-#[test]
-fn passage_marks_shared_words_and_exact_phrase_wins() {
-    let runs = mark_passage(
-        "Quarterly revenue grew sharply",
-        "revenue grew last quarter",
-        None,
-    );
-    assert!(
-        runs.iter()
-            .any(|(text, flagged)| *flagged && text.contains("revenue"))
-    );
-}

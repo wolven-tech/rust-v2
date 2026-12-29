@@ -1,13 +1,19 @@
-//! SSR and pure-logic checks for the agent clash map, run process lanes and the
-//! interruptible answer stream. Interactions (pointer, focus, Escape, Stop,
-//! Approve, Dismiss) are checked in the browser through the kit gallery.
+//! SSR and pure-logic checks for the run process lanes. Interactions (pointer,
+//! focus, Escape, Approve, Reject) are checked in the browser through the kit
+//! gallery.
 
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::agents::run_process_lanes::{
     Lane, LaneKind, RunProcessLanes, RunStatus, Step, StepShape, StepStatus, connector_paths,
-    counted_total, done_count, frame_for, normalise as normalise_run, run_status,
+    counted_total, done_count, frame_for, lane_label, normalise as normalise_run, run_status,
 };
+
+#[test]
+fn a_lane_without_a_role_is_named_by_its_name_alone() {
+    assert_eq!(lane_label("Ana", None), "Ana");
+    assert_eq!(lane_label("Ana", Some("Reviewer")), "Ana, Reviewer");
+}
 
 fn lane(id: &str, name: &str) -> Lane {
     Lane {
@@ -187,48 +193,20 @@ fn header_counts_boxes_and_diamonds_and_leaves_out_the_start_circle() {
 #[test]
 fn only_a_hand_over_into_a_waiting_step_carries_the_light() {
     let html = render(|| {
-        let lanes = vec![Lane {
-            id: "l1".into(),
-            name: "Writer".into(),
-            kind: LaneKind::Agent,
-            role: None,
-            mark: None,
-            color: None,
-            description: None,
-        }];
-        let mut draft = Step {
-            id: "s1".into(),
-            lane_id: "l1".into(),
-            title: "Draft".into(),
+        let lanes = vec![lane("l1", "Writer")];
+        let draft = Step {
             status: StepStatus::Running,
-            shape: StepShape::Step,
-            after: None,
-            duration_label: None,
-            detail: None,
+            ..step("s1", "l1", "Draft")
         };
-        draft.status = StepStatus::Running;
-        let mut check = Step {
-            id: "s2".into(),
-            lane_id: "l1".into(),
-            title: "Approve".into(),
+        let check = Step {
             status: StepStatus::Waiting,
             shape: StepShape::Approval,
-            after: None,
-            duration_label: None,
-            detail: None,
+            ..step("s2", "l1", "Approve")
         };
-        check.status = StepStatus::Waiting;
-        let mut review = Step {
-            id: "s3".into(),
-            lane_id: "l1".into(),
-            title: "Review".into(),
+        let review = Step {
             status: StepStatus::Running,
-            shape: StepShape::Step,
-            after: None,
-            duration_label: None,
-            detail: None,
+            ..step("s3", "l1", "Review")
         };
-        review.status = StepStatus::Running;
         rsx! { RunProcessLanes { run_title: "Launch", lanes, steps: vec![draft, review, check] } }
     });
     assert_eq!(
@@ -241,37 +219,16 @@ fn only_a_hand_over_into_a_waiting_step_carries_the_light() {
 #[test]
 fn skipped_step_is_struck_through_and_a_waiting_run_says_waiting() {
     let html = render(|| {
-        let lanes = vec![Lane {
-            id: "l1".into(),
-            name: "Writer".into(),
-            kind: LaneKind::Agent,
-            role: None,
-            mark: None,
-            color: None,
-            description: None,
-        }];
-        let mut legacy = Step {
-            id: "s1".into(),
-            lane_id: "l1".into(),
-            title: "Legacy cleanup".into(),
+        let lanes = vec![lane("l1", "Writer")];
+        let legacy = Step {
             status: StepStatus::Skipped,
-            shape: StepShape::Step,
-            after: None,
-            duration_label: None,
-            detail: None,
+            ..step("s1", "l1", "Legacy cleanup")
         };
-        legacy.status = StepStatus::Skipped;
-        let mut approve = Step {
-            id: "s2".into(),
-            lane_id: "l1".into(),
-            title: "Approve".into(),
+        let approve = Step {
             status: StepStatus::Waiting,
             shape: StepShape::Approval,
-            after: None,
-            duration_label: None,
-            detail: None,
+            ..step("s2", "l1", "Approve")
         };
-        approve.status = StepStatus::Waiting;
         rsx! { RunProcessLanes { run_title: "Launch", lanes, steps: vec![legacy, approve] } }
     });
     assert!(html.contains("class=\"kit-rpl__title-text is-skipped\""));
@@ -304,7 +261,7 @@ fn connectors_turn_in_the_gap_before_their_column_and_never_inside_a_cell() {
 fn empty_run_says_nothing_to_hand_over() {
     let html = render(|| {
         rsx! {
-            RunProcessLanes { lanes: vec![Lane { id: "l1".into(), name: "Writer".into(), kind: LaneKind::Agent, role: None, mark: None, color: None, description: None }], steps: Vec::new() }
+            RunProcessLanes { lanes: vec![lane("l1", "Writer")], steps: Vec::new() }
         }
     });
     assert!(html.contains("Nothing to hand over yet"));
@@ -314,25 +271,13 @@ fn empty_run_says_nothing_to_hand_over() {
 fn box_is_named_by_title_lane_and_status_word() {
     let html = render(|| {
         let lanes = vec![Lane {
-            id: "l1".into(),
-            name: "Writer".into(),
-            kind: LaneKind::Agent,
             role: Some("drafts".into()),
-            mark: None,
-            color: None,
-            description: None,
+            ..lane("l1", "Writer")
         }];
-        let mut draft = Step {
-            id: "s1".into(),
-            lane_id: "l1".into(),
-            title: "Draft".into(),
+        let draft = Step {
             status: StepStatus::Running,
-            shape: StepShape::Step,
-            after: None,
-            duration_label: None,
-            detail: None,
+            ..step("s1", "l1", "Draft")
         };
-        draft.status = StepStatus::Running;
         rsx! { RunProcessLanes { run_title: "Launch", lanes, steps: vec![draft] } }
     });
     assert!(html.contains("aria-label=\"Draft, Writer, Running\""));
@@ -342,7 +287,7 @@ fn box_is_named_by_title_lane_and_status_word() {
 
 #[test]
 fn run_lanes_reduced_motion_block_removes_connector_and_light_motion() {
-    let css = include_str!("../../assets/run-process-lanes.css");
+    let css = RPL_CSS;
     let block = css
         .split("@media (prefers-reduced-motion: reduce)")
         .nth(1)
@@ -350,4 +295,223 @@ fn run_lanes_reduced_motion_block_removes_connector_and_light_motion() {
     assert!(block.contains(".kit-rpl__edge"));
     assert!(block.contains(".kit-rpl__light"));
     assert!(block.contains("animation: none"));
+}
+
+const RPL_CSS: &str = include_str!("../../assets/run-process-lanes.css");
+
+fn role_lane(id: &str, name: &str, kind: LaneKind, role: &str) -> Lane {
+    Lane {
+        kind,
+        role: Some(role.into()),
+        ..lane(id, name)
+    }
+}
+
+fn node(id: &str, lane_id: &str, title: &str, status: StepStatus, shape: StepShape) -> Step {
+    Step {
+        status,
+        shape,
+        ..step(id, lane_id, title)
+    }
+}
+
+/// The gallery demo: five lanes and eight nodes, with one hand-over into a waiting approval.
+fn demo_lanes() -> Vec<Lane> {
+    vec![
+        role_lane("approver", "Approver", LaneKind::Person, "Signs off"),
+        role_lane("planner", "Planner", LaneKind::Agent, "Plans"),
+        role_lane("coder", "Coder", LaneKind::Agent, "Writes code"),
+        role_lane("tester", "Test runner", LaneKind::Tool, "Runs checks"),
+        role_lane("releaser", "Release bot", LaneKind::Agent, "Ships"),
+    ]
+}
+
+fn demo_steps() -> Vec<Step> {
+    vec![
+        node(
+            "start",
+            "approver",
+            "Brief received",
+            StepStatus::Done,
+            StepShape::Start,
+        ),
+        node(
+            "plan",
+            "planner",
+            "Plan the change",
+            StepStatus::Done,
+            StepShape::Step,
+        ),
+        node(
+            "write",
+            "coder",
+            "Write the helper",
+            StepStatus::Done,
+            StepShape::Step,
+        ),
+        node(
+            "tests",
+            "tester",
+            "Run tests",
+            StepStatus::Running,
+            StepShape::Step,
+        ),
+        node(
+            "approve",
+            "approver",
+            "Approve deploy",
+            StepStatus::Waiting,
+            StepShape::Approval,
+        ),
+        node(
+            "ship",
+            "releaser",
+            "Ship build",
+            StepStatus::Queued,
+            StepShape::Step,
+        ),
+        node(
+            "legacy",
+            "coder",
+            "Legacy cleanup",
+            StepStatus::Skipped,
+            StepShape::Step,
+        ),
+        node(
+            "finish",
+            "releaser",
+            "Run complete",
+            StepStatus::Queued,
+            StepShape::Finish,
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, mut step)| {
+        step.after = match index {
+            0 => None,
+            1 => Some(vec!["start".into()]),
+            2 => Some(vec!["plan".into()]),
+            3 => Some(vec!["write".into()]),
+            4 => Some(vec!["tests".into()]),
+            5 => Some(vec!["approve".into()]),
+            6 => Some(vec!["write".into()]),
+            _ => Some(vec!["ship".into()]),
+        };
+        step
+    })
+    .collect()
+}
+
+fn demo_app() -> Element {
+    rsx! { RunProcessLanes { run_title: "Launch", lanes: demo_lanes(), steps: demo_steps() } }
+}
+
+/// The phone list's markup, from its opening tag to the end of the document.
+fn phone_part(html: &str) -> &str {
+    html.split("class=\"kit-rpl__phone\"")
+        .nth(1)
+        .expect("phone list is rendered")
+}
+
+#[test]
+fn wide_grid_and_phone_list_both_render_and_a_container_query_switches_them() {
+    let html = render(demo_app);
+    assert_eq!(html.matches("kit-rpl__wide").count(), 1);
+    assert_eq!(html.matches("class=\"kit-rpl__phone\"").count(), 1);
+
+    let css = RPL_CSS;
+    assert!(css.contains("container: kit-rpl / inline-size;"));
+    assert!(css.contains("@container kit-rpl (max-width: 520px)"));
+}
+
+#[test]
+fn phone_list_holds_every_node_exactly_once() {
+    let html = render(demo_app);
+    let phone = phone_part(&html);
+    assert_eq!(phone.matches("class=\"kit-rpl__pl-step\"").count(), 8);
+    for title in [
+        "Brief received",
+        "Plan the change",
+        "Write the helper",
+        "Run tests",
+        "Approve deploy",
+        "Ship build",
+        "Legacy cleanup",
+        "Run complete",
+    ] {
+        assert_eq!(
+            phone.matches(&format!(">{title}</span>")).count(),
+            1,
+            "{title} listed once in the phone list"
+        );
+    }
+}
+
+#[test]
+fn phone_lanes_stack_in_the_given_order_with_their_role_under_the_name() {
+    let html = render(demo_app);
+    let phone = phone_part(&html);
+    let names = ["Approver", "Planner", "Coder", "Test runner", "Release bot"];
+    let mut at = 0;
+    for name in names {
+        let found = phone[at..]
+            .find(&format!(">{name}</h3>"))
+            .unwrap_or_else(|| panic!("lane {name} heading follows the one before it"));
+        at += found + 1;
+    }
+    assert!(phone.contains("<span class=\"kit-rpl__pl-role\">Signs off</span>"));
+    let approver = phone
+        .split("class=\"kit-rpl__pl-lane\"")
+        .nth(1)
+        .expect("first lane section");
+    assert!(approver.contains("data-shape=\"start\""));
+    assert!(approver.contains("data-shape=\"approval\""));
+}
+
+#[test]
+fn phone_steps_read_in_dependency_order_within_the_lane_stack() {
+    let html = render(demo_app);
+    let phone = phone_part(&html);
+    let order: Vec<&str> = phone
+        .split("aria-label=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .filter(|label| label.contains(", "))
+        .collect();
+    let expected = [
+        "Brief received, Approver, Done",
+        "Approve deploy, Approver, Needs you",
+        "Plan the change, Planner, Done",
+        "Write the helper, Coder, Done",
+        "Legacy cleanup, Coder, Skipped",
+        "Run tests, Test runner, Running",
+        "Ship build, Release bot, Queued",
+        "Run complete, Release bot, Queued",
+    ];
+    assert_eq!(order, expected);
+}
+
+#[test]
+fn exactly_one_hand_over_is_lit_and_it_names_its_target_lane() {
+    let html = render(demo_app);
+    let phone = phone_part(&html);
+    assert_eq!(phone.matches("kit-rpl__pl-handover is-live").count(), 1);
+    let lit = phone
+        .split("kit-rpl__pl-handover is-live")
+        .nth(1)
+        .expect("lit hand-over");
+    assert!(lit.starts_with("\" data-live=\"true\">Hands over to Approver"));
+    assert!(lit.contains("Needs you"));
+}
+
+#[test]
+fn reduced_motion_also_stops_the_phone_shimmer_and_breathing() {
+    let css = RPL_CSS;
+    let block = css
+        .split("@media (prefers-reduced-motion: reduce)")
+        .nth(1)
+        .expect("reduced-motion block");
+    assert!(block.contains(".kit-rpl__pl-step[data-status=\"running\"]::after"));
+    assert!(block.contains(".kit-rpl__pl-glyph"));
 }

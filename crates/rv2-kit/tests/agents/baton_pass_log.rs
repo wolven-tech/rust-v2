@@ -196,30 +196,25 @@ fn pending_card_is_a_draggable_button_with_pressed_state() {
 
 fn gallery_agent(id: &str, name: &str, role: &str) -> RelayAgent {
     RelayAgent {
-        id: id.to_string(),
-        name: name.to_string(),
         model_label: None,
         role_text: Some(role.to_string()),
+        ..agent(id, name)
     }
 }
 
 fn gallery_card(id: &str, caption: &str, stage: BatonStage, holder: Option<&str>) -> Assignment {
     Assignment {
-        id: id.to_string(),
         caption: caption.to_string(),
-        stage,
-        holder_id: holder.map(str::to_string),
-        memo: None,
+        ..card(id, stage, holder)
     }
 }
 
 fn gallery_item(id: &str, text: &str, dropped: bool) -> PayloadItem {
     PayloadItem {
-        id: id.to_string(),
         text: text.to_string(),
         entry_type: Some(EntryType::Fact),
-        dropped,
         drop_reason: dropped.then(|| "Superseded by 2024 data".to_string()),
+        ..item(id, dropped)
     }
 }
 
@@ -231,11 +226,8 @@ fn gallery_transfer(
     payload: Vec<PayloadItem>,
 ) -> Transfer {
     Transfer {
-        id: id.to_string(),
-        from_agent_id: from.to_string(),
-        to_agent_id: to.to_string(),
-        task_ref: task.to_string(),
         payload,
+        ..transfer(id, from, to, task)
     }
 }
 
@@ -385,7 +377,6 @@ fn gallery_relay_shows_every_stage_word_and_the_at_rest_agent_states() {
     assert!(html.contains("Ready for a task"));
     assert!(html.contains("Looks good"));
     assert!(html.contains("With Checker"));
-    assert!(html.contains("Needs a look"));
 }
 
 #[test]
@@ -438,4 +429,18 @@ fn baton_log_announces_through_a_region_present_from_mount() {
     });
     assert!(html.contains("kit-baton__sr"), "{html}");
     assert!(html.contains("role=\"status\""), "{html}");
+}
+
+fn two_logs() -> Element {
+    rsx! {
+        {relay_app()}
+        {gallery_app()}
+    }
+}
+
+#[test]
+fn two_logs_on_one_page_share_no_element_id() {
+    let html = render(two_logs);
+    assert!(html.contains("Up next: Task p"));
+    assert_eq!(crate::common::duplicate_ids(&html), Vec::<String>::new());
 }

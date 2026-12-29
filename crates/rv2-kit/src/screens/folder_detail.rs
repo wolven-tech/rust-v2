@@ -93,6 +93,9 @@ pub fn range_ids(files: &[FileItem], from: usize, to: usize) -> Vec<String> {
         .collect()
 }
 
+/// Pause after the last keystroke at which a type-ahead search starts over.
+const TYPE_AHEAD_RESET_MS: u32 = 1000;
+
 /// Index of the first file whose name starts with `prefix`, ignoring case, searched from `start`.
 pub fn type_ahead_index(files: &[FileItem], prefix: &str, start: usize) -> Option<usize> {
     let needle = prefix.to_lowercase();
@@ -163,6 +166,7 @@ pub fn FolderDetail(
     let mut drop_active = use_signal(|| false);
     let mut uploads = use_signal(Vec::<Upload>::new);
     let mut typed = use_signal(String::new);
+    let mut typed_seq = use_signal(|| 0_usize);
     let mut confirm_remove = use_signal(|| false);
     let mut announce = use_signal(String::new);
     let mut upload_seq = use_signal(|| 0_usize);
@@ -270,6 +274,14 @@ pub fn FolderDetail(
                     buffer.push_str(&c);
                     let found = type_ahead_index(&files, &buffer, current);
                     typed.set(buffer);
+                    let seq = typed_seq() + 1;
+                    typed_seq.set(seq);
+                    spawn(async move {
+                        sleep(TYPE_AHEAD_RESET_MS).await;
+                        if typed_seq() == seq {
+                            typed.set(String::new());
+                        }
+                    });
                     if let Some(i) = found {
                         active.set(i);
                         focus_after_frame(&card_id(i));

@@ -5,9 +5,7 @@ use rv2_kit::blocks::invoice_credit_pair::{
 };
 
 fn invoice_app() -> Element {
-    use rv2_kit::blocks::invoice_credit_pair::{
-        Invoice, InvoiceCreditPair, InvoiceStatus, Line, LineKind, Party,
-    };
+    use rv2_kit::blocks::invoice_credit_pair::{Invoice, InvoiceCreditPair, InvoiceStatus, Party};
     let party = |name: &str| Party {
         name: name.into(),
         address: vec!["12 Harbour Road".into()],
@@ -62,32 +60,7 @@ fn phone_actions_take_a_full_line_under_the_switch() {
 
 #[test]
 fn header_lists_the_switch_before_both_actions_with_the_credit_label_in_full() {
-    use rv2_kit::blocks::invoice_credit_pair::{Invoice, InvoiceCreditPair, InvoiceStatus, Party};
-    fn app() -> Element {
-        let party = |name: &str| Party {
-            name: name.into(),
-            address: vec!["12 Harbour Road".into()],
-            registration_id: None,
-        };
-        rsx! {
-            InvoiceCreditPair {
-                invoice: Invoice {
-                    number: "INV-2107".into(),
-                    issued_on: "1 Oct 2026".into(),
-                    due_on: "31 Oct 2026".into(),
-                    period_from: "1 Sep 2026".into(),
-                    period_to: "30 Sep 2026".into(),
-                    currency: "EUR".into(),
-                    issuer: party("Marlow Works Ltd"),
-                    recipient: party("Larch & Co Ltd"),
-                    lines: vec![],
-                    tax_percent: Some(20.0),
-                    status: InvoiceStatus::Open,
-                },
-            }
-        }
-    }
-    let html = render(app);
+    let html = render(invoice_app);
     let bar = html.find("class=\"kit-inv__bar\"").expect("header row");
     let actions = html.find("class=\"kit-inv__actions\"").expect("actions");
     assert!(bar < actions);

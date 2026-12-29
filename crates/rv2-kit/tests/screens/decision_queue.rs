@@ -1,8 +1,10 @@
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::screens::decision_queue::{
-    AnswerRecord, AnswerValue, DecisionQueue, Request, RequestKind, RequestOption, answer_for,
-    move_to_end, move_to_top, option_for_digit, row_label, step_index,
+    AnswerRecord, AnswerValue, DecisionQueue, Mark, Paragraph, ParagraphKind, Request, RequestKind,
+    RequestOption, Run, answer_for, artifact_tab_id, line_start, move_to_end, move_to_top,
+    normalise_link, numbers, option_for_digit, paragraph_text, parse_readback, row_label,
+    runs_html, split_paragraph, step_index, toggle_mark,
 };
 
 fn queue_request(id: &str, kind: RequestKind, answered: bool) -> Request {
@@ -91,7 +93,6 @@ fn each_request_kind_sends_its_own_answer_shape() {
 
 #[test]
 fn artifact_tabs_index_past_the_last_tab_is_the_plus_control() {
-    use rv2_kit::screens::decision_queue::artifact_tab_id;
     assert_eq!(artifact_tab_id("kit-dq-1", 0, 2), "kit-dq-1-art-0");
     assert_eq!(artifact_tab_id("kit-dq-1", 1, 2), "kit-dq-1-art-1");
     assert_eq!(artifact_tab_id("kit-dq-1", 2, 2), "kit-dq-1-art-add");
@@ -99,7 +100,6 @@ fn artifact_tabs_index_past_the_last_tab_is_the_plus_control() {
 }
 
 fn runs_of(parts: &[(&str, bool)]) -> Vec<rv2_kit::screens::decision_queue::Run> {
-    use rv2_kit::screens::decision_queue::Run;
     parts
         .iter()
         .map(|(text, bold)| Run {
@@ -112,7 +112,6 @@ fn runs_of(parts: &[(&str, bool)]) -> Vec<rv2_kit::screens::decision_queue::Run>
 
 #[test]
 fn bold_on_a_middle_word_splits_only_that_word() {
-    use rv2_kit::screens::decision_queue::{Mark, paragraph_text, toggle_mark};
     let plain = runs_of(&[("The quick fox", false)]);
     let bolded = toggle_mark(&plain, 4, 9, Mark::Bold);
     assert_eq!(
@@ -125,7 +124,6 @@ fn bold_on_a_middle_word_splits_only_that_word() {
 
 #[test]
 fn toggle_across_partly_bold_text_sets_the_whole_selection() {
-    use rv2_kit::screens::decision_queue::{Mark, toggle_mark};
     let mixed = runs_of(&[("ab", true), ("cd", false)]);
     assert_eq!(
         toggle_mark(&mixed, 1, 3, Mark::Bold),
@@ -135,7 +133,6 @@ fn toggle_across_partly_bold_text_sets_the_whole_selection() {
 
 #[test]
 fn line_starts_turn_a_plain_paragraph_into_each_kind() {
-    use rv2_kit::screens::decision_queue::{Paragraph, ParagraphKind, line_start};
     let typed = |text: &str| Paragraph::plain(text);
     assert_eq!(
         line_start(&typed("- item")),
@@ -168,7 +165,6 @@ fn line_starts_turn_a_plain_paragraph_into_each_kind() {
 
 #[test]
 fn enter_splits_runs_and_keeps_list_kinds() {
-    use rv2_kit::screens::decision_queue::{Paragraph, ParagraphKind, Run, split_paragraph};
     let bullet = Paragraph {
         kind: ParagraphKind::Bullet,
         runs: runs_of(&[("one two", false)]),
@@ -192,7 +188,6 @@ fn enter_splits_runs_and_keeps_list_kinds() {
 
 #[test]
 fn readback_and_markup_round_trip_marks_and_escape_values() {
-    use rv2_kit::screens::decision_queue::{Run, parse_readback, runs_html};
     let runs = vec![
         Run {
             text: "a<b> & \"c\"".into(),
@@ -221,7 +216,6 @@ fn readback_and_markup_round_trip_marks_and_escape_values() {
 
 #[test]
 fn numbered_paragraphs_count_within_their_run() {
-    use rv2_kit::screens::decision_queue::{Paragraph, ParagraphKind, numbers};
     let numbered = |text: &str| Paragraph {
         kind: ParagraphKind::Numbered,
         runs: runs_of(&[(text, false)]),
@@ -237,7 +231,6 @@ fn numbered_paragraphs_count_within_their_run() {
 
 #[test]
 fn links_accept_only_web_addresses() {
-    use rv2_kit::screens::decision_queue::normalise_link;
     assert_eq!(
         normalise_link("  https://example.com/a "),
         Some("https://example.com/a".to_string())

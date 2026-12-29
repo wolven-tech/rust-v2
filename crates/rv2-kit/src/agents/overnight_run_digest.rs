@@ -175,6 +175,32 @@ pub fn stage_of(event: &DigestEvent, overrides: &[CardOverride]) -> (CardStage, 
     }
 }
 
+/// `(stage, prior)` as the card shows it. A host-reverted key wins, since a host
+/// with a revert handler owns that state. A local override wins over a
+/// host-acted key, which only sets where the card starts.
+pub fn card_stage(
+    event: &DigestEvent,
+    overrides: &[CardOverride],
+    acted_keys: &[String],
+    reverted_keys: &[String],
+) -> (CardStage, CardStage) {
+    let has_override = overrides.iter().any(|o| o.event_key == event.event_key);
+    let local = if !has_override && acted_keys.contains(&event.event_key) {
+        (CardStage::Acted, base_stage(event))
+    } else {
+        stage_of(event, overrides)
+    };
+    if reverted_keys.contains(&event.event_key) {
+        let prior = match local.0 {
+            CardStage::Reverted => local.1,
+            stage => stage,
+        };
+        (CardStage::Reverted, prior)
+    } else {
+        local
+    }
+}
+
 /// The `(stage, prior)` after a transition, or `None` when it does not apply.
 /// A completed card reverts only when it is reversible.
 pub fn transition(
@@ -305,18 +331,16 @@ pub fn band_edges(xs: &[f64], width: f64) -> Vec<(f64, f64)> {
 /// `(year, month, day, hour, minute, second)` in UTC, from Unix milliseconds.
 fn civil_utc(ms: u64) -> (i64, i64, i64, i64, i64, i64) {
     let secs = (ms / 1000) as i64;
-    let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    (year, month, day, rem / 3600, rem / 60 % 60, rem % 60)
+    let date = rv2_affect::date_picker::Day::from_ordinal(secs.div_euclid(86_400));
+    (
+        i64::from(date.year),
+        i64::from(date.month),
+        i64::from(date.day),
+        rem / 3600,
+        rem / 60 % 60,
+        rem % 60,
+    )
 }
 
 /// `YYYY-MM-DDTHH:MM:SSZ`, for the `datetime` attribute.
@@ -372,6 +396,7 @@ struct CardView {
     title: String,
     slug: String,
     stage: CardStage,
+    prior: CardStage,
     tag: &'static str,
     time_text: String,
     iso: String,
@@ -475,14 +500,7 @@ pub fn OvernightRunDigest(
         let cards = lane_cards(&visible, lane, cards_per_lane)
             .into_iter()
             .map(|event| {
-                let (stage, _) = stage_of(&event, &current);
-                let stage = if reverted.contains(&event.event_key) {
-                    CardStage::Reverted
-                } else if acted.contains(&event.event_key) {
-                    CardStage::Acted
-                } else {
-                    stage
-                };
+                let (stage, prior) = card_stage(&event, &current, &acted, &reverted);
                 let working = pending_now
                     .as_ref()
                     .is_some_and(|(key, _)| *key == event.event_key);
@@ -491,6 +509,7 @@ pub fn OvernightRunDigest(
                     title: event.event_title.clone(),
                     slug: dom_slug(&event.event_key),
                     stage,
+                    prior,
                     tag: stage.tag(),
                     time_text: clock_utc(time_ms),
                     iso: iso_utc(time_ms),
@@ -565,7 +584,7 @@ pub fn OvernightRunDigest(
         });
     };
 
-    let revert = move |event: DigestEvent| {
+    let revert = move |(event, stage, prior): (DigestEvent, CardStage, CardStage)| {
         let reapply_id = format!("kit-ord-{uid}-{}-reapply", dom_slug(&event.event_key));
         if let Some(handler) = on_revert {
             announce.set(format!("Reverted: {}.", event.event_title));
@@ -573,7 +592,6 @@ pub fn OvernightRunDigest(
             focus_after_frame(&reapply_id);
             return;
         }
-        let (stage, prior) = stage_of(&event, &overrides.peek());
         let Some((next, next_prior)) =
             transition(stage, prior, Transition::Revert, event.reversible)
         else {
@@ -584,13 +602,12 @@ pub fn OvernightRunDigest(
         focus_after_frame(&reapply_id);
     };
 
-    let reapply = move |event: DigestEvent| {
+    let reapply = move |(event, stage, prior): (DigestEvent, CardStage, CardStage)| {
         if let Some(handler) = on_reapply {
             announce.set(format!("Reapplied: {}.", event.event_title));
             handler.call(event);
             return;
         }
-        let (stage, prior) = stage_of(&event, &overrides.peek());
         let Some((next, next_prior)) =
             transition(stage, prior, Transition::Reapply, event.reversible)
         else {
@@ -664,7 +681,7 @@ pub fn OvernightRunDigest(
                         }
                         div { class: "kit-ord__cards",
                             for CardView {
-                                event, title, slug, stage, tag, time_text, iso, merged_text, main_text,
+                                event, title, slug, stage, prior, tag, time_text, iso, merged_text, main_text,
                                 past_text, revert: can_revert, reapply: can_reapply, working,
                                 other_busy, ..
                             } in cards
@@ -743,7 +760,7 @@ pub fn OvernightRunDigest(
                                                     let event = event.clone();
                                                     move |_| {
                                                         let mut revert = revert;
-                                                        revert(event.clone())
+                                                        revert((event.clone(), stage, prior))
                                                     }
                                                 },
                                                 "Revert"
@@ -760,7 +777,7 @@ pub fn OvernightRunDigest(
                                                     let event = event.clone();
                                                     move |_| {
                                                         let mut reapply = reapply;
-                                                        reapply(event.clone())
+                                                        reapply((event.clone(), stage, prior))
                                                     }
                                                 },
                                                 "Reapply"

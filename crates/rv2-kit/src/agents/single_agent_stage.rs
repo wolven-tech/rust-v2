@@ -184,25 +184,19 @@ pub fn state_word(stage: WorkerStage, work_log: &[WorkStep]) -> &'static str {
     }
 }
 
+fn split_at_max<T: Clone>(items: &[T], max: usize) -> (Vec<T>, usize) {
+    let shown = items.len().min(max);
+    (items[..shown].to_vec(), items.len() - shown)
+}
+
 /// Tool cards shown, and how many tools are folded into the summary card.
 pub fn split_tools(grants: &[ToolGrant]) -> (Vec<ToolGrant>, usize) {
-    if grants.len() > MAX_TOOL_CARDS {
-        (
-            grants[..MAX_TOOL_CARDS].to_vec(),
-            grants.len() - MAX_TOOL_CARDS,
-        )
-    } else {
-        (grants.to_vec(), 0)
-    }
+    split_at_max(grants, MAX_TOOL_CARDS)
 }
 
 /// File rows shown, and how many are counted in the "+N more" line.
 pub fn split_files(files: &[FileItem]) -> (Vec<FileItem>, usize) {
-    if files.len() > MAX_FILE_ROWS {
-        (files[..MAX_FILE_ROWS].to_vec(), files.len() - MAX_FILE_ROWS)
-    } else {
-        (files.to_vec(), 0)
-    }
+    split_at_max(files, MAX_FILE_ROWS)
 }
 
 /// Status word and line for a tool card: a live action wins, then the last action, then "Nothing yet".
@@ -254,6 +248,32 @@ pub fn info_rows(
         return Some(file.detail_rows.clone());
     }
     None
+}
+
+/// The display name behind a trigger key, for the info card's accessible name.
+/// An unknown key reads as itself.
+pub fn info_name(
+    target: &str,
+    worker: &Worker,
+    grants: &[ToolGrant],
+    files: &[FileItem],
+) -> String {
+    let name = if target == "worker" {
+        Some(&worker.display_name)
+    } else if let Some(key) = target.strip_prefix("tool:") {
+        grants
+            .iter()
+            .find(|g| g.tool_key == key)
+            .map(|g| &g.display_name)
+    } else if let Some(key) = target.strip_prefix("file:") {
+        files
+            .iter()
+            .find(|f| f.file_key == key)
+            .map(|f| &f.display_name)
+    } else {
+        None
+    };
+    name.map_or_else(|| target.to_string(), String::clone)
 }
 
 /// Connector route for the step in progress, if any.
@@ -410,7 +430,7 @@ pub fn SingleAgentStage(
     });
     let info_title = info
         .as_ref()
-        .map(|(target, _)| target.clone())
+        .map(|(target, _)| info_name(target, &worker, &tool_grants, &file_items))
         .unwrap_or_default();
     let info_trigger = info.as_ref().map(|(target, _)| trigger_id(target));
     let info_rows_view = info.map(|(_, rows)| rows).unwrap_or_default();

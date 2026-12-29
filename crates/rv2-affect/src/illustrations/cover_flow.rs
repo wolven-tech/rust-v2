@@ -287,7 +287,6 @@ pub fn CoverFlow(
     let mut forward = use_signal(|| true);
 
     let engine_id = id.clone();
-    let select_handler = on_select;
     use_effect(move || {
         let script = SCRIPT.replace("__ID__", &engine_id);
         let mut channel = document::eval(&script);
@@ -296,7 +295,7 @@ pub fn CoverFlow(
                 channel.recv::<(bool, usize, bool)>().await
             {
                 if is_select {
-                    if let Some(handler) = select_handler {
+                    if let Some(handler) = on_select {
                         handler.call(position);
                     }
                 } else {

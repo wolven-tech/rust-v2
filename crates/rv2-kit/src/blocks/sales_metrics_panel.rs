@@ -18,17 +18,15 @@ use dioxus::prelude::*;
 use rv2_affect::segmented_control::{SegmentOption, SegmentedControl};
 use rv2_affect::switch::Switch;
 
-use crate::blocks::metric_overview_board::{ROLL_STEPS, fade_swap, roll_at};
-use crate::internal::motion_allowed;
+use crate::blocks::metric_overview_board::{fade_swap, roll_at, use_roll};
 
 use crate::components::metric_tile::{MetricTile, MetricValue, format_percent};
 use crate::components::series_trend_chart::{
     AxisMode, ChartVariant, SeriesTone, SeriesTrendChart, TrendSeries, compact_number,
 };
-use crate::internal::{KIT_CSS, class_list, sleep};
+use crate::internal::{KIT_CSS, class_list};
 
 const CSS: Asset = asset!("/assets/sales-metrics-panel.css");
-const ROLL_FRAME_MS: u32 = 30;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SalesMetric {
@@ -283,41 +281,9 @@ pub fn SalesMetricsPanel(
     let period_value = selected_period.clone().unwrap_or_default();
 
     let values_target: Vec<String> = metric_cards.iter().map(|c| c.value.clone()).collect();
-    let mut shown_values = use_signal(|| values_target.clone());
-    let mut roll_run = use_signal(|| 0_u32);
-    use_effect(use_reactive(
-        (&values_target,),
-        move |(to,): (Vec<String>,)| {
-            let from = shown_values.peek().clone();
-            if from == to || from.len() != to.len() {
-                shown_values.set(to);
-                return;
-            }
-            let run = *roll_run.peek() + 1;
-            roll_run.set(run);
-            spawn(async move {
-                let mut shown_values = shown_values;
-                if !motion_allowed(false) {
-                    shown_values.set(to);
-                    return;
-                }
-                for step in 1..=ROLL_STEPS {
-                    if *roll_run.peek() != run {
-                        return;
-                    }
-                    shown_values.set(
-                        from.iter()
-                            .zip(&to)
-                            .map(|(a, b)| roll_text(a, b, step, ROLL_STEPS))
-                            .collect(),
-                    );
-                    sleep(ROLL_FRAME_MS).await;
-                }
-                shown_values.set(to);
-            });
-        },
-    ));
-    let shown_now = shown_values();
+    let shown_now = use_roll(values_target, |a: &String, b: &String, step, steps| {
+        roll_text(a, b, step, steps)
+    });
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -386,7 +352,7 @@ pub fn SalesMetricsPanel(
                                 MetricTile {
                                     metric_label: card.label.clone(),
                                     metric_value: MetricValue::Text(headline),
-                                    change_percent: Some(card.delta_percent.abs()),
+                                    change_percent: Some(card.delta_percent),
                                     format_change,
                                     change_note: Some(if card.delta_percent >= 0.0 { "up vs last period".to_string() } else { "down vs last period".to_string() }),
                                     lower_is_better: card.lower_is_better,

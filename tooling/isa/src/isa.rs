@@ -88,15 +88,11 @@ pub fn raw_elements(line: &str) -> Vec<&'static str> {
 
             let before = code[..start].trim_end();
             let opens_here = before.is_empty() || before.ends_with('{');
-            let bounded = code[..start]
-                .chars()
-                .next_back()
-                .is_none_or(|c| c.is_whitespace() || c == '{');
             let rest = &code[end..];
             let then_brace =
                 rest.starts_with(char::is_whitespace) && rest.trim_start().starts_with('{');
 
-            if opens_here && bounded && then_brace {
+            if opens_here && then_brace {
                 found.push(name);
             }
         }

@@ -19,6 +19,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::day_clock;
 use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_now_ms};
 
 const CSS: Asset = asset!("/assets/agent-action-log.css");
@@ -160,8 +161,7 @@ pub fn undo_state(step: &StepRecord, now_ms: u64) -> UndoState {
 
 /// `HH:MM` in UTC.
 pub fn clock_text(ms: u64) -> String {
-    let minutes = (ms / 60_000) % 1440;
-    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+    day_clock((ms / 1000) as i64)
 }
 
 /// `N minutes ago` or `N hours ago` for a moment before `now_ms`.
@@ -221,21 +221,7 @@ pub fn visible_steps(
 
 /// Counts for the filters, in filter order: all, automatic, approved, undone.
 pub fn filter_counts(steps: &[StepRecord]) -> [usize; 4] {
-    [
-        steps.len(),
-        steps
-            .iter()
-            .filter(|s| StepFilter::Automatic.admits(s))
-            .count(),
-        steps
-            .iter()
-            .filter(|s| StepFilter::Approved.admits(s))
-            .count(),
-        steps
-            .iter()
-            .filter(|s| StepFilter::Undone.admits(s))
-            .count(),
-    ]
+    StepFilter::all().map(|filter| steps.iter().filter(|s| filter.admits(s)).count())
 }
 
 /// The id `delta` rows from `current` in `order`, clamped at both ends.
@@ -250,6 +236,18 @@ pub fn move_index(order: &[String], current: Option<&str>, delta: isize) -> Opti
         None => last,
     };
     Some(order[next as usize].clone())
+}
+
+/// Rows a key moves the open step by: J or the down arrow is the next row, K or
+/// the up arrow the previous one.
+pub fn row_delta(key: &Key) -> Option<isize> {
+    match key {
+        Key::ArrowDown => Some(1),
+        Key::ArrowUp => Some(-1),
+        Key::Character(c) if c == "j" => Some(1),
+        Key::Character(c) if c == "k" => Some(-1),
+        _ => None,
+    }
 }
 
 /// Live-region text after a reversal.
@@ -447,22 +445,24 @@ pub fn AgentActionLog(
             "aria-busy": is_loading.then_some("true"),
             "data-detail": detail_open().then_some("open"),
             onkeydown: move |event: KeyboardEvent| {
-                let Key::Character(c) = event.key() else {
+                let key = event.key();
+                if let Some(delta) = row_delta(&key) {
+                    event.prevent_default();
+                    if let Some(next) = move_index(&key_order, open_id().as_deref(), delta) {
+                        open_id.set(Some(next.clone()));
+                        if let Some(handler) = on_select {
+                            handler.call(next);
+                        }
+                    }
+                    return;
+                }
+                let Key::Character(c) = key else {
                     return;
                 };
                 match c.as_str() {
                     "/" => {
                         event.prevent_default();
                         focus_after_frame(&search_focus);
-                    }
-                    "j" | "k" => {
-                        let delta = if c == "j" { 1 } else { -1 };
-                        if let Some(next) = move_index(&key_order, open_id().as_deref(), delta) {
-                            open_id.set(Some(next.clone()));
-                            if let Some(handler) = on_select {
-                                handler.call(next);
-                            }
-                        }
                     }
                     "u" => {
                         let target = open_id()
@@ -525,6 +525,7 @@ pub fn AgentActionLog(
                         value: "{query}",
                         oninput: move |event| query.set(event.value()),
                         onkeydown: move |event: KeyboardEvent| {
+                            event.stop_propagation();
                             if event.key() == Key::Escape {
                                 query.set(String::new());
                                 focus_after_frame(&list_focus);

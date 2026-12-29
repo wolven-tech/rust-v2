@@ -183,6 +183,28 @@ pub fn mention_matches(items: &[TimelineItem], draft: &str) -> Option<Vec<Refere
     )
 }
 
+/// The reports a note cites: each `@word` resolves to the first report whose title starts
+/// with `word`. A bare `@` cites nothing, so "call me @ 5pm" stays a plain note.
+pub fn note_references(items: &[TimelineItem], text: &str) -> Vec<Reference> {
+    text.match_indices('@')
+        .filter_map(|(at, _)| {
+            let rest = &text[at + 1..];
+            let label = &rest[..rest.find(' ').unwrap_or(rest.len())];
+            if label.is_empty() {
+                return None;
+            }
+            items
+                .iter()
+                .filter(|i| i.kind == ItemKind::Report)
+                .find(|i| i.title.as_deref().unwrap_or(&i.text).starts_with(label))
+                .map(|i| Reference {
+                    label: i.title.clone().unwrap_or_else(|| i.text.clone()),
+                    target: i.id.clone(),
+                })
+        })
+        .collect()
+}
+
 pub use crate::internal::text::initial_of;
 
 /// `just now`, `4 min ago`, `3 h ago`, `2 days ago`.
@@ -275,6 +297,7 @@ pub fn ClientWorkspace(
         .map(|s| s.label.clone())
         .unwrap_or_default();
     let has_draft = !draft().trim().is_empty();
+    let post_items = timeline_items.clone();
     let meta_line = workspace.meta.join(" · ");
     let mark_letter = initial_of(&workspace.name);
     let viewer_initial = initial_of(&viewer_name);
@@ -478,19 +501,7 @@ pub fn ClientWorkspace(
                                         e.prevent_default();
                                         let text = draft().trim().to_string();
                                         if text.is_empty() { return; }
-                                        let references: Vec<Reference> = text
-                                            .match_indices('@')
-                                            .filter_map(|(at, _)| {
-                                                let rest = &text[at + 1..];
-                                                let end = rest.find(' ').unwrap_or(rest.len());
-                                                let label = &rest[..end];
-                                                timeline_items
-                                                    .iter()
-                                                    .filter(|i| i.kind == ItemKind::Report)
-                                                    .find(|i| i.title.as_deref().unwrap_or(&i.text).starts_with(label))
-                                                    .map(|i| Reference { label: i.title.clone().unwrap_or_else(|| i.text.clone()), target: i.id.clone() })
-                                            })
-                                            .collect();
+                                        let references = note_references(&timeline_items, &text);
                                         let files = attachments();
                                         draft.set(String::new());
                                         attachments.set(Vec::new());
@@ -526,7 +537,8 @@ pub fn ClientWorkspace(
                                     draft.set(String::new());
                                     attachments.set(Vec::new());
                                     if let Some(handler) = on_submit_note {
-                                        handler.call(NoteSubmit { text, references: Vec::new(), attachments: files });
+                                        let references = note_references(&post_items, &text);
+                                        handler.call(NoteSubmit { text, references, attachments: files });
                                     }
                                 },
                                 "Post"

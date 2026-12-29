@@ -1,8 +1,7 @@
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::screens::folder_detail::{
-    Account as FolderAccount, FileItem, FileKind, FolderDetail, ShareState, crumb_path, range_ids,
-    type_ahead_index,
+    Account, FileItem, FileKind, FolderDetail, ShareState, crumb_path, range_ids, type_ahead_index,
 };
 
 fn folder_files() -> Vec<FileItem> {
@@ -53,7 +52,7 @@ fn folder_loaded_app() -> Element {
         FolderDetail {
             folder_name: "Q3 Campaign",
             crumbs: vec!["Clients".to_string(), "Juniper".to_string(), "Q3 Campaign".to_string()],
-            account: FolderAccount { name: "Ada Lovelace".into(), avatar_url: None },
+            account: Account { name: "Ada Lovelace".into(), avatar_url: None },
             files: folder_files(),
             share_state: ShareState::Shared,
         }
@@ -63,7 +62,7 @@ fn folder_loaded_app() -> Element {
 fn folder_empty_app() -> Element {
     rsx! {
         FolderDetail {
-            account: FolderAccount { name: "Ada Lovelace".into(), avatar_url: None },
+            account: Account { name: "Ada Lovelace".into(), avatar_url: None },
             is_empty: true,
         }
     }
@@ -72,7 +71,7 @@ fn folder_empty_app() -> Element {
 fn folder_loading_app() -> Element {
     rsx! {
         FolderDetail {
-            account: FolderAccount { name: "Ada Lovelace".into(), avatar_url: None },
+            account: Account { name: "Ada Lovelace".into(), avatar_url: None },
             is_loading: true,
         }
     }

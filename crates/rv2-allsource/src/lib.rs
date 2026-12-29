@@ -11,9 +11,7 @@
 //! - It **does not** define a `Projection` trait of its own. D14: the SDK's
 //!   [`allsource::EventFolder`] is strictly better than a hand-rolled one
 //!   (`apply -> bool` distinguishes handled from ignored; `finalize ->
-//!   Option<State>` gives "this entity does not exist" for free). getformlab
-//!   hand-rolled theirs only because they pin `allframe 0.1.12` and the SDK did
-//!   not exist yet.
+//!   Option<State>` gives "this entity does not exist" for free).
 //! - It **does not** hard-code a port. Both URLs come from `rv2-shared`'s
 //!   `ServerConfig`, which requires them from the environment (R6).
 

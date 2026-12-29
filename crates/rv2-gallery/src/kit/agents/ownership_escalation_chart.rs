@@ -44,7 +44,6 @@ fn person(id: &str, name: &str, role: &str, parent: Option<&str>) -> Node {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn agent(
     id: &str,
     name: &str,

@@ -20,6 +20,14 @@ fn unit(key: &str, worker: &str, phase: UnitPhase, begin: u64, end: Option<u64>)
     }
 }
 
+fn worker(key: &str, label: &str) -> WorkerRow {
+    WorkerRow {
+        worker_key: key.to_string(),
+        worker_label: label.to_string(),
+        model_label: None,
+    }
+}
+
 #[test]
 fn unit_without_end_reaches_the_present_and_lengthens_with_it() {
     let open = unit("a", "w", UnitPhase::Active, 900_000, None);
@@ -130,23 +138,7 @@ fn board() -> Element {
     held.decision_prompt = Some("Ship the migration?".to_string());
     rsx! {
         ParallelSpanTimeline {
-            worker_rows: vec![
-                WorkerRow {
-                    worker_key: "a".to_string(),
-                    worker_label: "Builder".to_string(),
-                    model_label: None,
-                },
-                WorkerRow {
-                    worker_key: "b".to_string(),
-                    worker_label: "Reviewer".to_string(),
-                    model_label: None,
-                },
-                WorkerRow {
-                    worker_key: "c".to_string(),
-                    worker_label: "Scout".to_string(),
-                    model_label: None,
-                },
-            ],
+            worker_rows: vec![worker("a", "Builder"), worker("b", "Reviewer"), worker("c", "Scout")],
             units: vec![
                 unit("u0", "a", UnitPhase::Settled, 100_000, Some(420_000)),
                 handed,
@@ -219,11 +211,6 @@ fn gallery_board() -> Element {
         unit("u5", "w4", UnitPhase::Broken, 360_000, Some(600_000)),
         unit("u7", "w4", UnitPhase::Active, 620_000, None),
     ];
-    let worker = |key: &str, label: &str| WorkerRow {
-        worker_key: key.to_string(),
-        worker_label: label.to_string(),
-        model_label: None,
-    };
     rsx! {
         ParallelSpanTimeline {
             worker_rows: vec![

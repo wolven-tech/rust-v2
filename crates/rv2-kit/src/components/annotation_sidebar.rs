@@ -144,9 +144,7 @@ pub fn relative_label(now_secs: i64, posted_at: i64) -> String {
 
 /// Stable tint slot (0 to 5) for a writer, so one person keeps one colour.
 fn tone(seed: &str) -> u32 {
-    seed.bytes().fold(0_u32, |acc, b| {
-        acc.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 6
+    crate::internal::text::str_hash(seed) % 6
 }
 
 /// Whether the list is scrolled away from its new-notes end: the top when newest
@@ -275,14 +273,11 @@ pub fn AnnotationSidebar(
         (NoteSort::Newest, "Newest first"),
         (NoteSort::Oldest, "Oldest first"),
     ];
-    let sort_label = match current_sort {
-        NoteSort::Newest => "Newest first",
-        NoteSort::Oldest => "Oldest first",
-    };
     let checked_index = sort_items
         .iter()
         .position(|(value, _)| *value == current_sort)
         .unwrap_or(0);
+    let sort_label = sort_items[checked_index].1;
     let sort_item_prefix = format!("{base}-sort-item");
     let hide_label = if hiding {
         "Show resolved"

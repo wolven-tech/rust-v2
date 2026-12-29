@@ -11,10 +11,6 @@ fn output(body: &str, size: &str, flag: Option<&str>) -> Output {
     }
 }
 
-fn previous(body: &str, size: &str) -> Option<Output> {
-    Some(output(body, size, None))
-}
-
 fn post(key: &str, title: &str, body: &str, size: &str, flag: Option<&str>) -> Item {
     Item {
         key: key.into(),
@@ -26,7 +22,11 @@ fn post(key: &str, title: &str, body: &str, size: &str, flag: Option<&str>) -> I
             value: title.into(),
         }],
         output: output(body, size, None),
-        previous_output: previous("Last week's version of this post, kept short", "44 words"),
+        previous_output: Some(output(
+            "Last week's version of this post, kept short",
+            "44 words",
+            None,
+        )),
     }
 }
 

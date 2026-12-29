@@ -1,4 +1,4 @@
-use crate::common::{count, render};
+use crate::common::{count, css_rule, render};
 use dioxus::prelude::*;
 use rv2_kit::components::interruptible_answer_stream::{
     AgentRef, Bend, BodyPart, InterruptibleAnswerStream, Steer, SteerKind, StreamMeta,
@@ -204,11 +204,7 @@ fn status_changes_are_announced_with_their_reason() {
 #[test]
 fn code_block_scrolls_inside_itself_in_the_stream_stylesheet() {
     let css = include_str!("../../assets/interruptible-answer-stream.css");
-    let code = css
-        .split(".kit-isa__code {")
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .expect("code rule");
+    let code = css_rule(css, ".kit-isa__code");
     assert!(code.contains("overflow-x: auto"));
     assert!(css.contains("@media (prefers-reduced-motion: reduce)"));
 }

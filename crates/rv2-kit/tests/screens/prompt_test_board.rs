@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use rv2_kit::screens::prompt_test_board::{
     Account as PromptAccount, CaseFilter, CaseStatus, ChangeKind, Decision, InlineSegment,
     KeyFigure as PromptFigure, PassPoint, PromptTestBoard, ProposedChange, TestCase, Trend,
-    Version, figure_tone, inline_segments, pending_count, visible_cases,
+    Version, figure_tone, inline_segments, pending_count, unplaced_changes, visible_cases,
 };
 
 fn prompt_change(id: &str, before: &str, after: &str) -> ProposedChange {
@@ -208,4 +208,28 @@ fn tablist_keys_move_the_filter_and_wrap() {
         Some(CaseFilter::All)
     );
     assert_eq!(filter_after_key(CaseFilter::All, "Enter"), None);
+}
+
+#[test]
+fn an_unplaced_remove_lists_the_text_it_removes() {
+    let change = ProposedChange {
+        kind: ChangeKind::Remove,
+        ..prompt_change("c1", "Always apologise.", "")
+    };
+    assert_eq!(
+        unplaced_changes("Be brief.", &[change], &[]),
+        vec!["Remove: Always apologise.".to_string()]
+    );
+}
+
+#[test]
+fn a_second_change_on_already_marked_text_is_listed_under_the_text() {
+    let changes = vec![
+        prompt_change("c1", "brief", "short"),
+        prompt_change("c2", "brief", "terse"),
+    ];
+    assert_eq!(
+        unplaced_changes("Be brief.", &changes, &[]),
+        vec!["Replace: terse".to_string()]
+    );
 }

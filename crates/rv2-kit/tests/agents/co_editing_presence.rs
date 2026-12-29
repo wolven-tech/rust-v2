@@ -1,4 +1,4 @@
-use crate::common::render;
+use crate::common::{css_block, render};
 use dioxus::prelude::*;
 use rv2_kit::agents::co_editing_presence::{
     AppliedEdit, Block, BlockGroup, BlockKind, CoEditingPresence, MarkSegment, Participant, Pin,
@@ -80,6 +80,19 @@ fn insertion_alone_is_focusable_and_sits_at_its_offset() {
         }
     );
     assert_eq!(segments.len(), 3);
+}
+
+#[test]
+fn insertion_with_an_empty_removal_is_still_focusable() {
+    let p = proposal("e", "b", 1, Some(""), Some("X"));
+    let segments = mark_segments("ab", &[&p], &[]);
+    assert!(matches!(
+        segments[1],
+        MarkSegment::Inserted {
+            focusable: true,
+            ..
+        }
+    ));
 }
 
 #[test]
@@ -220,24 +233,13 @@ fn present_count_and_spend_cover_only_participants_with_a_position() {
 
 fn analyst() -> Participant {
     Participant {
-        id: "analyst".to_string(),
-        name: "Analyst".to_string(),
         palette_key: Some("analyst".to_string()),
-        picture: None,
-        wash_key: None,
-        spend: Some(0.02),
+        ..spent("analyst", "Analyst", 0.02)
     }
 }
 
 fn coder() -> Participant {
-    Participant {
-        id: "coder".to_string(),
-        name: "Coder".to_string(),
-        palette_key: None,
-        picture: None,
-        wash_key: None,
-        spend: None,
-    }
+    named("coder", "Coder")
 }
 
 fn content() -> Vec<Block> {
@@ -728,23 +730,13 @@ fn flags_carry_no_inline_position_so_they_never_move_to_avoid_each_other() {
     assert!(!html.contains("kit-cocopy__flag\" style"));
 }
 
-/// The body of one CSS rule, from its selector's opening brace to the closing brace.
-fn css_rule<'a>(css: &'a str, selector: &str) -> &'a str {
-    let start = css
-        .find(&format!("\n{selector} {{"))
-        .map(|at| at + 1)
-        .unwrap_or_else(|| panic!("{selector} rule exists"));
-    let body = &css[start..];
-    &body[..body.find('}').expect("rule closes")]
-}
-
 #[test]
 fn a_pointer_line_reserves_a_band_above_its_text_for_the_glyph_and_flag() {
     let css = include_str!("../../assets/co-editing-presence.css");
-    let caret = css_rule(css, ".kit-cocopy__caret");
+    let caret = css_block(css, ".kit-cocopy__caret");
     assert!(caret.contains("margin-top: var(--kit-space-6);"));
     for selector in [".kit-cocopy__pointer", ".kit-cocopy__flag"] {
-        let rule = css_rule(css, selector);
+        let rule = css_block(css, selector);
         assert!(
             rule.contains("bottom: calc(100% + var(--kit-space-1));"),
             "{selector} sits above the caret's top edge"

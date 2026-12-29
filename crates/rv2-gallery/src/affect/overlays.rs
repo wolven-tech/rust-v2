@@ -13,11 +13,10 @@ use rv2_affect::text_field::TextField;
 use rv2_affect::tooltip::Tooltip;
 
 use super::Ex;
+use super::primitives::{REGENERATE, SEARCH};
 use super::{Item, Section, glyph};
 
-const SEARCH: &str = "M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM14 14l-3.5-3.5";
 const FILTER: &str = "M2.5 3.5h11M4.5 8h7M6.5 12.5h3";
-const RERUN: &str = "M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3";
 const BELL: &str = "M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1H3zM6.5 13.5a1.5 1.5 0 0 0 3 0";
 
 fn plans() -> Vec<SelectOption> {
@@ -199,7 +198,7 @@ fn run_menu(notify: bool, last: Signal<String>, mut notify_set: Signal<bool>) ->
     delete.divider = true;
 
     vec![
-        file_action("Rerun", RERUN, Some("⌘R"), last),
+        file_action("Rerun", REGENERATE, Some("⌘R"), last),
         file_action("Duplicate", DUPLICATE, Some("⌘D"), last),
         file_action("Copy link", LINK, Some("⌘L"), last),
         move_to_item(last),

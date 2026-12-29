@@ -99,6 +99,7 @@ fn severity_has_a_text_label_and_relative_times_read_in_seconds_minutes_hours() 
     assert_eq!(relative_text(10_000, 25_000), "15s ago");
     assert_eq!(relative_text(0, 180_000), "3m ago");
     assert_eq!(relative_text(0, 7_200_000), "2h ago");
+    assert_eq!(relative_text(30_000, 20_000), "now");
 }
 
 #[test]

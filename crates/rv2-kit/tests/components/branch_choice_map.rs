@@ -1,8 +1,18 @@
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::branch_choice_map::{
-    Branch, BranchChoiceMap, Consequence, FollowUp, Fork, Risk,
+    Branch, BranchChoiceMap, Consequence, FollowUp, Fork, Risk, fork_step,
 };
+
+#[test]
+fn j_moves_to_the_next_fork_and_k_to_the_previous_like_the_arrows() {
+    assert_eq!(fork_step(&Key::Character("j".into())), Some(1));
+    assert_eq!(fork_step(&Key::Character("J".into())), Some(1));
+    assert_eq!(fork_step(&Key::Character("k".into())), Some(-1));
+    assert_eq!(fork_step(&Key::ArrowRight), Some(1));
+    assert_eq!(fork_step(&Key::ArrowLeft), Some(-1));
+    assert_eq!(fork_step(&Key::Character("2".into())), None);
+}
 
 fn line(text: &str, flag: Option<&str>) -> Consequence {
     Consequence {
@@ -126,11 +136,7 @@ fn flagged_consequence_shows_marker_with_note_hidden_at_rest() {
 }
 
 fn plain(text: &str) -> Consequence {
-    Consequence {
-        text: text.into(),
-        flag_explanation: None,
-        reference_url: None,
-    }
+    line(text, None)
 }
 
 fn branch(
@@ -140,12 +146,10 @@ fn branch(
     follow_up: Option<FollowUp>,
 ) -> Branch {
     Branch {
-        branch_label: label.into(),
-        branch_mark: None,
         consequences: lines,
-        touched_apps: vec![],
         agent_preferred: preferred,
         follow_up,
+        ..option(label)
     }
 }
 

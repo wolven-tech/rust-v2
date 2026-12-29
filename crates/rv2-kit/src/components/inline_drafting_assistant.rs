@@ -1,7 +1,8 @@
 //! Small inline AI helper: a welcome view with prompt chips, a chat of replies, a field, and dictation.
 //!
 //! Design choice: a Rust callback cannot return a promise. `on_message` reports each sent message, and
-//! the host answers by setting `reply` to the outcome for the latest message. Each new value is appended once.
+//! the host answers by setting `reply` to the outcome for the latest message. Each new value is appended once;
+//! set `reply` back to `None` between answers that may repeat word for word.
 //! Design choice: `reply` carries `Ok(text)` for an answer and `Err(text)` for a failure. A failure shows as an
 //! error line in the conversation and leaves the field usable.
 //! Design choice: `speech_mode` `Auto` only marks listening; real recognition is a host concern. `Simulate`
@@ -11,7 +12,8 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, next_id, sleep};
+use crate::internal::text::initial_of;
+use crate::internal::{KIT_CSS, class_list, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/inline-drafting-assistant.css");
 /// How long the simulated take listens before the sample text lands in the field.
@@ -72,6 +74,27 @@ pub fn reply_message(reply: &ReplyResult) -> ChatMessage {
     }
 }
 
+/// What a new `reply` value adds to the conversation. The same value delivered again is not a new
+/// answer; `None` marks the last one consumed, so a host that clears `reply` between answers gets
+/// two equal answers appended twice.
+pub fn next_reply(
+    seen: &mut Option<ReplyResult>,
+    incoming: Option<ReplyResult>,
+) -> Option<ChatMessage> {
+    match incoming {
+        None => {
+            *seen = None;
+            None
+        }
+        Some(outcome) if seen.as_ref() == Some(&outcome) => None,
+        Some(outcome) => {
+            let message = reply_message(&outcome);
+            *seen = Some(outcome);
+            Some(message)
+        }
+    }
+}
+
 /// Assistant card with welcome view, conversation and a prompt field.
 #[component]
 pub fn InlineDraftingAssistant(
@@ -95,12 +118,10 @@ pub fn InlineDraftingAssistant(
     let mut seen_reply = use_signal(|| Option::<ReplyResult>::None);
 
     use_effect(use_reactive((&reply,), move |(incoming,)| {
-        if let Some(outcome) = incoming {
-            if seen_reply.peek().as_ref() != Some(&outcome) {
-                messages.with_mut(|list| list.push(reply_message(&outcome)));
-                seen_reply.set(Some(outcome));
-                waiting.set(false);
-            }
+        let appended = seen_reply.with_mut(|seen| next_reply(seen, incoming));
+        if let Some(message) = appended {
+            messages.with_mut(|list| list.push(message));
+            waiting.set(false);
         }
     }));
 
@@ -108,21 +129,13 @@ pub fn InlineDraftingAssistant(
     let listening_now = listening();
     let waiting_now = waiting();
     let can_send = !draft().trim().is_empty();
-    let root_class = if root_class.is_empty() {
-        "kit-ida".to_string()
-    } else {
-        format!("kit-ida {root_class}")
-    };
+    let root_class = class_list("kit-ida", &root_class);
     let mic_label = if listening_now {
         "Stop dictation"
     } else {
         "Start dictation"
     };
-    let tile = assistant_name
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().to_string())
-        .unwrap_or_default();
+    let tile = initial_of(&assistant_name);
     let transcript: Vec<ChatMessage> = messages.read().clone();
     let chips = prompt_chips.clone();
 

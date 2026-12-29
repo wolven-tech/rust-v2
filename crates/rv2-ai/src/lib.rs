@@ -54,7 +54,6 @@ pub struct GroundedFact {
     id: String,
     label: String,
     value: String,
-    #[serde(default)]
     sensitivity: FactSensitivity,
 }
 
@@ -108,7 +107,6 @@ pub struct GenerationRequest {
     instruction: String,
     facts: Vec<GroundedFact>,
     max_output_chars: usize,
-    #[serde(default)]
     data_boundary: DataBoundary,
 }
 

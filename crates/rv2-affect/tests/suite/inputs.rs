@@ -709,3 +709,12 @@ fn color_picker_trigger_accepts_click_focus_blur_and_key_handlers_and_still_rend
     });
     assert!(html.contains("class=\"ui-clpc__trigger\""));
 }
+
+#[test]
+fn segment_count_text_drops_the_sign_of_a_number_that_rounds_to_zero() {
+    use rv2_affect::segmented_control::{SegmentCount, count_text};
+    assert_eq!(
+        count_text(&SegmentCount::Number(-0.0004)),
+        Some("0".to_string())
+    );
+}

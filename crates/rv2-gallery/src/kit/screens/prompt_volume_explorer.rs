@@ -1,27 +1,11 @@
 //! Gallery demo for the prompt volume explorer. A state switch shows the data, loading and empty states; a keyword
 //! analysis answers later through a future, and a web address answers at once.
 
+use crate::kit::screens::{Mode, ModePick};
 use dioxus::prelude::*;
 use rv2_kit::screens::prompt_volume_explorer::{
     AnalyseMode, AnalyseReply, PromptVolumeExplorer, VolumeRow, sample_results,
 };
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum DemoState {
-    Data,
-    Loading,
-    Empty,
-}
-
-impl DemoState {
-    fn label(self) -> &'static str {
-        match self {
-            Self::Data => "Data",
-            Self::Loading => "Loading",
-            Self::Empty => "Empty",
-        }
-    }
-}
 
 /// A twelve-month series that climbs by `step` from `start`, with a dip in the middle so the sparkline has shape.
 fn series(start: f64, step: f64) -> Vec<f64> {
@@ -214,26 +198,14 @@ fn falling() -> Vec<VolumeRow> {
 
 #[component]
 pub fn PromptVolumeExplorerDemo() -> Element {
-    let mut state = use_signal(|| DemoState::Data);
+    let mode = use_signal(|| Mode::Data);
     let mut last = use_signal(|| "no action yet".to_string());
-    let current = state();
-    let loading = current == DemoState::Loading;
-    let empty = current == DemoState::Empty;
+    let loading = mode() == Mode::Loading;
+    let empty = mode() == Mode::Empty;
 
     rsx! {
         div { style: "border: 1px solid var(--kit-rule-soft);",
-            div { style: "display: flex; gap: 8px; padding: 8px;", role: "group", "aria-label": "Demo data state",
-                for option in [DemoState::Data, DemoState::Loading, DemoState::Empty] {
-                    button {
-                        key: "{option.label()}",
-                        r#type: "button",
-                        "aria-pressed": if current == option { "true" } else { "false" },
-                        onclick: move |_| state.set(option),
-                        "{option.label()}"
-                    }
-                }
-                span { style: "align-self: center;", "last action: {last()}" }
-            }
+            ModePick { slug: "prompt-volume-explorer", mode, last: last() }
             PromptVolumeExplorer {
                 workspace: "Brightline",
                 show_sidebar: true,

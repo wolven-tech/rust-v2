@@ -10,7 +10,6 @@ use rv2_ui::{ArrowLink, Badge, BadgeFill, Heading, Text, Tone};
 use super::icons::{Glyph, Icon, group_glyph};
 use super::{LibraryPage, RawIconButton, RawLink, sorted};
 use crate::PUBLIC_PRODUCT_NAME;
-use crate::dom;
 use crate::router::{Route, component_href};
 
 /// Neighbours listed in the details column.
@@ -87,7 +86,7 @@ fn Details(item: Item) -> Element {
                     label: if copied() { "Copied" } else { "Copy import" },
                     pressed: None,
                     onclick: move |_| {
-                        dom::copy_text(&copy);
+                        rv2_affect::dom::copy_to_clipboard(&copy);
                         copied.set(true);
                     },
                     Icon { glyph: if copied() { Glyph::Check } else { Glyph::Copy } }

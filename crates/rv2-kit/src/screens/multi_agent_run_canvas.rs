@@ -32,8 +32,7 @@ use crate::internal::{KIT_CSS, focus_after_frame, next_id, use_element_width};
 const CSS: Asset = asset!("/assets/multi-agent-run-canvas.css");
 
 /// Smallest and largest zoom the canvas controls reach.
-pub const ZOOM_MIN: f64 = 0.5;
-pub const ZOOM_MAX: f64 = 1.5;
+pub use super::delegated_run_chat::{ZOOM_MAX, ZOOM_MIN};
 /// Natural width of the stage at zoom 1, in CSS px. Matches `.kit-amc__stage`.
 /// Four lanes of 150 px nodes need this width before they stop overlapping.
 const STAGE_WIDTH: f64 = 720.0;
@@ -284,22 +283,12 @@ pub fn bar_percent(row: &TraceRow, span: f64) -> (f64, f64) {
     (start, width)
 }
 
-/// Zoom after one step in (`delta` 1) or out (`delta` -1), in tenths, within bounds.
-pub fn zoom_step(current: f64, delta: i32) -> f64 {
-    let next = (current * 10.0).round() / 10.0 + f64::from(delta) * 0.1;
-    (next.clamp(ZOOM_MIN, ZOOM_MAX) * 10.0).round() / 10.0
-}
+pub use super::delegated_run_chat::zoom_step;
 
 /// The largest tenth of zoom at which the stage fits `viewport_width`, at most 1.
 /// Without a measurement (SSR, tests) the stage stays at 1.
 pub fn fit_zoom(viewport_width: Option<f64>) -> f64 {
-    match viewport_width {
-        Some(width) if width > 0.0 => {
-            let tenths = ((width / STAGE_WIDTH).min(1.0) * 10.0).floor();
-            (tenths.max(ZOOM_MIN * 10.0)) / 10.0
-        }
-        _ => 1.0,
-    }
+    super::delegated_run_chat::fit_zoom(viewport_width, STAGE_WIDTH)
 }
 
 fn set_zoom(mut zoom: Signal<f64>, mut announce: Signal<String>, next: f64) {

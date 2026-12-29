@@ -1,14 +1,7 @@
 use serde_json::{Value, json};
 use xtask::protection::{POLICY, drift, required_contexts};
 
-fn repo_file(path: &str) -> String {
-    std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../..")
-            .join(path),
-    )
-    .unwrap()
-}
+use crate::common::repo_file;
 
 fn policy() -> Value {
     serde_json::from_str(&repo_file(POLICY)).unwrap()

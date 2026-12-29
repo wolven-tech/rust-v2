@@ -22,9 +22,6 @@ fn phone_rows_truncate_the_title_and_step_on_one_line() {
 
 #[test]
 fn needs_you_badge_keeps_its_full_label_and_the_control_follows_the_open_button() {
-    use rv2_kit::components::background_jobs_popover::{
-        BackgroundJob, BackgroundJobsPopover, JobState,
-    };
     fn app() -> Element {
         rsx! {
             BackgroundJobsPopover {

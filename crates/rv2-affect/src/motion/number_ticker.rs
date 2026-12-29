@@ -33,12 +33,10 @@ pub fn format_value(value: f64, decimals: usize, grouping: bool) -> String {
     if value < 0.0 && fixed.chars().any(|c| c.is_ascii_digit() && c != '0') {
         out.push('-');
     }
-    let len = int_part.len();
-    for (i, c) in int_part.chars().enumerate() {
-        if grouping && i > 0 && (len - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(c);
+    if grouping {
+        out.push_str(&crate::dom::group_digit_str(int_part));
+    } else {
+        out.push_str(int_part);
     }
     if let Some(frac) = frac_part {
         out.push('.');

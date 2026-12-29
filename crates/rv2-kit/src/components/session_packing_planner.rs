@@ -272,11 +272,18 @@ pub fn split_usage(usage: f64, budget: f64, smallest: f64) -> Vec<f64> {
 }
 
 fn title_of(tasks: &[ScheduledTask], id: &str) -> String {
-    tasks
-        .iter()
-        .find(|t| t.task_id == id)
+    task_by_id(tasks, id)
         .map(|t| t.task_title.clone())
         .unwrap_or_else(|| id.to_string())
+}
+
+/// Opens the detail panel for `id`, or closes it when it is already open.
+fn toggle_open(mut open_task: Signal<Option<String>>, id: &str) {
+    if open_task.peek().as_deref() == Some(id) {
+        open_task.set(None);
+    } else {
+        open_task.set(Some(id.to_string()));
+    }
 }
 
 fn task_by_id<'a>(tasks: &'a [ScheduledTask], id: &str) -> Option<&'a ScheduledTask> {
@@ -465,10 +472,13 @@ pub fn SessionPackingPlanner(
     use_effect(use_reactive(
         (&auto_on, &total_parts),
         move |(on, total)| {
-            if on && total > 0 && !*settled_once.peek() {
+            // A plan that already settled reveals only the parts added since, so a task the
+            // host adds later still leaves the pile.
+            let from = (*revealed.peek()).min(total);
+            if on && total > 0 && (from < total || !*settled_once.peek()) {
                 let parts = settled_parts.clone();
                 spawn(async move {
-                    for step in 1..=total {
+                    for step in from + 1..=total {
                         if auto_delay > 0 {
                             sleep(auto_delay).await;
                         }
@@ -793,22 +803,12 @@ pub fn SessionPackingPlanner(
                                     "aria-describedby": "{hint_id}",
                                     ondragstart: move |_| dragging.set(Some(drag_id.clone())),
                                     ondragend: move |_| dragging.set(None),
-                                    onclick: move |_| {
-                                        if open_task().as_deref() == Some(open_id.as_str()) {
-                                            open_task.set(None);
-                                        } else {
-                                            open_task.set(Some(open_id.clone()));
-                                        }
-                                    },
+                                    onclick: move |_| toggle_open(open_task, &open_id),
                                     onkeydown: move |event: KeyboardEvent| {
                                         match event.key() {
                                             Key::Enter => {
                                                 event.prevent_default();
-                                                if open_task().as_deref() == Some(enter_id.as_str()) {
-                                                    open_task.set(None);
-                                                } else {
-                                                    open_task.set(Some(enter_id.clone()));
-                                                }
+                                                toggle_open(open_task, &enter_id);
                                             }
                                             Key::Character(c) if c == " " => {
                                                 if lifted().is_none() {

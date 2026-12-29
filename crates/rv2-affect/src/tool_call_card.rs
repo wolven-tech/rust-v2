@@ -226,7 +226,7 @@ impl Clock {
         let mine = *ticket.peek() + 1;
         ticket.set(mine);
         spawn(async move {
-            let now = now_ms().await;
+            let now = now_ms();
             if !running {
                 let started = *start.peek();
                 if let Some(from) = started {
@@ -243,7 +243,7 @@ impl Clock {
             let from = started_at.unwrap_or(now);
             start.set(Some(from));
             loop {
-                let now = now_ms().await;
+                let now = now_ms();
                 if *ticket.peek() != mine {
                     break;
                 }
@@ -255,12 +255,8 @@ impl Clock {
     }
 }
 
-async fn now_ms() -> u64 {
-    dioxus::document::eval("return Date.now();")
-        .await
-        .ok()
-        .and_then(|value| value.as_f64())
-        .map_or(0, |ms| ms as u64)
+fn now_ms() -> u64 {
+    crate::dom::now_ms() as u64
 }
 
 #[component]

@@ -142,6 +142,8 @@ pub struct Stylesheet {
     /// Where it was written — which is not the committed path when `compile`
     /// was given an `out_dir`.
     pub path: PathBuf,
+    /// The committed stylesheet `path` is checked against.
+    pub committed: PathBuf,
     pub bytes: u64,
 }
 
@@ -151,14 +153,6 @@ pub fn build() -> Fallible<Vec<(&'static str, u64)>> {
         .into_iter()
         .map(|sheet| (sheet.app, sheet.bytes))
         .collect())
-}
-
-/// Where the committed stylesheet for a target lives.
-pub fn committed(root: &Path, name: &str) -> PathBuf {
-    TARGETS
-        .iter()
-        .find(|target| target.name == name)
-        .map_or_else(|| root.join("apps"), |target| root.join(target.output))
 }
 
 /// Compile every stylesheet, optionally somewhere other than in place.
@@ -179,9 +173,10 @@ pub fn compile(out_dir: Option<&Path>) -> Fallible<Vec<Stylesheet>> {
 
     for target in TARGETS {
         let input = root.join(target.input);
+        let committed = root.join(target.output);
         let output = match out_dir {
             Some(out) => out.join(format!("{}.css", target.name)),
-            None => root.join(target.output),
+            None => committed.clone(),
         };
 
         if !input.exists() {
@@ -218,6 +213,7 @@ pub fn compile(out_dir: Option<&Path>) -> Fallible<Vec<Stylesheet>> {
         sizes.push(Stylesheet {
             app: target.name,
             path: output,
+            committed,
             bytes,
         });
     }

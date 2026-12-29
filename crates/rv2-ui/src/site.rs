@@ -22,8 +22,8 @@ use crate::typography::{Eyebrow, Heading, HeadingSize, Text, Tone};
 
 /// Above-the-fold headline block.
 ///
-/// The heading is a literal `<h1>` — a marketing page has exactly one, and it
-/// belongs here.
+/// The heading is an `<h1>` unless `level` says otherwise: a marketing page has
+/// exactly one, and it belongs here.
 #[component]
 pub fn Hero(
     headline: String,

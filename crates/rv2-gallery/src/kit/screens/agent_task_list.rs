@@ -13,7 +13,6 @@ fn list_task(
     state: Progress,
     (done, total): (usize, usize),
     asks: usize,
-    is_done: bool,
 ) -> ListTask {
     ListTask {
         id: id.into(),
@@ -35,8 +34,8 @@ fn list_task(
                 ask_kind: AskKind::Approval,
             })
             .collect(),
-        updated_at_ms: NOW_MS - if is_done { 2 * DAY } else { 600_000 },
-        is_done,
+        updated_at_ms: NOW_MS - 600_000,
+        is_done: false,
         goal_text: Some("Ship the Q3 summary".into()),
         started_at_ms: None,
         decision_log: vec![DecisionEntry {
@@ -56,7 +55,7 @@ fn list_demo_task(
     (done, total): (usize, usize),
     asks: usize,
 ) -> ListTask {
-    let mut task = list_task(id, title, project, state, (done, total), asks, false);
+    let mut task = list_task(id, title, project, state, (done, total), asks);
     task.status_phrase = (state == Progress::Running).then(|| "In progress".to_string());
     task
 }
@@ -155,7 +154,7 @@ pub fn AgentTaskListDemo() -> Element {
                         last.set(format!("create {} in {}", new.entry_title, new.project_name));
                         let id = format!("n{}", tasks().len() + 1);
                         tasks.with_mut(|list| {
-                            list.insert(0, list_task(&id, &new.entry_title, &new.project_name, Progress::Planning, (0, 0), 0, false));
+                            list.insert(0, list_task(&id, &new.entry_title, &new.project_name, Progress::Planning, (0, 0), 0));
                         });
                     },
                     on_open_decision: move |(task, ask): (String, Option<String>)| {

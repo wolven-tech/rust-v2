@@ -1,45 +1,33 @@
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::path::PathBuf;
 
 use xtask::kit_reach;
 use xtask::kit_scan::scan;
 
+use crate::common::{Scratch, repo_root};
+
 /// A throwaway workspace holding `crates/rv2-kit` and `crates/rv2-affect`.
-struct Fixture {
-    root: PathBuf,
-}
+struct Fixture(Scratch);
 
 impl Fixture {
     fn new(files: &[(&str, &str)]) -> Self {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!(
-            "kit-reach-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        let _ = std::fs::remove_dir_all(&root);
+        let scratch = Scratch::new("kit-reach");
+        let root = &scratch.0;
         for (path, code) in files {
             let path = root.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, code).unwrap();
         }
-        Self { root }
+        Self(scratch)
     }
 
     fn report(&self, inputs: &[&str]) -> Result<String, String> {
         let inputs: Vec<String> = inputs.iter().map(|s| s.to_string()).collect();
-        kit_reach::report(&self.root, &inputs, None).map_err(|error| error.to_string())
+        kit_reach::report(&self.0.0, &inputs, None).map_err(|error| error.to_string())
     }
 
     fn path(&self, rel: &str) -> PathBuf {
-        self.root.join(rel)
-    }
-}
-
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
+        self.0.0.join(rel)
     }
 }
 
@@ -471,7 +459,7 @@ fn islands_supply_their_own_paths_and_lines() {
             "fn v() -> Element { rsx! { img { src: \"{u}\" } } }\n",
         ),
     ]);
-    let report = kit_reach::report(&fixture.root, &[], Some(&fixture.path("islands/src"))).unwrap();
+    let report = kit_reach::report(&fixture.0.0, &[], Some(&fixture.path("islands/src"))).unwrap();
     assert!(
         report.contains("mount rv2_kit::board::Board rv2-kit/src/board.rs"),
         "{report}"
@@ -492,7 +480,7 @@ fn islands_supply_their_own_paths_and_lines() {
 
 #[test]
 fn the_real_kit_reports_the_board() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = repo_root();
     let inputs = vec!["rv2_kit::blocks::kanban_task_board::KanbanTaskBoard".to_string()];
     let report = kit_reach::report(&root, &inputs, None).unwrap();
     assert!(report.starts_with(
@@ -511,7 +499,7 @@ fn the_real_kit_reports_the_board() {
 /// write a URL only through the image fields named here.
 #[test]
 fn the_read_only_components_reach_no_eval() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = repo_root();
     let inputs: Vec<String> = [
         "rv2_kit::blocks::kanban_task_board::KanbanTaskBoard",
         "rv2_kit::screens::automation_canvas::AutomationCanvas",

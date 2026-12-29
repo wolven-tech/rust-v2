@@ -166,6 +166,31 @@ pub fn paused_after_request(current: RunState, pause: bool) -> RunState {
     }
 }
 
+/// The state an agent shows: the host's, or the one a pending pause request asks for.
+pub fn shown_state(entry: &RosterEntry, pending: &[(String, bool)]) -> RunState {
+    match pending.iter().find(|(id, _)| *id == entry.id) {
+        Some((_, pause)) => paused_after_request(entry.run_state, *pause),
+        None => entry.run_state,
+    }
+}
+
+/// The pause requests the host has not caught up with yet. A request is done once
+/// the host's own state is the one it asked for, or the agent has left the roster.
+pub fn waiting_requests(
+    pending: &[(String, bool)],
+    entries: &[RosterEntry],
+) -> Vec<(String, bool)> {
+    pending
+        .iter()
+        .filter(|(id, pause)| {
+            entries.iter().any(|entry| {
+                entry.id == *id && entry.run_state != paused_after_request(entry.run_state, *pause)
+            })
+        })
+        .cloned()
+        .collect()
+}
+
 /// The initial mark for an agent's name, or `?` when it has none.
 pub fn name_mark(name: &str) -> String {
     name.chars()
@@ -243,6 +268,10 @@ pub fn AgentRoster(
         .filter(|_| !read_only)
         .and_then(|id| roster_entries.iter().find(|e| e.id == id).cloned());
     let form_shown = form_open() && !read_only;
+    let waiting = waiting_requests(&pending.peek(), &roster_entries);
+    if waiting.len() != pending.peek().len() {
+        pending.set(waiting);
+    }
     let pending_now = pending();
     let name_now = form_name();
     let mark_now = name_mark(&name_now);
@@ -446,11 +475,7 @@ pub fn AgentRoster(
                         for entry in roster_entries.iter().cloned() {
                             {
                                 let card_key = entry.id.clone();
-                                let requested = pending_now.iter().find(|(id, _)| *id == entry.id).map(|(_, p)| *p);
-                                let state = match requested {
-                                    Some(pause) => paused_after_request(entry.run_state, pause),
-                                    None => entry.run_state,
-                                };
+                                let state = shown_state(&entry, &pending_now);
                                 let is_open = open_id().as_deref() == Some(entry.id.as_str());
                                 let compact = current_view == RosterView::Compact;
                                 let mut name = if compact && state == RunState::Idle {
@@ -536,16 +561,14 @@ pub fn AgentRoster(
 
                     if let Some(entry) = open_entry.clone() {
                         {
-                            let requested = pending_now.iter().find(|(id, _)| *id == entry.id).map(|(_, p)| *p);
-                            let state = match requested {
-                                Some(pause) => paused_after_request(entry.run_state, pause),
-                                None => entry.run_state,
-                            };
+                            let state = shown_state(&entry, &pending_now);
                             let paused_now = state == RunState::Paused;
                             let pause_label = if paused_now { "Resume" } else { "Pause" };
                             let state_key = state.key();
                             let state_label = state.label();
                             let title = entry.display_name.clone();
+                            let panel_mark = name_mark(&title);
+                            let panel_hue = hue_of(entry.identity_hue_token.as_deref());
                             let subtitle = format!("{} · {}", entry.role_label, entry.model_name);
                             let activity = entry.current_activity.clone().unwrap_or_else(|| "No current activity.".to_string());
                             let instructions = entry.instruction_text.clone().unwrap_or_default();
@@ -567,7 +590,7 @@ pub fn AgentRoster(
                             rsx! {
                                 aside { class: "kit-ro__panel", "aria-label": "Agent details",
                                     div { class: "kit-ro__panel-head",
-                                        span { class: "kit-ro__mark kit-ro__mark--lg", "aria-hidden": "true", "{title}" }
+                                        span { class: "kit-ro__mark kit-ro__mark--lg", "data-hue": "{panel_hue}", "aria-hidden": "true", "{panel_mark}" }
                                         div { class: "kit-ro__panel-meta",
                                             h3 { class: "kit-ro__panel-title", "{title}" }
                                             p { class: "kit-ro__meta", "{subtitle}" }

@@ -23,13 +23,13 @@ const PLUS: &str = "M8 3v10M3 8h10";
 const TRASH: &str = "M3 5h10M6 5V3h4v2M5 5l1 9h4l1-9";
 const CHECK: &str = "M3 8.5l3 3 7-7";
 const ARROW: &str = "M3 8h9M9 4l4 4-4 4";
-const SEARCH: &str = "M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM14 14l-3.5-3.5";
+pub(super) const SEARCH: &str = "M7 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM14 14l-3.5-3.5";
 const SLIDERS: &str = "M2.5 4.5h11M2.5 11.5h11M5.5 2.5v4M10.5 9.5v4";
 const PIN: &str = "M6 2.5h4l-.5 4 2 2v1H4.5v-1l2-2zM8 9.5v4";
 const MORE: &str = "M3.5 8h.01M8 8h.01M12.5 8h.01";
 const COPY: &str = "M5.5 5.5h7v8h-7zM3.5 10.5v-8h7";
 const THUMB_UP: &str = "M4.5 14V7.5M4.5 7.5 7 2c1 0 1.5.6 1.3 1.8L7.8 6h4.6c.9 0 1.5.8 1.3 1.6l-1.2 4.8c-.2.7-.7 1.1-1.4 1.1H4.5";
-const REGENERATE: &str = "M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3";
+pub(super) const REGENERATE: &str = "M13 8a5 5 0 1 1-1.5-3.5M13 2.5v3h-3";
 /// Keys as space-separated names, split into one chip each.
 const SHORTCUTS: [(&str, &str); 6] = [
     ("Search runs and files", "mod K"),

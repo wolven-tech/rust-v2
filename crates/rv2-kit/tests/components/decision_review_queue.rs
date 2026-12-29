@@ -2,9 +2,22 @@ use crate::common::{count, render};
 use crate::css_block;
 use dioxus::prelude::*;
 use rv2_kit::components::decision_review_queue::{
-    BodyFormat, DecisionReviewQueue, ReviewItem, ReviewRisk, WaitState, diff_lines, format_wait,
-    reason_for_digit, wait_state,
+    BodyFormat, DecisionReviewQueue, QueueKey, ReviewItem, ReviewRisk, WaitState, diff_lines,
+    format_wait, queue_key, reason_for_digit, wait_state,
 };
+
+#[test]
+fn letter_keys_decide_only_without_ctrl_or_cmd_and_ctrl_z_still_undoes() {
+    assert_eq!(queue_key("a", false), Some(QueueKey::Approve));
+    assert_eq!(queue_key("e", false), Some(QueueKey::Edit));
+    assert_eq!(queue_key("a", true), None);
+    assert_eq!(queue_key("r", true), None);
+    assert_eq!(queue_key("s", true), None);
+    assert_eq!(queue_key("e", true), None);
+    assert_eq!(queue_key("z", true), Some(QueueKey::Undo));
+    assert_eq!(queue_key("Z", true), Some(QueueKey::Undo));
+    assert_eq!(queue_key("z", false), Some(QueueKey::Undo));
+}
 
 #[test]
 fn review_diff_gives_each_line_a_sign_and_keeps_context_lines() {

@@ -284,13 +284,7 @@ pub fn format_duration_default(ms: u64) -> String {
 
 /// Counts up to ten as words, so an accessible name reads "two items" rather than "2 items".
 pub fn count_words(n: u32) -> String {
-    const WORDS: [&str; 11] = [
-        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-    ];
-    match WORDS.get(n as usize) {
-        Some(word) => (*word).to_string(),
-        None => n.to_string(),
-    }
+    crate::screens::settings_members_teams::count_words(n as usize)
 }
 
 /// The accessible name of a step: title, state word, then the detail its state shows, all in words.
@@ -664,14 +658,7 @@ pub(crate) fn with_board(
     mount: Signal<Option<Rc<MountedData>>>,
     f: impl FnOnce((f64, f64)) + 'static,
 ) {
-    let Some(data) = mount() else {
-        return;
-    };
-    spawn(async move {
-        if let Ok(rect) = data.get_client_rect().await {
-            f((rect.size.width, rect.size.height));
-        }
-    });
+    crate::screens::automation_canvas::with_board(mount, move |board| f((board.w, board.h)));
 }
 
 pub(crate) fn axis(x: f64, y: f64, along_x: bool) -> f64 {

@@ -17,7 +17,6 @@ fn tree_card(
     sub_agents: Vec<rv2_kit::agents::delegation_card_tree::Agent>,
 ) -> rv2_kit::agents::delegation_card_tree::Agent {
     use rv2_kit::agents::delegation_card_tree::{Agent, LastTransfer, ToolName};
-    let now = NOW_MS;
     Agent {
         id: id.into(),
         name: name.into(),
@@ -40,7 +39,7 @@ fn tree_card(
             text: text.into(),
         }),
         assignment: Some(doing.into()),
-        started_at: Some(now.saturating_sub(started_minutes_ago * 60_000)),
+        started_at: Some(NOW_MS.saturating_sub(started_minutes_ago * 60_000)),
         ended_at: None,
         spend: Some(used_tokens as f64 * 0.000_008),
         tokens: Some(used_tokens),

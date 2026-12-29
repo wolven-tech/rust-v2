@@ -75,12 +75,7 @@ fn support_outcomes() -> Vec<FlowOutcome> {
     vec![
         outcome("delivered", "Delivered", OutcomeTone::Delivered),
         outcome("retried", "Retried", OutcomeTone::Retried),
-        FlowOutcome {
-            id: "cancelled".into(),
-            label: "Cancelled".into(),
-            tone: Some(OutcomeTone::Wasted),
-            color: None,
-        },
+        outcome("cancelled", "Cancelled", OutcomeTone::Wasted),
     ]
 }
 

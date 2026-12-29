@@ -13,8 +13,7 @@ pub const CORE_VERSION: &str = "0.31.2";
 ///
 /// They are `#[ignore]`d, so `cargo test` skips them silently — which is
 /// indistinguishable from passing. This is the command that actually runs them,
-/// and it sets the four environment variables the README previously asked
-/// people to export by hand.
+/// with the four environment variables they need.
 ///
 /// Contract suite first: it asserts *which* Core behaviours everything else
 /// relies on, so a broken assumption names itself instead of surfacing as a

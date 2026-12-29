@@ -48,7 +48,6 @@ pub fn DecisionReviewQueueDemo() -> Element {
     );
     changelog.body_heading = Some("Release notes".into());
     changelog.body_text = Some("Adds the tactile kit to the 1.4.0 notes.".into());
-    changelog.body_format = BodyFormat::Text;
     changelog.flags = vec![FlagNote {
         phrase: "tactile".into(),
         note: "Not in the release notes".into(),

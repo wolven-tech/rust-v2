@@ -3,7 +3,7 @@ use crate::{members, names};
 use dioxus::prelude::*;
 use rv2_kit::screens::settings_members_teams::{
     HeaderState, RoleFilter, Seats, SettingsMembersTeams, Team, count_words, filter_members,
-    header_state, range_between, usage_percent,
+    header_state, indeterminate_js, range_between, usage_percent,
 };
 
 fn members_app() -> Element {
@@ -77,4 +77,13 @@ fn members_row_more_buttons_are_named_for_each_member() {
     assert!(html.contains("aria-label=\"Actions for Ada\""));
     assert!(html.contains("aria-label=\"Actions for Grace\""));
     assert!(html.contains("aria-label=\"Actions for Mira\""));
+}
+
+#[test]
+fn the_header_mixed_state_follows_this_table_not_every_checkbox_on_the_page() {
+    let some = indeterminate_js("kit-1-select-all", HeaderState::Some);
+    assert!(!some.contains("querySelectorAll"), "{some}");
+    assert!(some.contains("\"kit-1-select-all\""));
+    assert!(some.contains("el.indeterminate = true"));
+    assert!(indeterminate_js("x", HeaderState::All).contains("el.indeterminate = false"));
 }

@@ -52,15 +52,7 @@ pub enum RangeText {
 
 /// Digits grouped by thousands, `1284` → `1,284`.
 pub fn group_digits(n: usize) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
+    crate::dom::group_digit_str(&n.to_string())
 }
 
 /// The number of pages: from the row total when it is known, else the caller's page count. Never below 1.
@@ -177,7 +169,7 @@ pub fn Pagination(
 ) -> Element {
     let id = use_hook(|| format!("ui-pgn-{}", next_id()));
     let size = page_size.max(1);
-    let count = page_count_for(total, size, page_count);
+    let count = self::page_count(total, size, page_count.unwrap_or(1));
     let page = clamp_page(page, count);
     let digits = group_digits(count).len();
     let choices = size_choices(&page_sizes, size);
@@ -300,10 +292,6 @@ pub fn Pagination(
             }
         }
     }
-}
-
-fn page_count_for(total: Option<usize>, size: usize, hint: Option<usize>) -> usize {
-    page_count(total, size, hint.unwrap_or(1))
 }
 
 fn slot_view(

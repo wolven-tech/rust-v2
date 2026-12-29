@@ -1,6 +1,10 @@
+use crate::close;
 use crate::common::{count, render};
 use dioxus::prelude::*;
-use rv2_kit::components::task_assignment_board::{Proposal, TaskAssignmentBoard, WorkItem, Worker};
+use rv2_kit::components::task_assignment_board::{
+    Proposal, TaskAssignmentBoard, WorkItem, Worker, assign, busy_until, least_busy, next_auto,
+    queue_for, queued_cost, unassigned,
+};
 
 fn worker(id: &str, name: &str, model: Option<&str>, busy: f64, rate: f64) -> Worker {
     Worker {
@@ -189,4 +193,37 @@ fn overflow_chip_follows_third_card_of_a_long_queue() {
     assert!(!html.contains("Job 3</span>"));
     assert!(html.contains("+2"));
     assert!(html.contains("Job 3, Job 4"));
+}
+
+fn plain_worker(id: &str, busy: f64, rate: f64) -> Worker {
+    worker(id, id, None, busy, rate)
+}
+
+fn plain_item(id: &str, est: f64, who: Option<&str>) -> WorkItem {
+    item(id, id, est, &[], who)
+}
+
+#[test]
+fn busy_until_adds_busy_and_queue_estimates() {
+    let w = plain_worker("a", 10.0, 0.5);
+    let items = vec![
+        plain_item("x", 5.0, Some("a")),
+        plain_item("y", 7.0, Some("a")),
+    ];
+    let queue = queue_for(&items, "a");
+    assert!(close(busy_until(100.0, &w, &queue), 122.0));
+    assert!(close(queued_cost(&w, &queue), 11.0));
+}
+
+#[test]
+fn automatic_assigns_first_unassigned_to_least_busy() {
+    let workers = vec![plain_worker("a", 30.0, 1.0), plain_worker("b", 5.0, 1.0)];
+    let items = vec![plain_item("x", 3.0, None), plain_item("y", 2.0, Some("a"))];
+    assert_eq!(least_busy(&workers, &items), Some("b".to_string()));
+    assert_eq!(
+        next_auto(&workers, &items),
+        Some(("x".to_string(), "b".to_string()))
+    );
+    let assigned = assign(&items, "x", Some("b"));
+    assert_eq!(unassigned(&assigned, &workers).len(), 0);
 }

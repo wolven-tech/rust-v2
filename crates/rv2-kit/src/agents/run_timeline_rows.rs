@@ -15,7 +15,8 @@
 
 use dioxus::prelude::*;
 
-use crate::agents::single_run_status_card::format_mm_ss;
+use crate::agents::delegation_card_tree::accent_hue;
+use crate::agents::single_run_status_card::{format_mm_ss, initial_of};
 use crate::internal::{KIT_CSS, next_id};
 
 const CSS: Asset = asset!("/assets/run-timeline-rows.css");
@@ -283,20 +284,6 @@ type LaneTuple = (
     Option<String>,
 );
 
-/// Stable hue (0..360) per tint key, so a row keeps its tint across renders.
-fn tint_hue(key: &str) -> u32 {
-    key.bytes().fold(0u32, |hash, b| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 360
-}
-
-fn monogram(name: &str) -> String {
-    name.chars()
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_else(|| "?".to_string())
-}
-
 #[component]
 pub fn RunTimelineRows(
     run_heading: String,
@@ -398,8 +385,8 @@ pub fn RunTimelineRows(
                 count,
                 row.kind.as_str(),
                 lane_steps,
-                monogram(&row.display_name),
-                tint_hue(row.tint_key.as_deref().unwrap_or(&row.row_key)),
+                initial_of(&row.display_name),
+                accent_hue(row.tint_key.as_deref().unwrap_or(&row.row_key)),
                 row.mark_source.clone(),
             )
         })

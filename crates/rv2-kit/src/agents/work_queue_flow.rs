@@ -226,7 +226,6 @@ pub fn chart_summary(
 
 #[derive(Clone, PartialEq, Debug)]
 struct JobView {
-    key: String,
     id: String,
     label: String,
     kind: &'static str,
@@ -380,7 +379,6 @@ pub fn WorkQueueFlow(
         (
             job.job_key.clone(),
             JobView {
-                key: job.job_key.clone(),
                 id: format!("{id}-job-{}", job.job_key),
                 label: job.job_label.clone(),
                 kind: job.job_kind.word(),

@@ -33,60 +33,26 @@ fn demo_memory(
 #[component]
 pub fn AgentMemoryManagerDemo() -> Element {
     let now = NOW_MS;
-    let mut memories = vec![
-        MemoryRecord {
-            id: "m1".into(),
-            text: "Prefers short weekly summaries".into(),
-            project_id: None,
-            source_info: SourceInfo {
-                source_kind: SourceKind::Conversation,
-                occurred_at: now - DAY,
-                quote_text: Some("Keep it short, weekly.".into()),
-                question_text: None,
-                file_name: None,
-            },
-            use_count: 5,
-            last_used_at: Some(now - 3_600_000),
-            usage_log: vec![UsageEntry {
-                task_name: "Weekly digest".into(),
-                how: "summary length".into(),
-                occurred_at: now - 3_600_000,
-            }],
-            is_pending_review: false,
-        },
-        MemoryRecord {
-            id: "m2".into(),
-            text: "Launch date is 14 March".into(),
-            project_id: Some("Launch".into()),
-            source_info: SourceInfo {
-                source_kind: SourceKind::File,
-                occurred_at: now - 2 * DAY,
-                quote_text: None,
-                question_text: None,
-                file_name: Some("plan.md".into()),
-            },
-            use_count: 2,
-            last_used_at: Some(now - 2 * DAY),
-            usage_log: vec![],
-            is_pending_review: false,
-        },
-        MemoryRecord {
-            id: "m3".into(),
-            text: "Hiring freeze until Q2".into(),
-            project_id: Some("Hiring".into()),
-            source_info: SourceInfo {
-                source_kind: SourceKind::Decision,
-                occurred_at: now - DAY,
-                quote_text: None,
-                question_text: Some("Pause hiring?".into()),
-                file_name: None,
-            },
-            use_count: 0,
-            last_used_at: None,
-            usage_log: vec![],
-            is_pending_review: true,
-        },
-    ];
+    let mut recalled = demo_memory("m1", "Prefers short weekly summaries", None, false, now);
+    recalled.source_info.quote_text = Some("Keep it short, weekly.".into());
+    recalled.use_count = 5;
+    recalled.last_used_at = Some(now - 3_600_000);
+    recalled.usage_log = vec![UsageEntry {
+        task_name: "Weekly digest".into(),
+        how: "summary length".into(),
+        occurred_at: now - 3_600_000,
+    }];
+    let mut from_file = demo_memory("m2", "Launch date is 14 March", Some("Launch"), false, now);
+    from_file.source_info.source_kind = SourceKind::File;
+    from_file.source_info.occurred_at = now - 2 * DAY;
+    from_file.source_info.file_name = Some("plan.md".into());
+    from_file.use_count = 2;
+    let mut pending = demo_memory("m3", "Hiring freeze until Q2", Some("Hiring"), true, now);
+    pending.source_info.source_kind = SourceKind::Decision;
+    pending.source_info.question_text = Some("Pause hiring?".into());
+    pending.use_count = 0;
+    pending.last_used_at = None;
+    let mut memories = vec![recalled, from_file, pending];
     memories.extend([
         demo_memory("m4", "Works in Lisbon time", None, false, now),
         demo_memory("m5", "Signs off as Dee", None, false, now),

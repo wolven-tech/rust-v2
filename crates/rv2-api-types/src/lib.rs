@@ -68,9 +68,7 @@ pub struct CreatePostRequest {
 /// posts in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ListPostsQuery {
-    #[serde(default)]
     pub limit: Option<usize>,
-    #[serde(default)]
     pub offset: Option<usize>,
 }
 
@@ -98,9 +96,7 @@ impl ListPostsQuery {
 /// `PATCH /posts/{id}` — sparse. Absent field = unchanged.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct UpdatePostRequest {
-    #[serde(default)]
     pub title: Option<String>,
-    #[serde(default)]
     pub content: Option<String>,
 }
 

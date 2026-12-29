@@ -1,27 +1,16 @@
-use crate::common::render;
+use crate::common::{css_block, render};
 use crate::names;
 use dioxus::prelude::*;
 use rv2_kit::screens::settings_model_access::{
     AccessLevel, ApiKey, HostingRegion, ModelEntry, ModelKind, ProviderEntry, SettingsModelAccess,
-    chat_choices, chat_fallback, image_choices, image_fallback, ordered, provider_matches,
+    chat_choices, chat_fallback, custom_model_id, image_choices, image_fallback,
+    key_provider_choice, ordered, provider_matches,
 };
 use rv2_kit::screens::settings_personal_preferences::{
     AllowedModel, ChatTool, Instructions, SettingsPersonalPreferences,
 };
 
 const CSS: &str = include_str!("../../assets/settings-model-access.css");
-
-/// The CSS block for one selector, from its opening brace to the closing brace.
-fn rule<'a>(css: &'a str, selector: &str) -> &'a str {
-    let start = css
-        .find(&format!("{selector} {{"))
-        .unwrap_or_else(|| panic!("no rule for {selector}"));
-    let end = css[start..]
-        .find('}')
-        .map(|i| start + i)
-        .unwrap_or(css.len());
-    &css[start..end]
-}
 
 fn model(id: &str, name: &str, kind: ModelKind, enabled: bool, access: AccessLevel) -> ModelEntry {
     ModelEntry {
@@ -172,9 +161,9 @@ fn filter_tabs_read_all_chat_image_custom_and_the_custom_model_button_is_present
 
 #[test]
 fn rolling_list_beside_auto_is_static_until_the_pointer_is_over_it() {
-    let track = rule(CSS, ".kit-mdl__rolling-track");
+    let track = css_block(CSS, ".kit-mdl__rolling-track");
     assert!(!track.contains("animation"));
-    let hover = rule(CSS, ".kit-mdl__rolling:hover .kit-mdl__rolling-track");
+    let hover = css_block(CSS, ".kit-mdl__rolling:hover .kit-mdl__rolling-track");
     assert!(hover.contains("kit-mdl-roll"));
 }
 
@@ -284,4 +273,37 @@ fn preferences_memory_off_and_empty_states_render() {
     assert!(html.contains("Nothing is remembered yet"));
     assert!(html.contains("Memory is off"));
     assert!(!html.contains("Switch to Auto"));
+}
+
+#[test]
+fn a_custom_model_named_like_an_existing_one_gets_its_own_id() {
+    let mut list = models();
+    let first = custom_model_id("My Model", &list);
+    assert_eq!(first, "custom-my-model");
+    list[2].model_list.push(ModelEntry {
+        id: first.clone(),
+        display_name: "My Model".into(),
+        model_kind: ModelKind::Chat,
+        is_enabled: true,
+        access_level: AccessLevel::Everyone,
+    });
+    let second = custom_model_id("My Model", &list);
+    assert_ne!(second, first);
+    assert_eq!(second, "custom-my-model-2");
+}
+
+#[test]
+fn an_untouched_key_provider_select_submits_the_first_listed_provider() {
+    let list = models();
+    assert_eq!(key_provider_choice("", &list[1..]), "global");
+    assert_eq!(key_provider_choice("eu", &list), "eu");
+    assert_eq!(key_provider_choice("", &[]), "custom");
+}
+
+#[test]
+fn the_turn_memory_on_link_targets_the_memory_tool_checkbox() {
+    let html = render(preferences_app);
+    let link_target = "-tool-memory\"";
+    assert!(html.contains("Turn memory on in chat tools"));
+    assert_eq!(crate::common::count(&html, link_target), 1, "{html}");
 }

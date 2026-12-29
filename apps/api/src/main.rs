@@ -14,10 +14,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let observability = observability::init();
 
     // Before the router, because the recorder has to be installed before the
-    // first `metrics!` macro runs — and after logging, so its own decisions are
-    // visible. A bad `METRICS_ADDR` fails the boot on purpose: a metrics
-    // endpoint that silently is not there is how a dashboard ends up showing a
-    // flat line everyone reads as "no traffic".
+    // first `metrics!` macro runs, and after logging, so its own decisions are
+    // visible.
     let metrics_enabled = observability::init_metrics()?;
 
     // R6: this fails loudly and by name if ALLSOURCE_CORE_URL /

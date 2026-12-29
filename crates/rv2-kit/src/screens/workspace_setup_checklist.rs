@@ -175,6 +175,27 @@ pub fn valid_invites(text: &str) -> (Vec<String>, Vec<String>) {
     (valid, rejected)
 }
 
+/// `current` with the valid addresses in `text` appended once each, and the addresses refused.
+pub fn merge_invites(current: &[String], text: &str) -> (Vec<String>, Vec<String>) {
+    let (valid, rejected) = valid_invites(text);
+    let mut next = current.to_vec();
+    for address in valid {
+        if !next.contains(&address) {
+            next.push(address);
+        }
+    }
+    (next, rejected)
+}
+
+/// The line naming the refused addresses; `None` when every address was taken.
+pub fn invite_error_text(rejected: &[String]) -> Option<String> {
+    match rejected {
+        [] => None,
+        [one] => Some(format!("“{one}” is not an email address.")),
+        many => Some(format!("“{}” are not email addresses.", many.join("”, “"))),
+    }
+}
+
 /// The checklist's first-minutes flow.
 #[component]
 pub fn WorkspaceSetupChecklist(
@@ -220,9 +241,6 @@ pub fn WorkspaceSetupChecklist(
     let name_now = name();
     let can_continue = step_valid(step, &name_now);
     let line = progress_line(done_count);
-    let first = account_first_name.clone();
-    let tools_list = connected_tools.clone();
-    let templates_list = templates.clone();
     let invite_chip_list = invites();
     let error = invite_error();
     let invited = invite_chip_list.len();
@@ -273,7 +291,7 @@ pub fn WorkspaceSetupChecklist(
             }
             aside { class: "kit-wsc__aside",
                 p { class: "kit-wsc__greeting",
-                    if first.is_empty() { "Welcome" } else { "Welcome, {first}" }
+                    if account_first_name.is_empty() { "Welcome" } else { "Welcome, {account_first_name}" }
                 }
                 p { class: "kit-wsc__lead", "A few short steps set up the workspace. Skip any of them and come back later." }
                 p { class: "kit-wsc__progress", role: "status", "aria-live": "polite", "{line}" }
@@ -368,7 +386,7 @@ pub fn WorkspaceSetupChecklist(
                     }
                 } else if step == 2 {
                     ul { class: "kit-wsc__tools",
-                        for tool in tools_list.iter() {
+                        for tool in connected_tools.iter() {
                             {
                                 let key = tool.id.clone();
                                 let tool_id = tool.id.clone();
@@ -433,16 +451,10 @@ pub fn WorkspaceSetupChecklist(
                                 oninput: move |event: FormEvent| {
                                     let value = event.value();
                                     if value.ends_with([',', ' ']) {
-                                        let (valid, rejected) = valid_invites(&value);
-                                        let mut next = invites.peek().clone();
-                                        for address in valid {
-                                            if !next.contains(&address) {
-                                                next.push(address);
-                                            }
-                                        }
+                                        let (next, rejected) = merge_invites(&invites.peek(), &value);
                                         invites.set(next);
-                                        invite_error.set(rejected.first().cloned());
-                                        invite_draft.set(rejected.first().cloned().unwrap_or_default());
+                                        invite_error.set(invite_error_text(&rejected));
+                                        invite_draft.set(rejected.join(" "));
                                     } else {
                                         invite_draft.set(value);
                                         invite_error.set(None);
@@ -453,28 +465,17 @@ pub fn WorkspaceSetupChecklist(
                                         invites.write().pop();
                                     } else if event.key() == Key::Enter {
                                         event.prevent_default();
-                                        let typed = invite_draft.peek().clone();
-                                        let (valid, rejected) = valid_invites(&typed);
-                                        if !valid.is_empty() {
-                                            let mut next = invites.peek().clone();
-                                            for address in valid {
-                                                if !next.contains(&address) {
-                                                    next.push(address);
-                                                }
-                                            }
-                                            invites.set(next);
-                                            invite_draft.set(String::new());
-                                            invite_error.set(None);
-                                        } else if !rejected.is_empty() {
-                                            invite_error.set(rejected.first().cloned());
-                                        }
+                                        let (next, rejected) = merge_invites(&invites.peek(), &invite_draft.peek());
+                                        invites.set(next);
+                                        invite_error.set(invite_error_text(&rejected));
+                                        invite_draft.set(rejected.join(" "));
                                     }
                                 },
                             }
                         }
                         p { class: "kit-wsc__hint", role: "status", "aria-live": "polite",
                             if let Some(bad) = error.clone() {
-                                "“{bad}” is not an email address."
+                                "{bad}"
                             } else {
                                 "{invited} invited."
                             }
@@ -507,7 +508,7 @@ pub fn WorkspaceSetupChecklist(
                     fieldset { class: "kit-wsc__field",
                         legend { class: "kit-wsc__label", "Template" }
                         div { class: "kit-wsc__templates",
-                            for entry in templates_list.iter() {
+                            for entry in templates.iter() {
                                 {
                                     let value = entry.id.clone();
                                     let title = entry.name.clone();
@@ -557,15 +558,13 @@ pub fn WorkspaceSetupChecklist(
                 }
                 }
                 div { class: "kit-wsc__actions",
-                    button {
-                        r#type: "button",
-                        class: "kit-wsc__skip",
-                        onclick: move |_| {
-                            if step < STEP_COUNT {
-                                go_to(step + 1);
-                            }
-                        },
-                        "Skip for now"
+                    if !last {
+                        button {
+                            r#type: "button",
+                            class: "kit-wsc__skip",
+                            onclick: move |_| go_to(step + 1),
+                            "Skip for now"
+                        }
                     }
                     if step > 1 {
                         Button {

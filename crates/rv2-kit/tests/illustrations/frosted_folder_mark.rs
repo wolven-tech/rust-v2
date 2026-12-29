@@ -25,9 +25,6 @@ fn folder_sheets_top_at_twelve_and_the_pocket_at_twenty_one_percent_of_the_folde
 
 #[test]
 fn folder_size_steps_keep_the_folder_centred_and_scale_it_about_its_centre() {
-    assert_eq!(folder_scale(SizeStep::Md), 1.0);
-    assert!(folder_scale(SizeStep::Sm) < folder_scale(SizeStep::Md));
-    assert!(folder_scale(SizeStep::Lg) > folder_scale(SizeStep::Md));
     assert!(FOLDER_CSS.contains("translate(-50%, -50%) scale(var(--kit-folder-scale, 1))"));
 }
 

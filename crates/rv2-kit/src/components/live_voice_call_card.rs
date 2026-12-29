@@ -56,6 +56,7 @@ struct MenuEntry {
     is_title: bool,
     text: String,
     id: String,
+    item: Option<SettingsItem>,
     trigger_id: String,
     /// Position among the items, not the rows; titles carry 0.
     index: usize,
@@ -353,6 +354,7 @@ pub fn LiveVoiceCallCard(
                 is_title: true,
                 text: text.clone(),
                 id: format!("{base}-row-{}", rows.len()),
+                item: None,
                 trigger_id: trigger_id.clone(),
                 index: 0,
                 role: "presentation",
@@ -371,6 +373,7 @@ pub fn LiveVoiceCallCard(
                 is_title: false,
                 text: item.label.clone(),
                 id,
+                item: Some(item.clone()),
                 trigger_id: trigger_id.clone(),
                 index,
                 role: if checked.is_some() {
@@ -508,12 +511,12 @@ pub fn LiveVoiceCallCard(
                                                 onfocus: move |_| focused_item.set(entry.index),
                                                 onclick: {
                                                     let select = entry.on_select;
-                                                    let id = entry.id.clone();
+                                                    let item = entry.item.clone();
                                                     let checked = entry.checked;
                                                     let trigger = entry.trigger_id.clone();
                                                     move |_| {
-                                                        if let Some(now) = checked {
-                                                            overrides.write().insert(id.clone(), !now);
+                                                        if let Some(item) = &item {
+                                                            toggle_checked(item, &mut overrides.write());
                                                         }
                                                         if let Some(handler) = &select {
                                                             handler.call(());

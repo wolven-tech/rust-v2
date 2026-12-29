@@ -144,14 +144,7 @@ pub fn regulate(spots: &mut [Spot]) {
     }
 }
 
-/// Clamps to `0..=1`; NaN reads as 0.
-pub fn unit(value: f64) -> f64 {
-    if value.is_nan() {
-        0.0
-    } else {
-        value.clamp(0.0, 1.0)
-    }
-}
+pub use crate::motion::folded_warm_backdrop::clamp_unit as unit;
 
 /// The loop length in seconds. Zero, negative and non-finite values give 0, which is a still frame.
 pub fn loop_seconds(value: f64) -> f64 {

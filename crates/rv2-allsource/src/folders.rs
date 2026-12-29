@@ -9,9 +9,8 @@
 //! replay overlap; logical idempotence is the folder's job.
 //!
 //! Domain time comes from the payload's `occurred_at`, never from
-//! `Event::timestamp` (D13). getformlab reads `created_at: event.timestamp`
-//! from the envelope; had we copied that, every migrated post would carry its
-//! ingest instant instead of its real creation date.
+//! `Event::timestamp` (D13). Read from the envelope, every migrated post would
+//! carry its ingest instant instead of its real creation date.
 
 use allsource::{Event, EventFolder};
 use rv2_api_types::{PostView, UserView};
@@ -22,9 +21,8 @@ use crate::envelope_from_sdk;
 /// Decode an SDK event, logging (never swallowing) a failure.
 ///
 /// Returning `None` here is how a folder ignores an event it cannot read. The
-/// difference from getformlab's `.ok()` is the `warn!`: an undecodable event is
-/// visible in the logs instead of manifesting weeks later as "the projection
-/// quietly stopped updating".
+/// `warn!` is the point: an undecodable event is visible in the logs instead
+/// of manifesting weeks later as "the projection quietly stopped updating".
 fn decode_or_warn(event: &Event) -> Option<DomainEvent> {
     match decode(&envelope_from_sdk(event)) {
         Ok(decoded) => Some(decoded),
@@ -288,7 +286,7 @@ mod tests {
     }
 
     /// §4.4: a rebuild replays everything, so re-applying an event must be a
-    /// no-op. getformlab tests exactly this shape; we copy the habit.
+    /// no-op.
     #[test]
     fn folding_is_idempotent_under_replay() {
         let once = vec![sdk_event(&created(), 1)];
@@ -358,7 +356,7 @@ mod tests {
 
     /// An event of an unrelated family must be reported as *not applied*, which
     /// is what lets the worker count progress honestly (the reason D14 prefers
-    /// the SDK's `-> bool` over getformlab's `-> ()`).
+    /// the SDK's `-> bool` over a `-> ()`).
     #[test]
     fn unrelated_events_report_as_not_applied() {
         let user_event = DomainEvent::UserRegistered {

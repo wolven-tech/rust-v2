@@ -47,3 +47,49 @@ pub fn plural(n: usize, one: &str, many: &str) -> String {
         format!("{n} {many}")
     }
 }
+
+/// A count with a comma every three digits: `1,800`.
+pub fn group_thousands(n: u64) -> String {
+    let digits = n.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// `list` with the first `key` removed when present, else `key` appended.
+pub fn toggled(list: &[String], key: &str) -> Vec<String> {
+    let mut next = list.to_vec();
+    match next.iter().position(|k| k == key) {
+        Some(at) => {
+            next.remove(at);
+        }
+        None => next.push(key.to_string()),
+    }
+    next
+}
+
+/// 64-bit FNV-1a of the bytes. Sample numbers and DOM ids are derived from it,
+/// so changing it changes rendered output.
+pub fn fnv1a64(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// English month abbreviations, January first.
+pub const MONTHS_SHORT: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/// The x31 byte hash identity colours are keyed on. Changing it shifts every
+/// agent's colour, so callers that need a stable slot or hue share this one.
+pub fn str_hash(key: &str) -> u32 {
+    key.bytes().fold(0u32, |hash, b| {
+        hash.wrapping_mul(31).wrapping_add(u32::from(b))
+    })
+}

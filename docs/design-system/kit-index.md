@@ -180,7 +180,7 @@ The arrow is `aria-hidden` — it is decoration, and a screen reader reading
 | `class` | `String` | `Default` |  |
 | `children` | `Element` | — |  |
 
-Example, `apps/web/src/library/page.rs:139`:
+Example, `apps/web/src/library/page.rs:138`:
 
 ```rust
 ArrowLink { href: index, "Back to the library" }
@@ -1055,8 +1055,8 @@ Footer {
 
 Above-the-fold headline block.
 
-The heading is a literal `<h1>` — a marketing page has exactly one, and it
-belongs here.
+The heading is an `<h1>` unless `level` says otherwise: a marketing page has
+exactly one, and it belongs here.
 
 | Prop | Type | Default | Notes |
 |---|---|---|---|
@@ -2608,7 +2608,7 @@ Children are the controls: start, pause, skip.
 | `warn_pct` | `u8` | `80` |  |
 | `children` | `Element` | — |  |
 
-Example, `crates/rv2-ui/tests/suite/catalogue.rs:158`:
+Example, `crates/rv2-ui/tests/suite/catalogue.rs:154`:
 
 ```rust
 TimerReadout { label: "Section", elapsed_secs: 130, planned_secs: 120, direction: ClockDirection::Down }
@@ -3067,10 +3067,8 @@ struct in `product_shell`
 A link in the kit's navigation: a header route, a rail entry, a footer
 link, a header call-to-action.
 
-One record for all of them. There used to be three — `NavItem`,
-`ProductNavItem` and `ProductHeaderAction` — each carrying the same label,
-href and external flag with its own constructors, so a footer link and a
-header link could not be the same value.
+One record for all of them, so a footer link and a header link can be the
+same value.
 
 `key` is the stable route identity that `current` is matched against, so a
 label or URL can change without breaking current-page state. A link that is

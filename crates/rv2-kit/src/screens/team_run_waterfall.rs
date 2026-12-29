@@ -19,6 +19,9 @@
 
 use dioxus::prelude::*;
 
+use super::workspace_frame_inset::{drag_width, resize_key};
+use crate::agents::single_run_status_card::initial_of;
+use crate::internal::text::{day_clock, group_thousands};
 use crate::internal::{KIT_CSS, class_list, focus_after_frame, focus_id, next_id, use_now_ms};
 
 mod panel;
@@ -34,12 +37,7 @@ const COLLAPSED_SIDEBAR_PX: f64 = 56.0;
 pub const SECTIONS: [&str; 5] = ["Overview", "Agents", "Executions", "Workflows", "Tools"];
 
 /// Allowed width of a resizable pane, in CSS px.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct WidthRange {
-    pub min: f64,
-    pub max: f64,
-    pub default: f64,
-}
+pub use super::workspace_frame_inset::WidthRange;
 
 pub const SIDEBAR_WIDTH: WidthRange = WidthRange {
     min: 176.0,
@@ -266,17 +264,12 @@ pub fn resize_width(
     grows_on_right: bool,
     range: WidthRange,
 ) -> Option<f64> {
-    let step = if shift { 48.0 } else { 16.0 };
-    let next = match key {
-        Key::Home => range.min,
-        Key::End => range.max,
-        Key::ArrowRight if grows_on_right => current + step,
-        Key::ArrowRight => current - step,
-        Key::ArrowLeft if grows_on_right => current - step,
-        Key::ArrowLeft => current + step,
-        _ => return None,
+    let grow_key = if grows_on_right {
+        "ArrowRight"
+    } else {
+        "ArrowLeft"
     };
-    Some(next.clamp(range.min, range.max))
+    resize_key(current, &key.to_string(), shift, grow_key, range)
 }
 
 /// Width after a pointer drag from `start_x`, which started at `start_width`.
@@ -287,19 +280,12 @@ pub fn drag_to(
     grows_on_right: bool,
     range: WidthRange,
 ) -> f64 {
-    let delta = if grows_on_right {
-        x - start_x
-    } else {
-        start_x - x
-    };
-    (start_width + delta).clamp(range.min, range.max)
+    drag_width(start_width, start_x, x, range, !grows_on_right)
 }
 
 /// UTC wall-clock `HH:MM` for an epoch-ms instant.
 pub fn clock_text(ms: f64) -> String {
-    let secs = (ms / 1000.0).floor().max(0.0) as u64;
-    let minute_of_day = (secs / 60) % 1440;
-    format!("{:02}:{:02}", minute_of_day / 60, minute_of_day % 60)
+    day_clock((ms / 1000.0).floor().max(0.0) as i64)
 }
 
 /// Elapsed time as `38m 5s`, `2h 10m` or `9s`.
@@ -321,15 +307,7 @@ pub fn progress_text(fraction: f64) -> String {
 
 /// Whole count with thousands separators: `6,200`.
 pub fn grouped_count(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
+    group_thousands(n)
 }
 
 /// Accessible name of a row: title, owner, status word, progress when running, start
@@ -434,10 +412,7 @@ fn row_views(
                 Some(n) => format!("var(--kit-id-{n})"),
                 None => "var(--kit-ink-muted)".to_string(),
             };
-            let initial = agent_name
-                .chars()
-                .next()
-                .map_or_else(|| "?".to_string(), |c| c.to_uppercase().to_string());
+            let initial = initial_of(&agent_name);
             let progress = (run.run_status == RunStatus::Running && !loading)
                 .then(|| run.progress.map(progress_text))
                 .flatten();
@@ -471,27 +446,29 @@ fn status_line(counts: StatusCounts, loading: bool) -> String {
     )
 }
 
-fn activate(mut tabs: Signal<Vec<String>>, mut focused: Signal<Option<String>>, id: &str) {
+/// Applies a tab-list transition such as [`toggle_run`] to the panel's tabs and focus.
+fn update_tabs(
+    mut tabs: Signal<Vec<String>>,
+    mut focused: Signal<Option<String>>,
+    step: impl FnOnce(&[String], Option<&str>) -> (Vec<String>, Option<String>),
+) {
     let current = tabs.read().clone();
     let at = focused.read().clone();
-    let (next, focus) = toggle_run(&current, at.as_deref(), id);
+    let (next, focus) = step(&current, at.as_deref());
     tabs.set(next);
     focused.set(focus);
 }
 
-fn open(mut tabs: Signal<Vec<String>>, mut focused: Signal<Option<String>>, id: &str) {
-    let current = tabs.read().clone();
-    let (next, focus) = open_tab(&current, id);
-    tabs.set(next);
-    focused.set(focus);
+fn activate(tabs: Signal<Vec<String>>, focused: Signal<Option<String>>, id: &str) {
+    update_tabs(tabs, focused, |list, at| toggle_run(list, at, id));
 }
 
-fn close(mut tabs: Signal<Vec<String>>, mut focused: Signal<Option<String>>, id: &str) {
-    let current = tabs.read().clone();
-    let at = focused.read().clone();
-    let (next, focus) = close_tab(&current, at.as_deref(), id);
-    tabs.set(next);
-    focused.set(focus);
+fn open(tabs: Signal<Vec<String>>, focused: Signal<Option<String>>, id: &str) {
+    update_tabs(tabs, focused, |list, _| open_tab(list, id));
+}
+
+fn close(tabs: Signal<Vec<String>>, focused: Signal<Option<String>>, id: &str) {
+    update_tabs(tabs, focused, |list, at| close_tab(list, at, id));
 }
 
 /// The team's runs on one time axis, with a run panel for the runs in focus.
@@ -624,10 +601,7 @@ pub fn TeamRunWaterfall(
     let root_class = class_list("kit-twf", &class_name);
     let live = !loading && !empty;
     let status = status_line(counts, loading);
-    let sidebar_initial = account_name
-        .chars()
-        .next()
-        .map_or_else(|| "?".to_string(), |c| c.to_uppercase().to_string());
+    let sidebar_initial = initial_of(&account_name);
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }

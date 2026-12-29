@@ -13,7 +13,8 @@ use std::ops::Range;
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, each_resize, next_id, sleep};
+use crate::internal::text::str_hash;
+use crate::internal::{KIT_CSS, class_list, each_resize, motion_allowed, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/grounded-field-extraction-map.css");
 /// Time a field takes to fill, in milliseconds.
@@ -124,10 +125,7 @@ pub fn runs(text: &str, spans: &[Option<Range<usize>>]) -> Vec<Run> {
 }
 
 fn hash_tone(key: &str) -> u8 {
-    let hash = key.bytes().fold(0u32, |hash, byte| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(byte))
-    });
-    u8::try_from(hash % 6 + 1).unwrap_or(1)
+    (str_hash(key) % 6 + 1) as u8
 }
 
 /// Colour tone 1 to 6 for a declared field type. The six usual types each get their own.
@@ -385,14 +383,6 @@ fn reveal(stage_id: &str, index: usize) {
     let _ = (stage_id, index);
 }
 
-/// Whether the viewer has not asked for reduced motion. `None` with no browser.
-fn prefers_motion() -> Option<bool> {
-    #[cfg(target_arch = "wasm32")]
-    return Some(!crate::internal::prefers_reduced_motion());
-    #[cfg(not(target_arch = "wasm32"))]
-    None
-}
-
 #[cfg(target_arch = "wasm32")]
 mod browser {
     use wasm_bindgen::JsCast;
@@ -597,7 +587,7 @@ pub fn GroundedFieldExtractionMap(
 
     use_hook(move || {
         spawn(async move {
-            if prefers_motion() == Some(false) {
+            if !motion_allowed(true) {
                 reduced.set(true);
             }
         });

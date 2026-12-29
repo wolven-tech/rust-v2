@@ -9,12 +9,14 @@
 //! Design choice: the chat list is a rail folded to icons by default, so the thread keeps its width.
 //! Design choice: at rest the thread shows from its first turn. Once a turn is added it follows the newest turn, so the
 //! last answer and its suggestion chips sit above the composer.
+//! Design choice: the host owns the thread. A changed `turn_list` replaces it, so the host appends the question
+//! `on_ask` reported and then its answer; the thread reads as working while it ends on a question.
 
 use dioxus::prelude::*;
 
 use crate::components::series_trend_chart::{
-    AxisMode, ChartVariant, PLOT_WIDTH, SeriesTone, SeriesTrendChart, TrendSeries, compact_number,
-    group_digits, project_x,
+    AxisMode, ChartVariant, PLOT_WIDTH, SeriesTone, SeriesTrendChart, TrendSeries, group_digits,
+    project_x,
 };
 use crate::internal::*;
 
@@ -102,10 +104,13 @@ pub enum Turn {
     },
 }
 
-/// Metric card figure: large values shorten with a magnitude suffix.
-pub fn short_value(value: f64) -> String {
-    compact_number(value)
+/// True while the thread ends on a question the host has not answered yet.
+pub fn awaiting_answer(turns: &[Turn]) -> bool {
+    matches!(turns.last(), Some(Turn::Question { .. }))
 }
+
+/// Metric card figure: large values shorten with a magnitude suffix.
+pub use crate::components::series_trend_chart::compact_number as short_value;
 
 /// The total a split column's parts add to. Negative and non-finite parts count as zero.
 pub fn split_total(group: &SplitGroup) -> f64 {
@@ -251,6 +256,11 @@ pub fn RevenueChatAnalyst(
 ) -> Element {
     let base = use_hook(|| format!("kit-rca-{}", next_id()));
     let mut turns = use_signal(|| turn_list.clone());
+    use_effect(use_reactive((&turn_list,), move |(host,)| {
+        if *turns.peek() != host {
+            turns.set(host);
+        }
+    }));
     let mut draft = use_signal(String::new);
     let mut pick = use_signal(|| None::<FocusRange>);
     let mut pick_open = use_signal(|| false);
@@ -260,9 +270,9 @@ pub fn RevenueChatAnalyst(
     let active = use_signal(|| None::<usize>);
     let mut announce = use_signal(String::new);
     let mut sidebar_open = use_signal(|| false);
-    let mut working = use_signal(|| false);
 
     let turns_now = turns();
+    let working = awaiting_answer(&turns_now);
     let starters = if starter_questions.is_empty() {
         vec![
             "How did revenue change this quarter?".to_string(),
@@ -310,7 +320,6 @@ pub fn RevenueChatAnalyst(
         draft.set(String::new());
         pick.set(None);
         pick_open.set(false);
-        working.set(true);
         announce.set("Reading sources".to_string());
         on_ask.call((question, focus));
     };
@@ -343,7 +352,7 @@ pub fn RevenueChatAnalyst(
 
             div { class: "kit-rca__main",
                 h1 { id: "{base}-title", class: "kit-sr", "Revenue analyst" }
-                div { id: "{thread_id}", class: "kit-rca__thread", role: "log", "aria-busy": "{working()}",
+                div { id: "{thread_id}", class: "kit-rca__thread", role: "log", "aria-busy": "{working}",
                     div { class: "kit-rca__stream",
                     if is_loading {
                         span { class: "kit-rca__ph kit-rca__ph--line" }
@@ -490,7 +499,7 @@ pub fn RevenueChatAnalyst(
                                 }
                             }
                         }
-                        if working() {
+                        if working {
                             p { class: "kit-rca__working",
                                 span { class: "kit-rca__pulse", "aria-hidden": "true" }
                                 "Reading sources…"
@@ -679,7 +688,7 @@ fn ChartPanel(
                         variant: ChartVariant::Line,
                         height: 180.0,
                         label: "Forecast with likely range",
-                        fmt_value: compact_number,
+                        fmt_value: short_value,
                         axis: AxisMode::On,
                         active: Some(*active.read()),
                         on_active_change: move |next: Option<usize>| active.set(next),

@@ -27,6 +27,7 @@ use rv2_affect::segmented_control::{
 };
 use rv2_affect::switch::{Switch, SwitchSize};
 
+use crate::internal::text::fnv1a64;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/prompt-volume-explorer.css");
@@ -186,7 +187,6 @@ struct Analysis {
     rows: Vec<AnalysisResult>,
 }
 
-/// Rounds to one decimal place.
 pub fn round_tenth(value: f64) -> f64 {
     (value * 10.0).round() / 10.0
 }
@@ -268,30 +268,7 @@ pub fn trend_movement(values: &[f64]) -> Movement {
 
 /// Points of a sparkline as `x,y` pairs in a `width` by `height` box; a flat line when the values are constant.
 pub fn trend_points(values: &[f64], width: f64, height: f64) -> String {
-    if values.is_empty() {
-        return String::new();
-    }
-    let lo = values.iter().copied().fold(f64::INFINITY, f64::min);
-    let hi = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let span = hi - lo;
-    let step = if values.len() > 1 {
-        width / (values.len() - 1) as f64
-    } else {
-        0.0
-    };
-    values
-        .iter()
-        .enumerate()
-        .map(|(i, v)| {
-            let y = if span <= 0.0 {
-                height / 2.0
-            } else {
-                height - (v - lo) / span * height
-            };
-            format!("{:.1},{:.1}", i as f64 * step, y)
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+    super::revenue_overview::sparkline_points(values, width, height)
 }
 
 /// Relevant searches for `query` in one group: case-insensitive containment, no repeats, at most
@@ -397,19 +374,13 @@ fn looks_like_url(text: &str) -> bool {
     }
 }
 
-fn text_hash(text: &str) -> u64 {
-    text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
-        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
-    })
-}
-
 /// Steady sample numbers for `texts`, used when the host gives no `on_analyse`. The same text always gives the
 /// same row.
 pub fn sample_results(texts: &[String], mode: AnalyseMode) -> Vec<AnalysisResult> {
     texts
         .iter()
         .map(|text| {
-            let hash = text_hash(text);
+            let hash = fnv1a64(text);
             let volume = (300 + hash % 90_000) as f64;
             let change = round_tenth(((hash >> 8) % 241) as f64 / 10.0 - 12.0);
             let trend = (0..12_u64)
@@ -716,24 +687,9 @@ pub fn PromptVolumeExplorer(
 
     let query = text();
     let active_items = suggestions(group(), &prompts, &popular, &rising, &falling, &query);
-    let any_matches = !suggestions(
-        SuggestGroup::Prompts,
-        &prompts,
-        &popular,
-        &rising,
-        &falling,
-        &query,
-    )
-    .is_empty()
-        || !suggestions(
-            SuggestGroup::Page,
-            &prompts,
-            &popular,
-            &rising,
-            &falling,
-            &query,
-        )
-        .is_empty();
+    let any_matches = [SuggestGroup::Prompts, SuggestGroup::Page]
+        .into_iter()
+        .any(|g| !suggestions(g, &prompts, &popular, &rising, &falling, &query).is_empty());
     let visible = open() && any_matches;
     let active_len = active_items.len();
     let listed = visible && active_len > 0;

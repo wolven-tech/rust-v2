@@ -1,5 +1,3 @@
-//! Chart lane tests: pure chart maths and SSR renders of each chart component.
-
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::context_fill_grid::{

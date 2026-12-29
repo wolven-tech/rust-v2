@@ -130,10 +130,6 @@ fn revenue_loaded() -> Element {
     }
 }
 
-fn revenue_loaded_app() -> Element {
-    revenue_loaded()
-}
-
 fn revenue_empty_app() -> Element {
     rsx! { RevenueOverview { account: account(), is_empty: true } }
 }
@@ -144,7 +140,7 @@ fn revenue_loading_app() -> Element {
 
 #[test]
 fn revenue_loaded_names_figures_tones_and_sign_words() {
-    let html = render(revenue_loaded_app);
+    let html = render(revenue_loaded);
     assert!(html.contains("aria-labelledby"));
     assert!(html.contains("Revenue overview"));
     assert!(html.contains("data-tone=\"positive\""));
@@ -155,14 +151,14 @@ fn revenue_loaded_names_figures_tones_and_sign_words() {
 
 #[test]
 fn revenue_ranked_share_bar_draws_at_its_percentage() {
-    let html = render(revenue_loaded_app);
+    let html = render(revenue_loaded);
     assert!(html.contains("width: 50.0%;"));
     assert!(html.contains("width: 10.0%;"));
 }
 
 #[test]
 fn revenue_chart_has_a_keyboard_day_cursor_and_sessions_totals() {
-    let html = render(revenue_loaded_app);
+    let html = render(revenue_loaded);
     assert!(html.contains("kit-trend"));
     assert!(html.contains("Sessions"));
     assert!(html.contains("This period: "));

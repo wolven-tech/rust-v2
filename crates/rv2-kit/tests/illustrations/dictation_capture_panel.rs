@@ -91,3 +91,9 @@ fn idle_panel_shows_zero_time_and_the_start_prompt() {
     assert!(html.contains("Ready to listen"));
     assert!(html.contains("disabled"));
 }
+
+#[test]
+fn dictation_nan_samples_read_as_silence_in_the_glow() {
+    assert_eq!(loudness(&[f64::NAN, f64::NAN]), 0.0);
+    assert!((loudness(&[f64::NAN, 1.0]) - 0.5).abs() < 1e-9);
+}

@@ -4,12 +4,7 @@ use rv2_kit::screens::agent_spend_overview::{
     AgentSpendOverview, AttentionItem, AttentionKind, Breakdown, EntryKind, TopTask, UsageStats,
 };
 
-fn with_change(mut row: Breakdown, change: f64) -> Breakdown {
-    row.change_vs_last_month = Some(change);
-    row
-}
-
-fn breakdown(id: &str, amount: f64) -> Breakdown {
+fn breakdown(id: &str, amount: f64, change: f64) -> Breakdown {
     let weights = [
         0.8, 1.1, 0.9, 1.0, 1.2, 0.7, 0.95, 1.05, 1.0, 0.9, 1.1, 1.0, 0.85, 1.15, 0.95, 1.2, 1.0,
         0.9, 1.05,
@@ -25,7 +20,7 @@ fn breakdown(id: &str, amount: f64) -> Breakdown {
         id: id.into(),
         entry_name: id.into(),
         amount,
-        change_vs_last_month: Some(12.0),
+        change_vs_last_month: Some(change),
         daily_costs: weights.iter().map(|w| amount * w / weight_total).collect(),
         top_tasks: tasks
             .iter()
@@ -49,18 +44,18 @@ pub fn AgentSpendOverviewDemo() -> Element {
     });
     let mut projects = use_signal(|| {
         vec![
-            with_change(breakdown("Harbor", 118.4), 12.0),
-            with_change(breakdown("Dune", 82.1), -4.0),
-            with_change(breakdown("Fern", 46.3), 6.0),
-            with_change(breakdown("Internal", 23.6), -3.0),
+            breakdown("Harbor", 118.4, 12.0),
+            breakdown("Dune", 82.1, -4.0),
+            breakdown("Fern", 46.3, 6.0),
+            breakdown("Internal", 23.6, -3.0),
         ]
     });
     let mut models = use_signal(|| {
         vec![
-            with_change(breakdown("Opus", 124.8), 15.0),
-            with_change(breakdown("Sonnet", 96.4), -2.0),
-            with_change(breakdown("Haiku", 31.2), 3.5),
-            with_change(breakdown("Embeddings", 18.0), -30.0),
+            breakdown("Opus", 124.8, 15.0),
+            breakdown("Sonnet", 96.4, -2.0),
+            breakdown("Haiku", 31.2, 3.5),
+            breakdown("Embeddings", 18.0, -30.0),
         ]
     });
     let add_spend = move |_| {

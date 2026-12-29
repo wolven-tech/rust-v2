@@ -8,6 +8,8 @@
 
 use dioxus::prelude::*;
 
+use crate::components::multi_select_lookup::step_active;
+use crate::internal::text::plural;
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/quick-action-palette.css");
@@ -105,18 +107,6 @@ pub fn section_jump(rows: &[Row], current: usize, dir: isize) -> usize {
         .unwrap_or(current)
 }
 
-/// Next active row, clamped to the list. A `None` current starts at the first row (down) or the last (up).
-fn step_index(current: Option<usize>, len: usize, dir: isize) -> Option<usize> {
-    if len == 0 {
-        return None;
-    }
-    Some(match current {
-        None if dir > 0 => 0,
-        None => len - 1,
-        Some(index) => (index as isize + dir).clamp(0, len as isize - 1) as usize,
-    })
-}
-
 /// The command id in quick slot `slot` (1 to 5) of the suggested group.
 pub fn quick_slot(groups: &[CommandGroup], slot: usize) -> Option<String> {
     let group = groups.iter().find(|g| g.group_id == SUGGESTED_GROUP)?;
@@ -160,8 +150,7 @@ pub fn QuickActionPalette(
     let count_text = match rows.len() {
         0 if fallback => "Ask the assistant".to_string(),
         0 => "No matching commands".to_string(),
-        1 => "1 command".to_string(),
-        n => format!("{n} commands"),
+        n => plural(n, "command", "commands"),
     };
     let active_row = active().filter(|index| *index < rows.len());
     let groups_for_keys = command_groups.clone();
@@ -219,7 +208,7 @@ pub fn QuickActionPalette(
                             Key::ArrowDown | Key::ArrowUp => {
                                 event.prevent_default();
                                 let dir = if event.key() == Key::ArrowDown { 1 } else { -1 };
-                                active.set(step_index(active(), rows.len(), dir));
+                                active.set(step_active(active(), rows.len(), dir));
                             }
                             Key::Tab => {
                                 event.prevent_default();

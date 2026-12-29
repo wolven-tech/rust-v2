@@ -91,9 +91,7 @@ pub fn map_memory(list: &[Memory], id: &str, change: impl FnOnce(&mut Memory)) -
 
 /// Stable tint slot (0 to 5) for a group, so one group keeps one colour.
 fn tone(seed: &str) -> u32 {
-    seed.bytes().fold(0_u32, |acc, b| {
-        acc.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 6
+    crate::internal::text::str_hash(seed) % 6
 }
 
 /// Case-insensitive text match; an empty query matches everything.

@@ -54609,7 +54609,7 @@
       "crate_name": "rv2-kit",
       "module": "agents::agent_folder_browser",
       "kind": "fn",
-      "docs": "Digits grouped in thousands: 51954 reads \"51,954\".",
+      "docs": "A count with a comma every three digits: `1,800`.",
       "variants": [],
       "signatures": [
         "fn format_count(n: u64) -> String"
@@ -55754,17 +55754,6 @@
       ]
     },
     {
-      "name": "format_spend",
-      "crate_name": "rv2-kit",
-      "module": "agents::co_editing_presence",
-      "kind": "fn",
-      "docs": "Dollars to two places; a positive amount under one cent reads as\n\"less than one cent\".",
-      "variants": [],
-      "signatures": [
-        "fn format_spend(amount: f64) -> String"
-      ]
-    },
-    {
       "name": "glyph_for",
       "crate_name": "rv2-kit",
       "module": "agents::co_editing_presence",
@@ -56776,6 +56765,17 @@
       "variants": [],
       "signatures": [
         "fn base_stage(event: &DigestEvent) -> CardStage"
+      ]
+    },
+    {
+      "name": "card_stage",
+      "crate_name": "rv2-kit",
+      "module": "agents::overnight_run_digest",
+      "kind": "fn",
+      "docs": "`(stage, prior)` as the card shows it. A host-reverted key wins, since a host\nwith a revert handler owns that state. A local override wins over a\nhost-acted key, which only sets where the card starts.",
+      "variants": [],
+      "signatures": [
+        "fn card_stage(event: &DigestEvent, overrides: &[CardOverride], acted_keys: &[String], reverted_keys: &[String],) -> (CardStage, CardStage)"
       ]
     },
     {
@@ -58179,17 +58179,6 @@
       ]
     },
     {
-      "name": "initial",
-      "crate_name": "rv2-kit",
-      "module": "agents::run_call_flame_graph",
-      "kind": "fn",
-      "docs": "",
-      "variants": [],
-      "signatures": [
-        "fn initial(name: &str) -> String"
-      ]
-    },
-    {
       "name": "layout_blocks",
       "crate_name": "rv2-kit",
       "module": "agents::run_call_flame_graph",
@@ -58525,6 +58514,17 @@
       "variants": [],
       "signatures": [
         "fn is_counted(step: &Step) -> bool"
+      ]
+    },
+    {
+      "name": "lane_label",
+      "crate_name": "rv2-kit",
+      "module": "agents::run_process_lanes",
+      "kind": "fn",
+      "docs": "A lane's accessible name: its name, then its role when it has one.",
+      "variants": [],
+      "signatures": [
+        "fn lane_label(name: &str, role: Option<&str>) -> String"
       ]
     },
     {
@@ -58976,6 +58976,17 @@
       "variants": [],
       "signatures": [
         "fn active_route(work_log: &[WorkStep]) -> Option<String>"
+      ]
+    },
+    {
+      "name": "info_name",
+      "crate_name": "rv2-kit",
+      "module": "agents::single_agent_stage",
+      "kind": "fn",
+      "docs": "The display name behind a trigger key, for the info card's accessible name.\nAn unknown key reads as itself.",
+      "variants": [],
+      "signatures": [
+        "fn info_name(target: &str, worker: &Worker, grants: &[ToolGrant], files: &[FileItem],) -> String"
       ]
     },
     {
@@ -59834,6 +59845,17 @@
       ]
     },
     {
+      "name": "next_folded",
+      "crate_name": "rv2-kit",
+      "module": "agents::sub_run_tree",
+      "kind": "fn",
+      "docs": "The folded keys after toggling `key`, starting from the host's keys when it\ncontrols them and from the local ones otherwise.",
+      "variants": [],
+      "signatures": [
+        "fn next_folded(folded_keys: Option<&[String]>, local: &[String], key: &str) -> Vec<String>"
+      ]
+    },
+    {
       "name": "subtree_spend",
       "crate_name": "rv2-kit",
       "module": "agents::sub_run_tree",
@@ -60126,6 +60148,17 @@
       ]
     },
     {
+      "name": "link_activity",
+      "crate_name": "rv2-kit",
+      "module": "agents::tool_call_network",
+      "kind": "fn",
+      "docs": "Exchanges between `a` and `b`, either way, in the minute ending at `now_ms`,\nand whether any of them failed.",
+      "variants": [],
+      "signatures": [
+        "fn link_activity(exchanges: &[Exchange], a: &str, b: &str, now_ms: u64) -> (usize, bool)"
+      ]
+    },
+    {
       "name": "link_width",
       "crate_name": "rv2-kit",
       "module": "agents::tool_call_network",
@@ -60178,6 +60211,17 @@
       "variants": [],
       "signatures": [
         "fn text_summary(entities: &[Entity], exchanges: &[Exchange], now_ms: u64) -> Vec<String>"
+      ]
+    },
+    {
+      "name": "text_summary_with",
+      "crate_name": "rv2-kit",
+      "module": "agents::tool_call_network",
+      "kind": "fn",
+      "docs": "[`text_summary`] with spend written by `format`.",
+      "variants": [],
+      "signatures": [
+        "fn text_summary_with(entities: &[Entity], exchanges: &[Exchange], now_ms: u64, format: &dyn Fn(f64) -> String,) -> Vec<String>"
       ]
     },
     {
@@ -60430,6 +60474,17 @@
       ]
     },
     {
+      "name": "routes_through",
+      "crate_name": "rv2-kit",
+      "module": "agents::transit_route_map",
+      "kind": "fn",
+      "docs": "Each route that visits stop `si`, once, in route order.",
+      "variants": [],
+      "signatures": [
+        "fn routes_through(model: &Model, si: usize) -> Vec<usize>"
+      ]
+    },
+    {
       "name": "station_aria",
       "crate_name": "rv2-kit",
       "module": "agents::transit_route_map",
@@ -60602,7 +60657,7 @@
       "crate_name": "rv2-kit",
       "module": "agents::work_item_rotator",
       "kind": "fn",
-      "docs": "A count with thousands separators: `12,400`.",
+      "docs": "A count with a comma every three digits: `1,800`.",
       "variants": [],
       "signatures": [
         "fn full_count(n: u64) -> String"
@@ -61938,6 +61993,17 @@
       ]
     },
     {
+      "name": "note_references",
+      "crate_name": "rv2-kit",
+      "module": "blocks::client_workspace",
+      "kind": "fn",
+      "docs": "The reports a note cites: each `@word` resolves to the first report whose title starts\nwith `word`. A bare `@` cites nothing, so \"call me @ 5pm\" stays a plain note.",
+      "variants": [],
+      "signatures": [
+        "fn note_references(items: &[TimelineItem], text: &str) -> Vec<Reference>"
+      ]
+    },
+    {
       "name": "relative_age",
       "crate_name": "rv2-kit",
       "module": "blocks::client_workspace",
@@ -62289,6 +62355,17 @@
       "variants": [],
       "signatures": [
         "fn filter_items<'a>(items: &'a [WorkItem], search: &str, labels: &[String],) -> Vec<&'a WorkItem>"
+      ]
+    },
+    {
+      "name": "keyboard_move_words",
+      "crate_name": "rv2-kit",
+      "module": "blocks::kanban_task_board",
+      "kind": "fn",
+      "docs": "What a screen reader hears after a keyboard move: the card's column and its place in it,\nread from the board after the move. Empty when the card is not on the board.",
+      "variants": [],
+      "signatures": [
+        "fn keyboard_move_words(items: &[WorkItem], columns: &[StatusColumn], id: &str) -> String"
       ]
     },
     {
@@ -62661,6 +62738,17 @@
       ]
     },
     {
+      "name": "tree_level",
+      "crate_name": "rv2-kit",
+      "module": "blocks::run_tree_inspector",
+      "kind": "fn",
+      "docs": "The card's level in the tree, 1 for a root agent. A parent chain that loops or names a\nmissing agent stops counting there rather than spinning.",
+      "variants": [],
+      "signatures": [
+        "fn tree_level(agents: &[RunAgent], id: &str) -> usize"
+      ]
+    },
+    {
       "name": "tree_order",
       "crate_name": "rv2-kit",
       "module": "blocks::run_tree_inspector",
@@ -62998,7 +63086,7 @@
       "crate_name": "rv2-kit",
       "module": "blocks::single_agent_dashboard",
       "kind": "fn",
-      "docs": "A count with thousands separators: `1,800`.",
+      "docs": "A count with a comma every three digits: `1,800`.",
       "variants": [],
       "signatures": [
         "fn format_count(n: u64) -> String"
@@ -63491,7 +63579,7 @@
       "crate_name": "rv2-kit",
       "module": "components::agent_context_map",
       "kind": "fn",
-      "docs": "",
+      "docs": "Points `n` items evenly along one half of an ellipse, top to bottom.\n`left` picks the left arc (x <= cx), otherwise the right arc.",
       "variants": [],
       "signatures": [
         "fn arc_positions(n: usize, left: bool, cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<(f64, f64)>"
@@ -63612,7 +63700,7 @@
       "crate_name": "rv2-kit",
       "module": "components::agent_context_map",
       "kind": "fn",
-      "docs": "Points `n` items evenly along one half of an ellipse, top to bottom.\n`left` picks the left arc (x <= cx), otherwise the right arc.\nSlots stacked evenly down one side of an ellipse: `n` centres at equal vertical steps, each pushed out\nby the ellipse's x at that height, so the column hugs the hub without crowding its top and bottom slots.",
+      "docs": "Slots stacked evenly down one side of an ellipse: `n` centres at equal vertical steps, each pushed out\nby the ellipse's x at that height, so the column hugs the hub without crowding its top and bottom slots.\n`left` picks the left side (x <= cx), otherwise the right.",
       "variants": [],
       "signatures": [
         "fn side_slots(n: usize, left: bool, cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<(f64, f64)>"
@@ -64608,6 +64696,17 @@
       "variants": [],
       "signatures": [
         "fn flagged_consequences(fork: &Fork) -> Vec<(usize, usize)>"
+      ]
+    },
+    {
+      "name": "fork_step",
+      "crate_name": "rv2-kit",
+      "module": "components::branch_choice_map",
+      "kind": "fn",
+      "docs": "Pager move for a key on the fork: ArrowRight and J go to the next fork, ArrowLeft and K to the\nprevious one.",
+      "variants": [],
+      "signatures": [
+        "fn fork_step(key: &Key) -> Option<isize>"
       ]
     },
     {
@@ -65736,6 +65835,17 @@
       "variants": [],
       "signatures": [
         "fn demo_key(seed: usize) -> String"
+      ]
+    },
+    {
+      "name": "discarded_enabled",
+      "crate_name": "rv2-kit",
+      "module": "components::connector_settings_card",
+      "kind": "fn",
+      "docs": "The enabled state Discard restores, when it differs from the draft's. The switch already told\nthe host about the draft state, so the host must hear about the reversal too.",
+      "variants": [],
+      "signatures": [
+        "fn discarded_enabled(saved: &ConnectorValues, draft: &ConnectorValues) -> Option<bool>"
       ]
     },
     {
@@ -67146,6 +67256,24 @@
       "signatures": []
     },
     {
+      "name": "QueueKey",
+      "crate_name": "rv2-kit",
+      "module": "components::decision_review_queue",
+      "kind": "enum",
+      "docs": "What a key press does in the queue outside the editor and the reason picker.",
+      "variants": [
+        "Approve",
+        "Edit",
+        "Reject",
+        "Skip",
+        "Next",
+        "Previous",
+        "Undo",
+        "NextFlag"
+      ],
+      "signatures": []
+    },
+    {
       "name": "ReviewItem",
       "crate_name": "rv2-kit",
       "module": "components::decision_review_queue",
@@ -67261,6 +67389,17 @@
       "variants": [],
       "signatures": [
         "fn progress(reviewed_before: usize, decided_here: usize, remaining: usize) -> (usize, usize)"
+      ]
+    },
+    {
+      "name": "queue_key",
+      "crate_name": "rv2-kit",
+      "module": "components::decision_review_queue",
+      "kind": "fn",
+      "docs": "The queue action for a character key. Ctrl or Cmd held means only Undo (with Z), so browser\nshortcuts such as Cmd+A never decide an item.",
+      "variants": [],
+      "signatures": [
+        "fn queue_key(text: &str, ctrl_or_meta: bool) -> Option<QueueKey>"
       ]
     },
     {
@@ -68719,6 +68858,17 @@
       ]
     },
     {
+      "name": "next_reply",
+      "crate_name": "rv2-kit",
+      "module": "components::inline_drafting_assistant",
+      "kind": "fn",
+      "docs": "What a new `reply` value adds to the conversation. The same value delivered again is not a new\nanswer; `None` marks the last one consumed, so a host that clears `reply` between answers gets\ntwo equal answers appended twice.",
+      "variants": [],
+      "signatures": [
+        "fn next_reply(seen: &mut Option<ReplyResult>, incoming: Option<ReplyResult>,) -> Option<ChatMessage>"
+      ]
+    },
+    {
       "name": "reply_message",
       "crate_name": "rv2-kit",
       "module": "components::inline_drafting_assistant",
@@ -69667,6 +69817,17 @@
       ]
     },
     {
+      "name": "toggle_checked",
+      "crate_name": "rv2-kit",
+      "module": "components::live_voice_call_card",
+      "kind": "fn",
+      "docs": "Records the viewer flipping a checkable item, keyed by the item's `id` that\n[`checked_now`] reads. A plain item is left alone.",
+      "variants": [],
+      "signatures": [
+        "fn toggle_checked(item: &SettingsItem, overrides: &mut BTreeMap<String, bool>)"
+      ]
+    },
+    {
       "name": "turn_ended",
       "crate_name": "rv2-kit",
       "module": "components::live_voice_call_card",
@@ -70215,6 +70376,17 @@
       "signatures": []
     },
     {
+      "name": "active_index",
+      "crate_name": "rv2-kit",
+      "module": "components::multi_step_wizard_form",
+      "kind": "fn",
+      "docs": "The step on screen: the host's `current_index` when it controls the wizard, else the wizard's own,\nclamped to the last step.",
+      "variants": [],
+      "signatures": [
+        "fn active_index(current_index: Option<usize>, own: usize, total: usize) -> usize"
+      ]
+    },
+    {
       "name": "add_chip",
       "crate_name": "rv2-kit",
       "module": "components::multi_step_wizard_form",
@@ -70456,6 +70628,17 @@
       ]
     },
     {
+      "name": "ordered_span",
+      "crate_name": "rv2-kit",
+      "module": "components::parallel_edit_overlap_grid",
+      "kind": "fn",
+      "docs": "A span as `(first, last)` line, whichever end the host wrote first.",
+      "variants": [],
+      "signatures": [
+        "fn ordered_span((a, b):(u32, u32)) -> (u32, u32)"
+      ]
+    },
+    {
       "name": "overlapping_pairs",
       "crate_name": "rv2-kit",
       "module": "components::parallel_edit_overlap_grid",
@@ -70509,6 +70692,22 @@
       "signatures": []
     },
     {
+      "name": "GridMove",
+      "crate_name": "rv2-kit",
+      "module": "components::parallel_work_grid",
+      "kind": "enum",
+      "docs": "A roving-focus key on the grid.",
+      "variants": [
+        "Prev",
+        "Next",
+        "Up",
+        "Down",
+        "First",
+        "Last"
+      ],
+      "signatures": []
+    },
+    {
       "name": "Item",
       "crate_name": "rv2-kit",
       "module": "components::parallel_work_grid",
@@ -70546,7 +70745,20 @@
         "Retrying",
         "Failed"
       ],
-      "signatures": []
+      "signatures": [
+        "fn state(self) -> ItemState"
+      ]
+    },
+    {
+      "name": "cell_after",
+      "crate_name": "rv2-kit",
+      "module": "components::parallel_work_grid",
+      "kind": "fn",
+      "docs": "The cell focus lands on. Up and Down move one row of `columns` cells; the grid auto-fills, so\nthe caller measures `columns` from the rendered row, and 0 (unmeasured) steps one cell.",
+      "variants": [],
+      "signatures": [
+        "fn cell_after(index: usize, step: GridMove, columns: usize, total: usize) -> usize"
+      ]
     },
     {
       "name": "counts",
@@ -71195,7 +71407,7 @@
       "crate_name": "rv2-kit",
       "module": "components::period_picker",
       "kind": "fn",
-      "docs": "`yyyy-mm-dd` or `None`.",
+      "docs": "`yyyy-mm-dd`.",
       "variants": [],
       "signatures": [
         "fn format_iso(day: Day) -> String"
@@ -71288,20 +71500,6 @@
         "Tool",
         "Output",
         "Delivered"
-      ],
-      "signatures": []
-    },
-    {
-      "name": "Move",
-      "crate_name": "rv2-kit",
-      "module": "components::policy_gate_funnel",
-      "kind": "enum",
-      "docs": "Where a movement inside the stage list lands. Movements clamp at both ends.",
-      "variants": [
-        "Prev",
-        "Next",
-        "First",
-        "Last"
       ],
       "signatures": []
     },
@@ -73086,6 +73284,20 @@
       "signatures": []
     },
     {
+      "name": "TreeKeyAction",
+      "crate_name": "rv2-kit",
+      "module": "components::run_cost_breakdown",
+      "kind": "enum",
+      "docs": "What a key does on a row of a collapsible tree list.",
+      "variants": [
+        "Focus — Move focus to this row.",
+        "Expand",
+        "Collapse",
+        "Toggle — Open or close the focused row's detail."
+      ],
+      "signatures": []
+    },
+    {
       "name": "axis_ceiling",
       "crate_name": "rv2-kit",
       "module": "components::run_cost_breakdown",
@@ -73174,6 +73386,17 @@
       ]
     },
     {
+      "name": "step_by_id",
+      "crate_name": "rv2-kit",
+      "module": "components::run_cost_breakdown",
+      "kind": "fn",
+      "docs": "The step with `id`, searched through every level of the tree.",
+      "variants": [],
+      "signatures": [
+        "fn step_by_id(steps: &[Step], id: &str) -> Option<Step>"
+      ]
+    },
+    {
       "name": "step_cost",
       "crate_name": "rv2-kit",
       "module": "components::run_cost_breakdown",
@@ -73204,6 +73427,17 @@
       "variants": [],
       "signatures": [
         "fn step_value(step: &Step, measure: Measure) -> f64"
+      ]
+    },
+    {
+      "name": "tree_key_action",
+      "crate_name": "rv2-kit",
+      "module": "components::run_cost_breakdown",
+      "kind": "fn",
+      "docs": "The action for `key` on row `current` of `count`, or `None` for a key the list leaves\nalone. Right expands a folded row and then steps into it; Left folds an open row and then\nclimbs to its parent. Every key that returns an action is one the list consumes.",
+      "variants": [],
+      "signatures": [
+        "fn tree_key_action(key: &Key, current: usize, count: usize, has_children: bool, expanded: bool, parent: Option<usize>,) -> Option<TreeKeyAction>"
       ]
     },
     {
@@ -74280,6 +74514,17 @@
       ],
       "signatures": [
         "fn as_str(self) -> &'static str"
+      ]
+    },
+    {
+      "name": "cell_text",
+      "crate_name": "rv2-kit",
+      "module": "components::sheet_grid",
+      "kind": "fn",
+      "docs": "The text of `cell`, empty when the row has no value for its column. `None` when the cell\nlies outside the grid, which an empty grid's default cell always does.",
+      "variants": [],
+      "signatures": [
+        "fn cell_text(rows: &[GridRow], columns: &[Column], cell: Cell) -> Option<String>"
       ]
     },
     {
@@ -75383,6 +75628,17 @@
       ]
     },
     {
+      "name": "steps_cost",
+      "crate_name": "rv2-kit",
+      "module": "components::task_relay_playback",
+      "kind": "fn",
+      "docs": "Sum of the finite step costs; a NaN or infinite cost would turn the card total into \"$NaN\".",
+      "variants": [],
+      "signatures": [
+        "fn steps_cost(steps: &[&RelayEvent]) -> f64"
+      ]
+    },
+    {
       "name": "tile_states",
       "crate_name": "rv2-kit",
       "module": "components::task_relay_playback",
@@ -75807,6 +76063,17 @@
       ]
     },
     {
+      "name": "focus_key_script",
+      "crate_name": "rv2-kit",
+      "module": "components::transient_notice_stack",
+      "kind": "fn",
+      "docs": "The window keydown listener behind `focus_key`. It removes itself on the first key after\nthe region `region_id` leaves the document, so a remount does not stack listeners.",
+      "variants": [],
+      "signatures": [
+        "fn focus_key_script(key: &str, region_id: &str) -> String"
+      ]
+    },
+    {
       "name": "swipe_dismisses",
       "crate_name": "rv2-kit",
       "module": "components::transient_notice_stack",
@@ -75826,6 +76093,17 @@
       "variants": [],
       "signatures": [
         "fn tick(remaining_ms: &mut u32, hold: HoldTime, dt: u32) -> bool"
+      ]
+    },
+    {
+      "name": "tick_shown",
+      "crate_name": "rv2-kit",
+      "module": "components::transient_notice_stack",
+      "kind": "fn",
+      "docs": "Ticks the timers of the notices that show now and drops the ones that run out. Waiting\nnotices keep their time: a notice past the visible limit must not expire unseen.",
+      "variants": [],
+      "signatures": [
+        "fn tick_shown(notices: &mut Vec<Notice>, key: Option<&str>, limit: usize, dt: u32)"
       ]
     },
     {
@@ -76851,7 +77129,7 @@
       "crate_name": "rv2-kit",
       "module": "illustrations::inspected_agent_card_scene",
       "kind": "fn",
-      "docs": "Capital letters of up to the first two words of a name, for the avatar.",
+      "docs": "Upper-cased first letters of the first two words.",
       "variants": [],
       "signatures": [
         "fn avatar_letters(name: &str) -> String"
@@ -77280,17 +77558,6 @@
       "signatures": []
     },
     {
-      "name": "clamp_progress",
-      "crate_name": "rv2-kit",
-      "module": "illustrations::progress_pill_scene",
-      "kind": "fn",
-      "docs": "Progress clamped to 0..=1; NaN reads as 0.",
-      "variants": [],
-      "signatures": [
-        "fn clamp_progress(progress: f64) -> f64"
-      ]
-    },
-    {
       "name": "percent_text",
       "crate_name": "rv2-kit",
       "module": "illustrations::progress_pill_scene",
@@ -77436,17 +77703,6 @@
       "signatures": []
     },
     {
-      "name": "clamp_level",
-      "crate_name": "rv2-kit",
-      "module": "illustrations::voice_assistant_orb",
-      "kind": "fn",
-      "docs": "Loudness clamped to 0..=1; NaN reads as 0.",
-      "variants": [],
-      "signatures": [
-        "fn clamp_level(level: f64) -> f64"
-      ]
-    },
-    {
       "name": "dot_opacity",
       "crate_name": "rv2-kit",
       "module": "illustrations::voice_assistant_orb",
@@ -77508,17 +77764,6 @@
       "variants": [],
       "signatures": [
         "fn motion_allowed(reduced_override: Option<bool>, prefers_reduced: bool) -> bool"
-      ]
-    },
-    {
-      "name": "next_step",
-      "crate_name": "rv2-kit",
-      "module": "motion::blur_swap_container",
-      "kind": "fn",
-      "docs": "The step after `current`, wrapping to the first step after the last.",
-      "variants": [],
-      "signatures": [
-        "fn next_step(current: usize, len: usize) -> usize"
       ]
     },
     {
@@ -78120,17 +78365,6 @@
       ]
     },
     {
-      "name": "unit",
-      "crate_name": "rv2-kit",
-      "module": "motion::tidal_wash_backdrop",
-      "kind": "fn",
-      "docs": "Clamps to `0..=1`; NaN reads as 0.",
-      "variants": [],
-      "signatures": [
-        "fn unit(value: f64) -> f64"
-      ]
-    },
-    {
       "name": "Actor",
       "crate_name": "rv2-kit",
       "module": "screens::agent_action_log",
@@ -78273,6 +78507,17 @@
       "variants": [],
       "signatures": [
         "fn move_index(order: &[String], current: Option<&str>, delta: isize) -> Option<String>"
+      ]
+    },
+    {
+      "name": "row_delta",
+      "crate_name": "rv2-kit",
+      "module": "screens::agent_action_log",
+      "kind": "fn",
+      "docs": "Rows a key moves the open step by: J or the down arrow is the next row, K or\nthe up arrow the previous one.",
+      "variants": [],
+      "signatures": [
+        "fn row_delta(key: &Key) -> Option<isize>"
       ]
     },
     {
@@ -78430,14 +78675,14 @@
       ]
     },
     {
-      "name": "move_index",
+      "name": "new_memory_id",
       "crate_name": "rv2-kit",
       "module": "screens::agent_memory_manager",
       "kind": "fn",
-      "docs": "The id `delta` rows from `current` in `order`, clamped at both ends.",
+      "docs": "The id for a memory made on the Remember line. `created` counts the memories\nthis screen has made, so a forget or a double submit never reuses an id.",
       "variants": [],
       "signatures": [
-        "fn move_index(order: &[String], current: Option<&str>, delta: isize) -> Option<String>"
+        "fn new_memory_id(list: &[MemoryRecord], created: usize) -> String"
       ]
     },
     {
@@ -78597,6 +78842,17 @@
       ]
     },
     {
+      "name": "shown_state",
+      "crate_name": "rv2-kit",
+      "module": "screens::agent_roster",
+      "kind": "fn",
+      "docs": "The state an agent shows: the host's, or the one a pending pause request asks for.",
+      "variants": [],
+      "signatures": [
+        "fn shown_state(entry: &RosterEntry, pending: &[(String, bool)]) -> RunState"
+      ]
+    },
+    {
       "name": "state_counts",
       "crate_name": "rv2-kit",
       "module": "screens::agent_roster",
@@ -78616,6 +78872,17 @@
       "variants": [],
       "signatures": [
         "fn summary_text(entries: &[RosterEntry]) -> String"
+      ]
+    },
+    {
+      "name": "waiting_requests",
+      "crate_name": "rv2-kit",
+      "module": "screens::agent_roster",
+      "kind": "fn",
+      "docs": "The pause requests the host has not caught up with yet. A request is done once\nthe host's own state is the one it asked for, or the agent has left the roster.",
+      "variants": [],
+      "signatures": [
+        "fn waiting_requests(pending: &[(String, bool)], entries: &[RosterEntry],) -> Vec<(String, bool)>"
       ]
     },
     {
@@ -78680,17 +78947,6 @@
       "variants": [],
       "signatures": [
         "fn bar_geometry(step: &StepRecord, span: f64, elapsed: Option<f64>) -> (f64, f64, bool)"
-      ]
-    },
-    {
-      "name": "move_index",
-      "crate_name": "rv2-kit",
-      "module": "screens::agent_run_timeline",
-      "kind": "fn",
-      "docs": "The step `delta` rows from `current`, clamped at both ends.",
-      "variants": [],
-      "signatures": [
-        "fn move_index(order: &[String], current: Option<&str>, delta: isize) -> Option<String>"
       ]
     },
     {
@@ -78812,6 +79068,17 @@
       "variants": [],
       "signatures": [
         "fn marker_position(at_ms: u64, now_ms: u64) -> f64"
+      ]
+    },
+    {
+      "name": "next_label",
+      "crate_name": "rv2-kit",
+      "module": "screens::agent_schedule_board",
+      "kind": "fn",
+      "docs": "The list row's Next text: minutes to the next run the person has not skipped,\nor `none`. `skipped` holds `(schedule id, run time)` pairs.",
+      "variants": [],
+      "signatures": [
+        "fn next_label(schedule: &ScheduleRecord, now_ms: u64, skipped: &[(String, u64)]) -> String"
       ]
     },
     {
@@ -78937,7 +79204,7 @@
       "crate_name": "rv2-kit",
       "module": "screens::agent_skill_library",
       "kind": "fn",
-      "docs": "Moves to the next or previous category chip, wrapping at both ends.",
+      "docs": "Moves to the next or previous category, clamped at both ends.",
       "variants": [],
       "signatures": [
         "fn cycle_category(categories: &[String], current: Option<&str>, delta: isize,) -> Option<String>"
@@ -78985,6 +79252,17 @@
       "variants": [],
       "signatures": [
         "fn matches_search(skill: &SkillRecord, query: &str) -> bool"
+      ]
+    },
+    {
+      "name": "own_skill_id",
+      "crate_name": "rv2-kit",
+      "module": "screens::agent_skill_library",
+      "kind": "fn",
+      "docs": "The id of a skill created here: `own-` and its name, numbered when a listed\nskill already holds that id, so two skills of one name toggle apart.",
+      "variants": [],
+      "signatures": [
+        "fn own_skill_id(name: &str, taken: &[SkillRecord]) -> String"
       ]
     },
     {
@@ -79430,17 +79708,6 @@
       ]
     },
     {
-      "name": "step_index",
-      "crate_name": "rv2-kit",
-      "module": "screens::agent_task_board",
-      "kind": "fn",
-      "docs": "The id `delta` steps from `current` in `order`, clamped at both ends.",
-      "variants": [],
-      "signatures": [
-        "fn step_index(order: &[String], current: Option<&str>, delta: isize) -> Option<String>"
-      ]
-    },
-    {
       "name": "tab_counts",
       "crate_name": "rv2-kit",
       "module": "screens::agent_task_board",
@@ -79553,7 +79820,9 @@
         "Active",
         "Done"
       ],
-      "signatures": []
+      "signatures": [
+        "fn other(self) -> Self"
+      ]
     },
     {
       "name": "TreeKey",
@@ -79863,17 +80132,6 @@
       ]
     },
     {
-      "name": "move_card",
-      "crate_name": "rv2-kit",
-      "module": "screens::agent_tool_explorer",
-      "kind": "fn",
-      "docs": "The id `delta` cards from `current`, clamped at both ends.",
-      "variants": [],
-      "signatures": [
-        "fn move_card(order: &[String], current: Option<&str>, delta: isize) -> Option<String>"
-      ]
-    },
-    {
       "name": "success_share",
       "crate_name": "rv2-kit",
       "module": "screens::agent_tool_explorer",
@@ -79922,7 +80180,10 @@
       "kind": "struct",
       "docs": "",
       "variants": [],
-      "signatures": []
+      "signatures": [
+        "fn plain(question: String) -> Self",
+        "fn about(question: String, index: usize) -> Self"
+      ]
     },
     {
       "name": "Chart",
@@ -79942,7 +80203,7 @@
       "crate_name": "rv2-kit",
       "module": "screens::ai_spend_chat_planner",
       "kind": "struct",
-      "docs": "Indices a question concerns: groups for a split chart, points for a trend.",
+      "docs": "Indices a question concerns, `start..end`: groups for a split chart, points for a trend.",
       "variants": [],
       "signatures": []
     },
@@ -80015,6 +80276,17 @@
       "variants": [],
       "signatures": [
         "fn forecast(current: f64, growth: f64, months: usize) -> Vec<f64>"
+      ]
+    },
+    {
+      "name": "forecast_title",
+      "crate_name": "rv2-kit",
+      "module": "screens::ai_spend_chat_planner",
+      "kind": "fn",
+      "docs": "The plan chart's label for a forecast of `months` months.",
+      "variants": [],
+      "signatures": [
+        "fn forecast_title(months: usize) -> String"
       ]
     },
     {
@@ -81034,6 +81306,17 @@
       ]
     },
     {
+      "name": "active_index_after_close",
+      "crate_name": "rv2-kit",
+      "module": "screens::assistant_start_page",
+      "kind": "fn",
+      "docs": "Index of the selected tab after the tab at `closed` is removed from `count_before` tabs while\nthe tab at `active` was selected.",
+      "variants": [],
+      "signatures": [
+        "fn active_index_after_close(closed: usize, active: usize, count_before: usize) -> usize"
+      ]
+    },
+    {
       "name": "can_send",
       "crate_name": "rv2-kit",
       "module": "screens::assistant_start_page",
@@ -81325,6 +81608,17 @@
       "variants": [],
       "signatures": [
         "fn link_midpoint(nodes: &[CanvasNode], edge: &CanvasEdge) -> Option<(f64, f64)>"
+      ]
+    },
+    {
+      "name": "link_refusal",
+      "crate_name": "rv2-kit",
+      "module": "screens::automation_canvas",
+      "kind": "fn",
+      "docs": "Why `connect` refused a link from `source` to `target`.",
+      "variants": [],
+      "signatures": [
+        "fn link_refusal(source: &str, target: &str) -> &'static str"
       ]
     },
     {
@@ -81913,6 +82207,17 @@
       "variants": [],
       "signatures": [
         "fn lately(rules: &[ActionRule], app_id: &str, limit: usize) -> Vec<RecentEvent>"
+      ]
+    },
+    {
+      "name": "limit_draft",
+      "crate_name": "rv2-kit",
+      "module": "screens::autonomy_settings",
+      "kind": "fn",
+      "docs": "The limit text typed on `rule_id`, if the open draft belongs to that rule.",
+      "variants": [],
+      "signatures": [
+        "fn limit_draft<'a>(draft: &'a Option<(String, String)>, rule_id: &str) -> Option<&'a str>"
       ]
     },
     {
@@ -84789,6 +85094,17 @@
       ]
     },
     {
+      "name": "unplaced_changes",
+      "crate_name": "rv2-kit",
+      "module": "screens::prompt_test_board",
+      "kind": "fn",
+      "docs": "Undecided changes `inline_segments` could not place in `text`, as the lines listed under it.",
+      "variants": [],
+      "signatures": [
+        "fn unplaced_changes(text: &str, changes: &[ProposedChange], decisions: &[(String, Decision)],) -> Vec<String>"
+      ]
+    },
+    {
       "name": "visible_cases",
       "crate_name": "rv2-kit",
       "module": "screens::prompt_test_board",
@@ -84984,7 +85300,7 @@
       "crate_name": "rv2-kit",
       "module": "screens::prompt_volume_explorer",
       "kind": "fn",
-      "docs": "Rounds to one decimal place.",
+      "docs": "",
       "variants": [],
       "signatures": [
         "fn round_tenth(value: f64) -> f64"
@@ -85411,6 +85727,17 @@
       "signatures": []
     },
     {
+      "name": "awaiting_answer",
+      "crate_name": "rv2-kit",
+      "module": "screens::revenue_chat_analyst",
+      "kind": "fn",
+      "docs": "True while the thread ends on a question the host has not answered yet.",
+      "variants": [],
+      "signatures": [
+        "fn awaiting_answer(turns: &[Turn]) -> bool"
+      ]
+    },
+    {
       "name": "clamp_range",
       "crate_name": "rv2-kit",
       "module": "screens::revenue_chat_analyst",
@@ -85441,17 +85768,6 @@
       "variants": [],
       "signatures": [
         "fn line_focus(chart_kind: &str, from: usize, to: usize, labels: &[String]) -> FocusRange"
-      ]
-    },
-    {
-      "name": "short_value",
-      "crate_name": "rv2-kit",
-      "module": "screens::revenue_chat_analyst",
-      "kind": "fn",
-      "docs": "Metric card figure: large values shorten with a magnitude suffix.",
-      "variants": [],
-      "signatures": [
-        "fn short_value(value: f64) -> String"
       ]
     },
     {
@@ -86205,6 +86521,17 @@
       ]
     },
     {
+      "name": "indeterminate_js",
+      "crate_name": "rv2-kit",
+      "module": "screens::settings_members_teams",
+      "kind": "fn",
+      "docs": "Script that sets the header checkbox's mixed state from `state`.",
+      "variants": [],
+      "signatures": [
+        "fn indeterminate_js(header_id: &str, state: HeaderState) -> String"
+      ]
+    },
+    {
       "name": "member_name",
       "crate_name": "rv2-kit",
       "module": "screens::settings_members_teams",
@@ -86356,6 +86683,17 @@
       ]
     },
     {
+      "name": "custom_model_id",
+      "crate_name": "rv2-kit",
+      "module": "screens::settings_model_access",
+      "kind": "fn",
+      "docs": "The id a new custom model named `name` takes.\nA second model with the same name takes a `-2` suffix, a third `-3`, so no two share an id.",
+      "variants": [],
+      "signatures": [
+        "fn custom_model_id(name: &str, providers: &[ProviderEntry]) -> String"
+      ]
+    },
+    {
       "name": "image_choices",
       "crate_name": "rv2-kit",
       "module": "screens::settings_model_access",
@@ -86375,6 +86713,17 @@
       "variants": [],
       "signatures": [
         "fn image_fallback(providers: &[ProviderEntry], default_image: &str, removed: &str) -> String"
+      ]
+    },
+    {
+      "name": "key_provider_choice",
+      "crate_name": "rv2-kit",
+      "module": "screens::settings_model_access",
+      "kind": "fn",
+      "docs": "The provider a new API key is for: the one picked, else the first one the select lists.",
+      "variants": [],
+      "signatures": [
+        "fn key_provider_choice(picked: &str, providers: &[ProviderEntry]) -> String"
       ]
     },
     {
@@ -86802,6 +87151,17 @@
       ]
     },
     {
+      "name": "add_domain",
+      "crate_name": "rv2-kit",
+      "module": "screens::settings_workspace_security",
+      "kind": "fn",
+      "docs": "Adds `name` as an unverified domain with its TXT record. False, and nothing added, when it is already listed.",
+      "variants": [],
+      "signatures": [
+        "fn add_domain(domains: &mut Vec<EmailDomain>, name: &str) -> bool"
+      ]
+    },
+    {
       "name": "any_verified",
       "crate_name": "rv2-kit",
       "module": "screens::settings_workspace_security",
@@ -87140,9 +87500,11 @@
       "crate_name": "rv2-kit",
       "module": "screens::team_run_waterfall",
       "kind": "struct",
-      "docs": "Allowed width of a resizable pane, in CSS px.",
+      "docs": "A resizable width: its default and its bounds.",
       "variants": [],
-      "signatures": []
+      "signatures": [
+        "const fn new(default: f64, min: f64, max: f64) -> Self"
+      ]
     },
     {
       "name": "axis_pct",
@@ -87807,6 +88169,28 @@
       ],
       "signatures": [
         "fn as_str(self) -> &'static str"
+      ]
+    },
+    {
+      "name": "invite_error_text",
+      "crate_name": "rv2-kit",
+      "module": "screens::workspace_setup_checklist",
+      "kind": "fn",
+      "docs": "The line naming the refused addresses; `None` when every address was taken.",
+      "variants": [],
+      "signatures": [
+        "fn invite_error_text(rejected: &[String]) -> Option<String>"
+      ]
+    },
+    {
+      "name": "merge_invites",
+      "crate_name": "rv2-kit",
+      "module": "screens::workspace_setup_checklist",
+      "kind": "fn",
+      "docs": "`current` with the valid addresses in `text` appended once each, and the addresses refused.",
+      "variants": [],
+      "signatures": [
+        "fn merge_invites(current: &[String], text: &str) -> (Vec<String>, Vec<String>)"
       ]
     },
     {
@@ -91233,14 +91617,14 @@
       ]
     },
     {
-      "name": "initials",
+      "name": "reply_id",
       "crate_name": "rv2-affect",
       "module": "comment_thread",
       "kind": "fn",
-      "docs": "Two initials from whole letters. Skips emoji and stray spaces, so `🦊 Fox` gives `F`.",
+      "docs": "The id of a reply the viewer posts at `now`. Unique even when the clock\nreads 0 (no browser, or two replies in one millisecond): it keys the row.",
       "variants": [],
       "signatures": [
-        "fn initials(name: &str) -> String"
+        "fn reply_id(now: u64) -> String"
       ]
     },
     {
@@ -91521,7 +91905,7 @@
       "crate_name": "rv2-affect",
       "module": "decision_inbox",
       "kind": "fn",
-      "docs": "The first decision other than `except` that is folded and unanswered. A\ndecision with no state counts as folded.",
+      "docs": "The first decision other than `except` that is folded and unanswered. A\ndecision with no state yet (added after mount) is folded only when it says so.",
       "variants": [],
       "signatures": [
         "fn next_folded<'a>(decisions: &'a [Decision], states: &HashMap<String, DecisionState>, except: &str,) -> Option<&'a str>"
@@ -91587,14 +91971,58 @@
       ]
     },
     {
+      "name": "first_of_each",
+      "crate_name": "rv2-affect",
+      "module": "dom",
+      "kind": "fn",
+      "docs": "Each item once, at its first position.",
+      "variants": [],
+      "signatures": [
+        "fn first_of_each<T: Copy + PartialEq>(items: &[T]) -> Vec<T>"
+      ]
+    },
+    {
+      "name": "forward",
+      "crate_name": "rv2-affect",
+      "module": "dom",
+      "kind": "fn",
+      "docs": "A listener that passes its event on to `handler`, when there is one.",
+      "variants": [],
+      "signatures": [
+        "fn forward<T: 'static>(handler: Option<dioxus::prelude::EventHandler<T>>,) -> impl FnMut(T) + 'static"
+      ]
+    },
+    {
+      "name": "group_digit_str",
+      "crate_name": "rv2-affect",
+      "module": "dom",
+      "kind": "fn",
+      "docs": "Commas between each three digits of an ASCII digit string: `\"1284\"` → `\"1,284\"`.",
+      "variants": [],
+      "signatures": [
+        "fn group_digit_str(digits: &str) -> String"
+      ]
+    },
+    {
       "name": "next_id",
       "crate_name": "rv2-affect",
       "module": "dom",
       "kind": "fn",
-      "docs": "A process-unique number for DOM ids. The React originals use `useId`;\ncall this inside `use_hook` so a component keeps its id across renders.",
+      "docs": "A number for DOM ids, unique within the document. The React originals use\n`useId`; call this inside `use_hook` so a component keeps its id across\nrenders.\n\nIt is the calling scope's id and the index of this call within that scope,\nso a server render and the browser's hydration of the same tree give the\nsame numbers. Hydration keeps the server's ids, and an eval that looks up an\nid the client numbered differently finds nothing. A process-wide counter did\nexactly that: the SSG server renders every page in one process.",
       "variants": [],
       "signatures": [
         "fn next_id() -> usize"
+      ]
+    },
+    {
+      "name": "now_ms",
+      "crate_name": "rv2-affect",
+      "module": "dom",
+      "kind": "fn",
+      "docs": "The page clock, `Date.now()`, in milliseconds; 0 with no browser (SSR, tests).",
+      "variants": [],
+      "signatures": [
+        "fn now_ms() -> f64"
       ]
     },
     {
@@ -91617,6 +92045,17 @@
       "variants": [],
       "signatures": [
         "async fn sleep(ms: u32)"
+      ]
+    },
+    {
+      "name": "use_open_state",
+      "crate_name": "rv2-affect",
+      "module": "dom",
+      "kind": "fn",
+      "docs": "Open state that a host may control: `open` wins when set, otherwise the component keeps its\nown, seeded from `default_open`. The setter tells `onopenchange` about every real change.",
+      "variants": [],
+      "signatures": [
+        "fn use_open_state(open: Option<bool>, default_open: bool, onopenchange: Option<dioxus::prelude::EventHandler<bool>>,) -> (bool, impl FnMut(bool) + Copy)"
       ]
     },
     {
@@ -93429,7 +93868,7 @@
       "crate_name": "rv2-affect",
       "module": "reaction_bar",
       "kind": "fn",
-      "docs": "The count as shown in the pill. From 10,000 to 999,999 it rounds to whole\nthousands first, so 999,950 reads `1M` and not `1000K`.",
+      "docs": "The count as shown in the pill: 999,950 reads `1M`, not `1000K`.",
       "variants": [],
       "signatures": [
         "fn short_count(n: u64) -> String"

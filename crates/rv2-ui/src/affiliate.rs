@@ -19,13 +19,18 @@ impl AffiliateOffer {
             && self.placement_approved
             && self.product_verified
             && !self.label.trim().is_empty()
-            && url::Url::parse(&self.url).is_ok_and(|url| {
-                url.scheme() == "https"
-                    && url.host_str().is_some()
-                    && url.username().is_empty()
-                    && url.password().is_none()
-            })
+            && https_url(&self.url)
     }
+}
+
+/// An absolute `https` URL with a host and no credentials in it.
+pub(crate) fn https_url(href: &str) -> bool {
+    url::Url::parse(href).is_ok_and(|url| {
+        url.scheme() == "https"
+            && url.host_str().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
 }
 
 /// Displays an eligible offer with its commission disclosure.

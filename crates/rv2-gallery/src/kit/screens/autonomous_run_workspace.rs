@@ -66,20 +66,11 @@ fn workspace_steps() -> Vec<RunStep> {
     ]
 }
 
-fn renewal_steps(waiting: bool) -> Vec<RunStep> {
+fn renewal_steps() -> Vec<RunStep> {
     vec![
         run_step("p1", "Collect renewals", StepPhase::Done, false),
         run_step("p2", "Draft the reminder", StepPhase::Done, false),
-        run_step(
-            "p3",
-            "Send the email",
-            if waiting {
-                StepPhase::Waiting
-            } else {
-                StepPhase::Pending
-            },
-            true,
-        ),
+        run_step("p3", "Send the email", StepPhase::Pending, true),
         run_step("p4", "Log the send", StepPhase::Pending, false),
     ]
 }
@@ -154,7 +145,7 @@ pub fn AutonomousRunWorkspaceDemo() -> Element {
             div {
                 AutonomousRunWorkspace {
                     run_record: Some(AutoRun { run_state: AutoState::Running, ..run.clone() }),
-                    step_list: renewal_steps(false),
+                    step_list: renewal_steps(),
                     draft_record: Some(renewal_draft()),
                     file_map: renewal_files(),
                     clock_ms: Some(now),

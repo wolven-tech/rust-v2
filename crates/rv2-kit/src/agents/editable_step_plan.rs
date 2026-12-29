@@ -15,7 +15,7 @@
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, focus_after_frame, sleep};
+use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/editable-step-plan.css");
 
@@ -152,13 +152,7 @@ pub fn progress(steps: &[PlanStep]) -> (usize, usize) {
 
 /// `m:ss`, with the hours in front past one hour.
 pub fn clock_text(ms: u64) -> String {
-    let total = ms / 1000;
-    let (h, m, s) = (total / 3600, total / 60 % 60, total % 60);
-    if h > 0 {
-        format!("{h}:{m:02}:{s:02}")
-    } else {
-        format!("{m}:{s:02}")
-    }
+    crate::internal::text::clock_secs(ms / 1000)
 }
 
 /// A review list of steps with rename, remove, reorder and add, and an
@@ -234,7 +228,9 @@ pub fn EditableStepPlan(
     let executing_clock = clock_text(elapsed_total + active_ms);
     let total_clock = clock_text(elapsed_total);
     let class = class_list("kit-plan", &class_name);
-    let list_id = "kit-plan-list";
+    let scope = use_hook(|| format!("kit-plan-{}", next_id()));
+    let list_id = format!("{scope}-list");
+    let add_id = format!("{scope}-add");
     let empty = steps.is_empty();
     let draft_value = draft_text();
     let announce_text = announce();
@@ -266,7 +262,7 @@ pub fn EditableStepPlan(
         document::Link { rel: "stylesheet", href: CSS }
         section { class, "data-phase": plan_phase.as_str(),
             header { class: "kit-plan__head",
-                h2 { id: list_id, class: "kit-plan__heading", "{plan_heading}" }
+                h2 { id: "{list_id}", class: "kit-plan__heading", "{plan_heading}" }
                 if plan_phase == PlanPhase::Executing {
                     span { class: "kit-plan__count", "{done} of {total}" }
                 }
@@ -279,12 +275,12 @@ pub fn EditableStepPlan(
             if empty {
                 p { class: "kit-plan__empty", "There are no steps yet." }
             }
-            ol { class: "kit-plan__list", "aria-labelledby": list_id,
+            ol { class: "kit-plan__list", "aria-labelledby": "{list_id}",
                 for (index, step) in steps.iter().cloned().enumerate() {
                     PlanRow {
                         step: step.clone(),
                         index,
-                        total,
+                        scope: scope.clone(),
                         phase: plan_phase,
                         movable: movable_flags[index],
                         can_move_up: index > 0 && movable_flags[index] && movable_flags[index - 1],
@@ -338,11 +334,12 @@ pub fn EditableStepPlan(
                         },
                         on_move: {
                             let steps = steps.clone();
+                            let scope = scope.clone();
                             move |to: usize| {
                                 if to < steps.len() && to != index {
                                     announce.set(format!("Moved to step {} of {}.", to + 1, steps.len()));
                                     commit(move_step(&steps, index, to));
-                                    crate::internal::focus_id(&format!("kit-plan-row-{to}"));
+                                    crate::internal::focus_id(&format!("{scope}-row-{to}"));
                                 }
                             }
                         },
@@ -363,9 +360,9 @@ pub fn EditableStepPlan(
             }
             if drafting {
                 form { class: "kit-plan__add", onsubmit: add_step,
-                    label { class: "kit-plan__sr", "for": "kit-plan-add", "Add a step" }
+                    label { class: "kit-plan__sr", "for": "{add_id}", "Add a step" }
                     input {
-                        id: "kit-plan-add",
+                        id: "{add_id}",
                         r#type: "text",
                         class: "kit-plan__input",
                         placeholder: "Add a step",
@@ -408,7 +405,7 @@ pub fn EditableStepPlan(
 fn PlanRow(
     step: PlanStep,
     index: usize,
-    total: usize,
+    scope: String,
     phase: PlanPhase,
     movable: bool,
     can_move_up: bool,
@@ -428,7 +425,7 @@ fn PlanRow(
     let drafting = phase == PlanPhase::Drafting;
     let number = index + 1;
     let remove_label = format!("Remove step {number}");
-    let row_id = format!("kit-plan-row-{index}");
+    let row_id = format!("{scope}-row-{index}");
     let state = step.step_state;
     let marker = match state {
         StepState::Pending => number.to_string(),
@@ -447,8 +444,8 @@ fn PlanRow(
     let tool = step.tool_label.clone();
     let error = step.error_text.clone();
     let aria_current = (state == StepState::InProgress).then_some("step");
-    let up_id = format!("kit-plan-row-{}", index.saturating_sub(1));
-    let down_id = format!("kit-plan-row-{}", index + 1);
+    let up_id = format!("{scope}-row-{}", index.saturating_sub(1));
+    let down_id = format!("{scope}-row-{}", index + 1);
     rsx! {
         li {
             id: "{row_id}",

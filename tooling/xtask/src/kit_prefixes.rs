@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub const ASSETS: &str = "crates/rv2-kit/assets";
+pub use crate::kit_colours::ASSETS;
 
 /// The marker a variant stylesheet carries to extend a block another stylesheet
 /// owns, e.g. `/* kit-shares: kit-frame — the flat variant of the frame */`.
@@ -121,7 +121,9 @@ pub fn collisions(sheets: &[(String, String)]) -> BTreeMap<String, Vec<String>> 
     owners
 }
 
-pub fn check(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
+/// Every component stylesheet under [`ASSETS`] (all but `kit.css`) as
+/// `(file name, contents)`, sorted by name.
+pub fn component_sheets(root: &Path) -> std::io::Result<Vec<(String, String)>> {
     let mut sheets = Vec::new();
     for entry in std::fs::read_dir(root.join(ASSETS))? {
         let entry = entry?;
@@ -131,6 +133,11 @@ pub fn check(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     sheets.sort();
+    Ok(sheets)
+}
+
+pub fn check(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let sheets = component_sheets(root)?;
     let clashes = collisions(&sheets);
     if clashes.is_empty() {
         println!(

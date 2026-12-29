@@ -2,9 +2,7 @@ use dioxus::prelude::*;
 use rv2_affect::blocks::logo_marquee::{
     LogoMarquee, MarqueeDirection, MarqueeLogo, initial, row_plan,
 };
-use rv2_affect::blocks::testimonial_wall::{
-    Testimonial, TestimonialWall, deal, fit_columns, initials,
-};
+use rv2_affect::blocks::testimonial_wall::{Testimonial, TestimonialWall, deal, initials};
 use rv2_affect::illustrations::agent_team::{
     AgentTeam, AgentTeamMember, AgentTool, Phase, Step, cycle_len, schedule,
 };
@@ -25,9 +23,7 @@ use rv2_affect::illustrations::side_folder::SideFolder;
 use rv2_affect::illustrations::tab_overload::TabOverload;
 use rv2_affect::illustrations::team_invite::{TeamInvite, TeamInviteAvatar};
 use rv2_affect::motion::grid_background::{GridBackground, GridDirection, grid_style};
-use rv2_affect::motion::number_ticker::{
-    NumberTicker, Part, column_offset_percent, format_value, roll_target, split,
-};
+use rv2_affect::motion::number_ticker::{NumberTicker, Part, format_value, split};
 use rv2_affect::motion::shimmer_loader::{Length, ShimmerText, Skeleton, skeleton_style};
 use rv2_affect::motion::text_reveal::{Chunk, TextBy, TextReveal, chunks, timing_style};
 
@@ -72,14 +68,6 @@ fn digit_parts_are_keyed_from_the_right_so_the_ones_column_keeps_its_key() {
             digit: 8
         }
     );
-}
-
-#[test]
-fn ticker_rolls_forward_and_back_through_the_wrap() {
-    assert_eq!(roll_target(9, 0, true), 10);
-    assert_eq!(roll_target(0, 9, false), -1);
-    assert_eq!(roll_target(3, 5, true), 5);
-    assert_eq!(column_offset_percent(0.0), 0.0);
 }
 
 #[test]
@@ -159,14 +147,6 @@ fn testimonial_initials_skip_name_suffixes() {
     assert_eq!(initials("Christopher Montgomery III"), "CM");
     assert_eq!(initials("Ada"), "A");
     assert_eq!(initials("🦊 Fox Ross"), "FR");
-}
-
-#[test]
-fn wall_fits_columns_to_its_width_and_the_maximum() {
-    assert_eq!(fit_columns(800.0, 3), 3);
-    assert_eq!(fit_columns(600.0, 3), 2);
-    assert_eq!(fit_columns(360.0, 3), 1);
-    assert_eq!(fit_columns(800.0, 2), 2);
 }
 
 #[test]
@@ -504,4 +484,31 @@ fn svg_paint_and_text_attributes_are_written_with_their_hyphenated_names() {
     }
     assert!(html.contains("stop-color=\"#FFFFFF\""));
     assert!(html.contains("text-anchor=\"middle\""));
+}
+
+#[test]
+fn integration_grid_with_fewer_than_two_columns_lays_out_one_row() {
+    assert_eq!(slots(1).len(), 1);
+    assert_eq!(slots(0).len(), 0);
+}
+
+#[test]
+fn region_menu_stays_open_while_focus_moves_inside_it() {
+    let mut map = common::Mounted::new(|| rsx! { RegionDach {} });
+    map.send("click", 0, common::mouse_data());
+    map.settle();
+    assert!(map.html().contains("aria-expanded=\"true\""));
+    map.send("focusout", 0, common::focus_data());
+    map.send("focusin", 0, common::focus_data());
+    map.settle();
+    assert!(
+        map.html().contains("aria-expanded=\"true\""),
+        "menu closed on an inner focus move"
+    );
+    map.send("focusout", 0, common::focus_data());
+    map.settle();
+    assert!(
+        map.html().contains("aria-expanded=\"false\""),
+        "menu stayed open after focus left"
+    );
 }

@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, sleep};
+use crate::dom::{class_list, forward, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/resizable.css");
 
@@ -699,16 +699,8 @@ pub fn ResizableHandle(
                     handler.call(event);
                 }
             },
-            onfocus: move |event| {
-                if let Some(handler) = &onfocus {
-                    handler.call(event);
-                }
-            },
-            onblur: move |event| {
-                if let Some(handler) = &onblur {
-                    handler.call(event);
-                }
-            },
+            onfocus: forward(onfocus),
+            onblur: forward(onblur),
             ..attributes,
             if with_handle {
                 span { class: "ui-rszc__grip", "aria-hidden": "true" }

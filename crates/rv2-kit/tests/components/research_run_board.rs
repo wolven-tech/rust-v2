@@ -311,7 +311,7 @@ fn live_text_announces_transitions_not_counts() {
     );
     assert_eq!(
         transition_text(RunStatus::Done, &sources, &run_sections()),
-        "Report complete, 1 sections written."
+        "Report complete, 1 section written."
     );
 }
 

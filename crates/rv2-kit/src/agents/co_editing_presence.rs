@@ -229,17 +229,7 @@ pub fn unit_fraction(value: f64) -> f64 {
     }
 }
 
-/// Dollars to two places; a positive amount under one cent reads as
-/// "less than one cent".
-pub fn format_spend(amount: f64) -> String {
-    if !amount.is_finite() || amount <= 0.0 {
-        "$0.00".to_string()
-    } else if amount < 0.01 {
-        "less than one cent".to_string()
-    } else {
-        format!("${amount:.2}")
-    }
-}
+pub use crate::agents::delegation_card_tree::format_spend;
 
 /// Offset clamped to the character length of `text`.
 pub fn clamp_offset(offset: usize, text: &str) -> usize {
@@ -420,7 +410,7 @@ pub fn mark_segments(
                     proposal_id: proposal.id.clone(),
                     participant_id: proposal.participant_id.clone(),
                     text: proposal.insertion.clone().unwrap_or_default(),
-                    focusable: proposal.removal.is_none(),
+                    focusable: proposal.removal.as_deref().is_none_or(str::is_empty),
                 });
             }
         }
@@ -638,58 +628,33 @@ fn segment_node(ctx: &Ctx<'_>, segment: MarkSegment) -> Element {
             }
         }
         MarkSegment::Removed {
-            proposal_id,
-            participant_id,
-            text,
+            ref proposal_id,
+            ref participant_id,
+            ref text,
             focusable,
-        } => {
-            let palette = palette_for(ctx, &participant_id);
-            let tab = focusable.then_some("0");
-            let role = focusable.then_some("button");
-            let aria = focusable
-                .then(|| mark_label(ctx, &proposal_id, &participant_id))
-                .flatten();
-            let click_id = proposal_id.clone();
-            let key_id = proposal_id.clone();
-            rsx! {
-                span {
-                    class: "kit-cocopy__removed",
-                    "data-palette": "{palette}",
-                    "data-proposal": "{proposal_id}",
-                    tabindex: tab,
-                    role: role,
-                    "aria-label": aria,
-                    onclick: move |event: MouseEvent| {
-                        event.stop_propagation();
-                        open.set(Some(click_id.clone()));
-                    },
-                    onkeydown: move |event: KeyboardEvent| {
-                        if matches!(event.key(), Key::Enter) || event.key() == Key::Character(" ".to_string()) {
-                            event.prevent_default();
-                            open.set(Some(key_id.clone()));
-                        }
-                    },
-                    "{text}"
-                }
-            }
         }
-        MarkSegment::Inserted {
-            proposal_id,
-            participant_id,
-            text,
+        | MarkSegment::Inserted {
+            ref proposal_id,
+            ref participant_id,
+            ref text,
             focusable,
         } => {
-            let palette = palette_for(ctx, &participant_id);
+            let class = if matches!(segment, MarkSegment::Removed { .. }) {
+                "kit-cocopy__removed"
+            } else {
+                "kit-cocopy__inserted"
+            };
+            let palette = palette_for(ctx, participant_id);
             let tab = focusable.then_some("0");
             let role = focusable.then_some("button");
             let aria = focusable
-                .then(|| mark_label(ctx, &proposal_id, &participant_id))
+                .then(|| mark_label(ctx, proposal_id, participant_id))
                 .flatten();
             let click_id = proposal_id.clone();
             let key_id = proposal_id.clone();
             rsx! {
                 span {
-                    class: "kit-cocopy__inserted",
+                    class,
                     "data-palette": "{palette}",
                     "data-proposal": "{proposal_id}",
                     tabindex: tab,

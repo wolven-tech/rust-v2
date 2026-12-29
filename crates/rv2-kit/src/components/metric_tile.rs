@@ -185,9 +185,6 @@ pub fn MetricTile(
     };
     let position = chart_position.as_str();
     let show_chart = inline_chart.is_some() && !is_loading;
-    let extra_attributes = target_attributes.clone();
-    let label_text = metric_label.clone();
-    let rendered_value = value_text.clone();
     let note_text = change_note.clone().unwrap_or_default();
 
     rsx! {
@@ -204,7 +201,7 @@ pub fn MetricTile(
                 if let Some(mark) = metric_mark {
                     span { class: "kit-tile__mark", "aria-hidden": "true", {mark} }
                 }
-                span { class: "kit-tile__label", "{label_text}" }
+                span { class: "kit-tile__label", "{metric_label}" }
                 if let Some(corner) = corner_control {
                     div { class: "kit-tile__corner", {corner} }
                 }
@@ -214,9 +211,9 @@ pub fn MetricTile(
                     if is_loading {
                         span { class: "kit-tile__placeholder kit-tile__placeholder--value", "aria-hidden": "true" }
                     } else if numeric {
-                        span { key: "{rendered_value}", class: "kit-tile__figure", "{rendered_value}" }
+                        span { key: "{value_text}", class: "kit-tile__figure", "{value_text}" }
                     } else {
-                        span { class: "kit-tile__figure kit-tile__figure--text", "{rendered_value}" }
+                        span { class: "kit-tile__figure kit-tile__figure--text", "{value_text}" }
                     }
                     if is_loading {
                         div { class: "kit-tile__change", "aria-hidden": "true",
@@ -244,14 +241,14 @@ pub fn MetricTile(
                 footer { class: "kit-tile__footer", {footer} }
             }
             if let Some(href) = target_href.clone() {
-                a { class: "kit-tile__hit", href: href, "aria-label": name.clone(), ..extra_attributes.clone() }
+                a { class: "kit-tile__hit", href: href, "aria-label": name.clone(), ..target_attributes.clone() }
             } else if let Some(handler) = on_activate {
                 button {
                     class: "kit-tile__hit",
                     r#type: "button",
                     "aria-label": name.clone(),
                     onclick: move |_| handler.call(()),
-                    ..extra_attributes.clone()
+                    ..target_attributes.clone()
                 }
             }
         }

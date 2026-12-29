@@ -5,7 +5,7 @@ use rv2_kit::blocks::single_agent_dashboard::{
     TokenRun, ToolActivity, ToolDef, utc_clock,
 };
 
-const MIN: u64 = 60_000;
+use crate::kit::blocks::MIN;
 
 const HOUR: u64 = 60 * MIN;
 

@@ -19,9 +19,9 @@
 use dioxus::prelude::*;
 
 use crate::illustrations::inspected_agent_card_scene::{
-    GuideClock, InspectSpeed, InspectStep, is_playing, step_by, use_guide_clock,
+    GuideTiming, InspectScene, InspectSpeed, InspectStep, stacked_top, step_by, use_inspect_scene,
 };
-use crate::internal::{KIT_CSS, class_list, next_id, offset_width};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/inspected-composer-scene.css");
 
@@ -44,11 +44,12 @@ pub const APP_MARKS_SHOWN: usize = 3;
 
 /// Top of a composer row, px from the top of the surface.
 pub fn composer_row_top(row: usize) -> u32 {
-    COMPOSER_PAD_PX
-        + COMPOSER_ROW_HEIGHTS_PX[..row.min(COMPOSER_ROWS)]
-            .iter()
-            .map(|h| h + COMPOSER_ROW_GAP_PX)
-            .sum::<u32>()
+    stacked_top(
+        COMPOSER_PAD_PX,
+        &COMPOSER_ROW_HEIGHTS_PX,
+        COMPOSER_ROW_GAP_PX,
+        row,
+    )
 }
 
 /// Height of a composer row, px.
@@ -89,62 +90,32 @@ pub fn InspectedComposerScene(
         inspect_steps.clone()
     };
     let steps_len = steps.len();
-    let rest_step = steps_len.saturating_sub(1);
-    let mut active = use_signal(|| rest_step);
-    let mut pointer_scene = use_signal(|| false);
-    let mut pinned = use_signal(|| None::<usize>);
-    let mut focused = use_signal(|| false);
-    let mut resumed = use_signal(|| false);
-    let visible = use_signal(|| true);
-    let motion_on = use_signal(|| true);
-    let mut playing = use_signal(|| false);
-    let mut frame_width = use_signal(|| None::<u32>);
-
-    let focus_held = focused() && !resumed();
-    let want = is_playing(
-        auto_play,
-        pointer_scene(),
-        focus_held,
-        pinned().is_some(),
-        visible(),
-        motion_on(),
-    );
-    if *playing.peek() != want {
-        playing.set(want);
-    }
-    use_guide_clock(
-        uid.clone(),
-        GuideClock {
-            active,
-            playing,
-            visible,
-            motion_on,
-            steps_len,
+    let InspectScene {
+        mut active,
+        mut pointer_scene,
+        mut pinned,
+        mut focused,
+        mut resumed,
+        motion_on,
+        playing,
+        frame_width,
+        step_index,
+        current_row,
+    } = use_inspect_scene(
+        &uid,
+        &steps,
+        COMPOSER_ROWS,
+        GuideTiming {
+            auto_play,
             speed,
-            rest_step,
+            rest_step: steps_len.saturating_sub(1),
         },
+        ".kit-composer__row",
     );
-
-    let step_index = pinned()
-        .unwrap_or_else(|| active())
-        .min(steps_len.saturating_sub(1));
-    let current_row = steps
-        .get(step_index)
-        .map(|s| s.row_index)
-        .unwrap_or(0)
-        .min(COMPOSER_ROWS - 1);
     let note = steps
         .get(step_index)
         .map(|s| s.note.clone())
         .unwrap_or_default();
-
-    let measure_id = uid.clone();
-    use_effect(use_reactive((&current_row,), move |(row,)| {
-        let selector = format!("#{measure_id} .kit-composer__row[data-row=\"{row}\"]");
-        if let Some(width) = offset_width(&selector) {
-            frame_width.set((width > 0).then_some(width));
-        }
-    }));
 
     let guide_y = composer_row_top(current_row) as i32;
     let guide_h = composer_row_height(current_row);

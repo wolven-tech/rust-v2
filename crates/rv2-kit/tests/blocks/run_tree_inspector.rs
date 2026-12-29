@@ -117,11 +117,7 @@ fn run_tree_at_rest_marks_no_call_as_an_error_and_counts_zero_errors() {
 #[test]
 fn run_tree_call_names_stay_on_at_most_two_lines_by_clamp_not_by_letter() {
     let css = include_str!("../../assets/run-tree-inspector.css");
-    let rule = css
-        .split(".kit-rti__call-name {")
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .expect("call-name rule");
+    let rule = crate::common::css_rule(css, ".kit-rti__call-name");
     assert!(rule.contains("-webkit-line-clamp: 2"));
     assert!(!rule.contains("break-all") && !rule.contains("anywhere"));
 }
@@ -212,4 +208,58 @@ fn run_tree_hover_finds_the_parent_of_the_hovered_card() {
     assert_eq!(parent_of_hovered(&agents, Some("lead")), None);
     assert_eq!(parent_of_hovered(&agents, None), None);
     assert_eq!(parent_of_hovered(&agents, Some("gone")), None);
+}
+
+#[test]
+fn ssr_run_tree_nested_cards_announce_their_own_level() {
+    use rv2_kit::blocks::run_tree_inspector::{RunAgent, RunInfo, RunTreeInspector};
+    fn app() -> Element {
+        let agent = |id: &str, parent: Option<&str>| RunAgent {
+            id: id.into(),
+            name: id.into(),
+            model_label: "m".into(),
+            status: RunStatus::Error,
+            parent_id: parent.map(Into::into),
+            cost_usd: 0.0,
+            elapsed_secs: 1.0,
+            current_step: None,
+            faded: false,
+        };
+        rsx! {
+            RunTreeInspector {
+                run: RunInfo { id: "r".into(), title: "Run".into(), status: RunStatus::Error, duration_secs: 1.0, cost_usd: 0.0, token_count: 0, model_call_count: 0, tool_call_count: 0 },
+                agents: vec![agent("lead", None), agent("ui", Some("lead")), agent("css", Some("ui"))],
+                calls: vec![],
+            }
+        }
+    }
+    let html = render(app);
+    assert_eq!(html.matches("aria-level=\"1\"").count(), 1, "{html}");
+    assert_eq!(html.matches("aria-level=\"2\"").count(), 1);
+    assert_eq!(html.matches("aria-level=\"3\"").count(), 1);
+}
+
+#[test]
+fn run_tree_level_stops_at_a_parent_loop() {
+    use rv2_kit::blocks::run_tree_inspector::tree_level;
+    let agent = |id: &str, parent: Option<&str>| RunAgent {
+        id: id.into(),
+        name: id.into(),
+        model_label: "m".into(),
+        status: RunStatus::Running,
+        parent_id: parent.map(Into::into),
+        cost_usd: 0.0,
+        elapsed_secs: 1.0,
+        current_step: None,
+        faded: false,
+    };
+    let agents = vec![
+        agent("a", None),
+        agent("b", Some("a")),
+        agent("x", Some("y")),
+        agent("y", Some("x")),
+    ];
+    assert_eq!(tree_level(&agents, "a"), 1);
+    assert_eq!(tree_level(&agents, "b"), 2);
+    assert!(tree_level(&agents, "x") <= agents.len() + 1);
 }

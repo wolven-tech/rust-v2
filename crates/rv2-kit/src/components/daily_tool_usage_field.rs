@@ -69,15 +69,7 @@ pub enum CellMove {
 
 /// Whole number with thousands separators: `1,284`.
 pub fn grouped(value: u64) -> String {
-    let digits = value.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
+    crate::internal::text::group_thousands(value)
 }
 
 /// Full digits below 100,000; then rounded thousands (`482k`); then one decimal of millions (`1.2M`).

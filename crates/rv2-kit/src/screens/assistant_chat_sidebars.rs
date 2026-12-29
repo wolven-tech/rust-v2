@@ -18,6 +18,7 @@ use dioxus::prelude::*;
 use rv2_affect::skeleton::Skeleton;
 use rv2_affect::tool_call_card::{GroupCall, ToolCallGroup, ToolCallStatus};
 
+use super::assistant_start_page::active_index_after_close;
 use crate::components::prompt_input_bar::{ApprovalPolicy, Model, PromptInputBar, Submission};
 use crate::internal::{
     KIT_CSS, focus_after_frame, next_id, prefers_reduced_motion, sleep, use_window_resize,
@@ -387,6 +388,39 @@ fn measure_bounds(mount: Signal<Option<Rc<MountedData>>>, mut bounds: Signal<Opt
     });
 }
 
+/// One list of chats; the open chat is marked current.
+fn chat_rows(
+    chats: &[&ChatItem],
+    active_chat_id: Option<&str>,
+    on_select_chat: Option<EventHandler<String>>,
+) -> Element {
+    rsx! {
+        ul { class: "kit-sb__chats",
+            for chat in chats.iter() {
+                {
+                    let chat_id = chat.id.clone();
+                    let current = active_chat_id == Some(chat.id.as_str());
+                    rsx! {
+                        li { key: "{chat.id}",
+                            button {
+                                r#type: "button",
+                                class: "kit-sb__chat",
+                                "aria-current": current.then_some("true"),
+                                onclick: move |_| {
+                                    if let Some(pick) = on_select_chat {
+                                        pick.call(chat_id.clone());
+                                    }
+                                },
+                                "{chat.entry_title}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// The assistant chat with a section rail, a project-grouped chat list and a work area.
 #[component]
 pub fn AssistantChatSidebars(
@@ -751,62 +785,14 @@ pub fn AssistantChatSidebars(
                     } else {
                         if !pinned.is_empty() {
                             h2 { class: "kit-sb__heading", "Pinned" }
-                            ul { class: "kit-sb__chats",
-                                for chat in pinned.iter() {
-                                    {
-                                        let key = chat.id.clone();
-                                        let chat_id = chat.id.clone();
-                                        let title = chat.entry_title.clone();
-                                        let current = active_chat_id.as_deref() == Some(chat.id.as_str());
-                                        rsx! {
-                                            li { key: "{key}",
-                                                button {
-                                                    r#type: "button",
-                                                    class: "kit-sb__chat",
-                                                    "aria-current": current.then_some("true"),
-                                                    onclick: move |_| {
-                                                        if let Some(pick) = on_select_chat {
-                                                            pick.call(chat_id.clone());
-                                                        }
-                                                    },
-                                                    "{title}"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            {chat_rows(&pinned, active_chat_id.as_deref(), on_select_chat)}
                         }
                         for (heading, members) in groups.iter() {
                             {
                                 let heading_text = heading.clone();
                                 rsx! {
                                     h2 { class: "kit-sb__heading", "{heading_text}" }
-                                    ul { class: "kit-sb__chats",
-                                        for chat in members.iter() {
-                                            {
-                                                let key = chat.id.clone();
-                                                let chat_id = chat.id.clone();
-                                                let title = chat.entry_title.clone();
-                                                let current = active_chat_id.as_deref() == Some(chat.id.as_str());
-                                                rsx! {
-                                                    li { key: "{key}",
-                                                        button {
-                                                            r#type: "button",
-                                                            class: "kit-sb__chat",
-                                                            "aria-current": current.then_some("true"),
-                                                            onclick: move |_| {
-                                                                if let Some(pick) = on_select_chat {
-                                                                    pick.call(chat_id.clone());
-                                                                }
-                                                            },
-                                                            "{title}"
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                    {chat_rows(members, active_chat_id.as_deref(), on_select_chat)}
                                 }
                             }
                         }
@@ -995,10 +981,12 @@ pub fn AssistantChatSidebars(
                                                 "aria-label": "{close_label}",
                                                 onclick: move |_| {
                                                     let mut list = work_tabs.peek().clone();
+                                                    let before = list.len();
                                                     list.remove(index);
                                                     let last = list.is_empty();
                                                     work_tabs.set(list);
-                                                    work_active.set(index.saturating_sub(1));
+                                                    let current = *work_active.peek();
+                                                    work_active.set(active_index_after_close(index, current, before));
                                                     if last {
                                                         work_open.set(false);
                                                     }

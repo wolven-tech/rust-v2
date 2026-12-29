@@ -29,11 +29,10 @@ pub fn JobTransitBarDemo() -> Element {
     let mut last = use_signal(String::new);
 
     use_future(move || async move {
-        if !cfg!(target_arch = "wasm32") {
-            return;
-        }
         loop {
-            crate::tick(TICK_MS).await;
+            if !crate::tick(TICK_MS).await {
+                break;
+            }
             if status() != JobStatus::Running {
                 continue;
             }

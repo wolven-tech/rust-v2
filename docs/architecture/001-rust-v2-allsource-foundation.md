@@ -122,7 +122,7 @@ axum-extra = { version = "0.10", features = ["typed-header"] }
 tokio      = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "signal"] }
 tower      = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace"] }
-reqwest    = { version = "0.13", default-features = false, features = ["json", "rustls-tls"] }
+reqwest    = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 
 # ── Frontend ────────────────────────────────────────────────────────────────
 dioxus   = { version = "0.7.10" }             # per-app features; see §6

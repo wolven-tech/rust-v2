@@ -13,6 +13,7 @@
 use dioxus::prelude::*;
 
 use crate::dom::{class_list, copy_to_clipboard, next_id, prefers_motion_script, sleep};
+use crate::popover::glide_release_js;
 use crate::reaction_bar::exact_count;
 
 const CSS: Asset = asset!("/assets/message-actions.css");
@@ -57,13 +58,7 @@ const ICON_CLOSE: &str = "m4.5 4.5 7 7m0-7-7 7";
 
 /// Each action once, in the order given.
 pub fn unique_actions(list: &[MessageActionKey]) -> Vec<MessageActionKey> {
-    let mut out: Vec<MessageActionKey> = Vec::with_capacity(list.len());
-    for &key in list {
-        if !out.contains(&key) {
-            out.push(key);
-        }
-    }
-    out
+    crate::dom::first_of_each(list)
 }
 
 /// At least one version.
@@ -212,9 +207,7 @@ pub fn MessageText(version: String, children: Element, #[props(default)] class: 
     });
     let outer_drop = outer_id.clone();
     use_drop(move || {
-        document::eval(&format!(
-            "document.getElementById({outer_drop:?})?.__sync?.disconnect();"
-        ));
+        document::eval(&glide_release_js(&outer_drop));
     });
 
     rsx! {
@@ -344,7 +337,7 @@ pub fn MessageActions(
     let down_id = format!("{uid}-down");
 
     let actions = unique_actions(&actions);
-    let count = version_count(versions);
+    let count = versions.max(1);
     let mut inner = use_signal(|| clamp_index(default_version.unwrap_or(count - 1), count));
     let mut seen_count = use_signal(move || count);
     let mut vote = use_signal(move || feedback_open.then_some(FeedbackKind::Down));
@@ -419,6 +412,21 @@ pub fn MessageActions(
     let versions_label = format!("Version {index_text} of {count_text}");
     let has_feedback = actions.contains(&MessageActionKey::Feedback);
     let class = class_list("ui-mac", &class);
+    let mut send_feedback = move || {
+        let Some(chosen) = reason() else { return };
+        if sent() {
+            return;
+        }
+        let typed = other();
+        if let Some(handler) = on_feedback {
+            handler.call((
+                Some(FeedbackKind::Down),
+                Some(feedback_reason(&chosen, &typed)),
+            ));
+        }
+        sent.set(true);
+        announce(status, "Thanks for the feedback");
+    };
 
     rsx! {
         document::Link { rel: "stylesheet", href: CSS }
@@ -683,18 +691,7 @@ pub fn MessageActions(
                                     "data-sent": sent_now.then_some(""),
                                     disabled: current_reason.is_none(),
                                     aria_disabled: sent_now.then_some("true"),
-                                    onclick: move |_| {
-                                        let Some(chosen) = reason() else { return };
-                                        if sent() {
-                                            return;
-                                        }
-                                        let typed = other();
-                                        if let Some(handler) = on_feedback {
-                                            handler.call((Some(FeedbackKind::Down), Some(feedback_reason(&chosen, &typed))));
-                                        }
-                                        sent.set(true);
-                                        announce(status, "Thanks for the feedback");
-                                    },
+                                    onclick: move |_| send_feedback(),
                                     Swap { id: if sent_now { "sent" } else { "send" },
                                         if sent_now {
                                             Glyph { d: ICON_TICK }
@@ -720,16 +717,7 @@ pub fn MessageActions(
                                             oninput: move |event| other.set(event.value()),
                                             onkeydown: move |event| {
                                                 if event.key() == Key::Enter {
-                                                    let Some(chosen) = reason() else { return };
-                                                    if sent() {
-                                                        return;
-                                                    }
-                                                    let typed = other();
-                                                    if let Some(handler) = on_feedback {
-                                                        handler.call((Some(FeedbackKind::Down), Some(feedback_reason(&chosen, &typed))));
-                                                    }
-                                                    sent.set(true);
-                                                    announce(status, "Thanks for the feedback");
+                                                    send_feedback();
                                                 }
                                             },
                                         }

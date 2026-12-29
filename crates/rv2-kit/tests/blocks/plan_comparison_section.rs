@@ -33,22 +33,38 @@ fn plan_price_and_saving() {
     assert!((price_for(&plan, "yearly") - 100.0).abs() < 1e-9);
 }
 
+fn team_plan() -> rv2_kit::blocks::plan_comparison_section::Plan {
+    use rv2_kit::blocks::plan_comparison_section::{Plan, PlanFeature, PlanIntegrations};
+    Plan {
+        id: "p".into(),
+        name: "Team".into(),
+        price_monthly: 10.0,
+        price_yearly: 100.0,
+        billing_note_monthly: "m".into(),
+        billing_note_yearly: "y".into(),
+        cta_label: "Go".into(),
+        cta_href: "#".into(),
+        highlighted: true,
+        badge: Some("Popular".into()),
+        limits: vec![],
+        integrations: PlanIntegrations {
+            names: vec!["Slack".into()],
+            sync_label: "s".into(),
+            selection_label: "Choose 2 of 8".into(),
+        },
+        features: vec![PlanFeature {
+            label: "Audit".into(),
+            included: false,
+        }],
+    }
+}
+
 #[test]
 fn ssr_plan_details_closed_and_billing_radio() {
-    use rv2_kit::blocks::plan_comparison_section::{
-        Plan, PlanComparisonSection, PlanFeature, PlanIntegrations,
-    };
+    use rv2_kit::blocks::plan_comparison_section::PlanComparisonSection;
     fn app() -> Element {
         rsx! {
-            PlanComparisonSection {
-                plans: vec![Plan {
-                    id: "p".into(), name: "Team".into(), price_monthly: 10.0, price_yearly: 100.0,
-                    billing_note_monthly: "m".into(), billing_note_yearly: "y".into(), cta_label: "Go".into(), cta_href: "#".into(),
-                    highlighted: true, badge: Some("Popular".into()), limits: vec![],
-                    integrations: PlanIntegrations { names: vec!["Slack".into()], sync_label: "s".into(), selection_label: "Choose 2 of 8".into() },
-                    features: vec![PlanFeature { label: "Audit".into(), included: false }],
-                }],
-            }
+            PlanComparisonSection { plans: vec![team_plan()] }
         }
     }
     let html = render(app);
@@ -121,21 +137,10 @@ fn ssr_plan_cards_open_their_details_at_rest_with_a_saving_label() {
 
 #[test]
 fn ssr_plan_yearly_marks_the_pill_and_rolls_the_price() {
-    use rv2_kit::blocks::plan_comparison_section::{
-        Plan, PlanComparisonSection, PlanFeature, PlanIntegrations,
-    };
+    use rv2_kit::blocks::plan_comparison_section::PlanComparisonSection;
     fn app(billing: &'static str) -> Element {
         rsx! {
-            PlanComparisonSection {
-                selected_billing: billing,
-                plans: vec![Plan {
-                    id: "p".into(), name: "Team".into(), price_monthly: 10.0, price_yearly: 100.0,
-                    billing_note_monthly: "m".into(), billing_note_yearly: "y".into(), cta_label: "Go".into(), cta_href: "#".into(),
-                    highlighted: false, badge: None, limits: vec![],
-                    integrations: PlanIntegrations { names: vec![], sync_label: "s".into(), selection_label: "".into() },
-                    features: vec![PlanFeature { label: "Audit".into(), included: true }],
-                }],
-            }
+            PlanComparisonSection { selected_billing: billing, plans: vec![team_plan()] }
         }
     }
     let yearly = render(|| app("yearly"));

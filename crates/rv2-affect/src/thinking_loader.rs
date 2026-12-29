@@ -214,7 +214,7 @@ pub fn ThinkingLoader(
     // the elapsed time is taken when done turns on.
     use_effect(use_reactive((&done,), move |(done,)| {
         spawn(async move {
-            let now = now_ms().await;
+            let now = now_ms();
             if done {
                 if seconds.peek().is_none() {
                     let from = started.peek().unwrap_or(now);
@@ -321,12 +321,8 @@ pub fn ThinkingLoader(
     }
 }
 
-async fn now_ms() -> f64 {
-    dioxus::document::eval("return Date.now();")
-        .await
-        .ok()
-        .and_then(|value| value.as_f64())
-        .unwrap_or(0.0)
+fn now_ms() -> f64 {
+    crate::dom::now_ms()
 }
 
 fn fit_script(ids: &[String; 3]) -> String {

@@ -21,6 +21,8 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::plural;
+
 mod view;
 pub use view::*;
 
@@ -280,11 +282,7 @@ pub fn default_iteration(drawn: &[DrawnLoop]) -> u32 {
 
 /// `n times`, with the singular for one.
 pub fn times(count: u32) -> String {
-    if count == 1 {
-        "1 time".to_string()
-    } else {
-        format!("{count} times")
-    }
+    plural(count as usize, "time", "times")
 }
 
 /// The card's returns figure: `Not yet` when the step was never returned to.
@@ -298,19 +296,16 @@ pub fn returns_fact(count: u32) -> String {
 
 /// The run state as a status word, which the header shows and the polite region announces.
 pub fn run_word(steps: &[Step]) -> String {
-    if steps.is_empty() {
-        return "No steps".to_string();
+    match run_state_key(steps) {
+        "empty" => "No steps".to_string(),
+        "running" => steps
+            .iter()
+            .find(|s| s.status == StepStatus::Running)
+            .map_or_else(String::new, |step| format!("Running · {}", step.label)),
+        "failed" => "Failed".to_string(),
+        "done" => "Done".to_string(),
+        _ => "Queued".to_string(),
     }
-    if let Some(step) = steps.iter().find(|s| s.status == StepStatus::Running) {
-        return format!("Running · {}", step.label);
-    }
-    if steps.iter().any(|s| s.status == StepStatus::Failed) {
-        return "Failed".to_string();
-    }
-    if steps.iter().all(|s| s.status == StepStatus::Done) {
-        return "Done".to_string();
-    }
-    "Queued".to_string()
 }
 
 pub fn run_state_key(steps: &[Step]) -> &'static str {

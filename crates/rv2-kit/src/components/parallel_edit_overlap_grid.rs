@@ -46,8 +46,14 @@ pub struct FileRow {
     pub conflict: Option<Vec<ConflictOption>>,
 }
 
+/// A span as `(first, last)` line, whichever end the host wrote first.
+pub fn ordered_span((a, b): (u32, u32)) -> (u32, u32) {
+    (a.min(b), a.max(b))
+}
+
 /// Whether two inclusive line spans share at least one line.
 pub fn spans_overlap(a: (u32, u32), b: (u32, u32)) -> bool {
+    let (a, b) = (ordered_span(a), ordered_span(b));
     a.0 <= b.1 && b.0 <= a.1
 }
 
@@ -265,7 +271,7 @@ pub fn ParallelEditOverlapGrid(
                                             {
                                                 let edit = row.edits.iter().find(|e| e.contributor_id == c.contributor_id).cloned();
                                                 let kept_here = pick.as_deref() == Some(c.contributor_id.as_str());
-                                                let (start, end) = edit.as_ref().map(|e| e.line_range).unwrap_or((0, 0));
+                                                let (start, end) = edit.as_ref().map(|e| ordered_span(e.line_range)).unwrap_or((0, 0));
                                                 let span_text = format!("{start}–{end}");
                                                 let active_edit = edit.as_ref().map(|e| e.is_editing).unwrap_or(false);
                                                 let label = match &edit {

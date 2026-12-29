@@ -221,13 +221,10 @@ pub fn inline_segments(
             continue;
         }
         let found = segments.iter().enumerate().find_map(|(i, seg)| match seg {
-            InlineSegment::Plain(s) => s.find(&change.before).map(|at| (i, at)),
+            InlineSegment::Plain(s) => s.find(&change.before).map(|at| (i, at, s.clone())),
             _ => None,
         });
-        let Some((index, at)) = found else {
-            continue;
-        };
-        let InlineSegment::Plain(whole) = segments[index].clone() else {
+        let Some((index, at, whole)) = found else {
             continue;
         };
         let mut replacement = Vec::new();
@@ -257,6 +254,36 @@ pub fn inline_segments(
         segments.splice(index..=index, replacement);
     }
     segments
+}
+
+/// Undecided changes `inline_segments` could not place in `text`, as the lines listed under it.
+pub fn unplaced_changes(
+    text: &str,
+    changes: &[ProposedChange],
+    decisions: &[(String, Decision)],
+) -> Vec<String> {
+    let placed: Vec<String> = inline_segments(text, changes, decisions)
+        .into_iter()
+        .filter_map(|seg| match seg {
+            InlineSegment::Removed { change_id, .. } | InlineSegment::Added { change_id, .. } => {
+                Some(change_id)
+            }
+            InlineSegment::Plain(_) => None,
+        })
+        .collect();
+    changes
+        .iter()
+        .filter(|c| !c.before.is_empty() && !placed.contains(&c.id))
+        .filter(|c| !decisions.iter().any(|(id, _)| *id == c.id))
+        .map(|c| {
+            let shown = if c.kind == ChangeKind::Remove {
+                &c.before
+            } else {
+                &c.after
+            };
+            format!("{}: {shown}", c.kind.word())
+        })
+        .collect()
 }
 
 /// Changes still waiting for a decision.
@@ -326,6 +353,17 @@ struct ChangeView {
     aria: String,
 }
 
+/// Records `decision` for every id in `ids` that has none yet.
+fn decide_all(mut decisions: Signal<Vec<(String, Decision)>>, ids: &[String], decision: Decision) {
+    decisions.with_mut(|d| {
+        for id in ids {
+            if !d.iter().any(|(x, _)| x == id) {
+                d.push((id.clone(), decision));
+            }
+        }
+    });
+}
+
 /// Prompt test board: figures, pass rate by version, a reviewable prompt diff and the test case list.
 #[component]
 #[allow(clippy::too_many_arguments)]
@@ -377,12 +415,7 @@ pub fn PromptTestBoard(
     let latest_id = versions.last().map(|v| v.id.clone()).unwrap_or_default();
     let is_latest = chosen() == latest_id;
     let segments = inline_segments(&prompt_text, &proposed_changes, &decided);
-    let unplaced: Vec<String> = proposed_changes
-        .iter()
-        .filter(|c| !c.before.is_empty() && !prompt_text.contains(&c.before))
-        .filter(|c| !decided.iter().any(|(id, _)| *id == c.id))
-        .map(|c| format!("{}: {}", c.kind.word(), c.after))
-        .collect();
+    let unplaced = unplaced_changes(&prompt_text, &proposed_changes, &decided);
     let change_views: Vec<ChangeView> = proposed_changes
         .iter()
         .enumerate()
@@ -684,14 +717,7 @@ pub fn PromptTestBoard(
                                 div { class: "kit-ptb__bulk",
                                     button { class: "kit-ptb__btn", r#type: "button", disabled: pending == 0,
                                         onclick: move |_| {
-                                            let ids = reject_ids.clone();
-                                            decisions.with_mut(|d| {
-                                                for id in ids {
-                                                    if !d.iter().any(|(x, _)| *x == id) {
-                                                        d.push((id, Decision::Rejected));
-                                                    }
-                                                }
-                                            });
+                                            decide_all(decisions, &reject_ids, Decision::Rejected);
                                             announce.set("Rejected all proposed changes".to_string());
                                             on_reject_all.call(());
                                         },
@@ -699,14 +725,7 @@ pub fn PromptTestBoard(
                                     }
                                     button { class: "kit-ptb__btn kit-ptb__btn--primary", r#type: "button", disabled: pending == 0,
                                         onclick: move |_| {
-                                            let ids = accept_ids.clone();
-                                            decisions.with_mut(|d| {
-                                                for id in ids {
-                                                    if !d.iter().any(|(x, _)| *x == id) {
-                                                        d.push((id, Decision::Accepted));
-                                                    }
-                                                }
-                                            });
+                                            decide_all(decisions, &accept_ids, Decision::Accepted);
                                             announce.set("Accepted all proposed changes".to_string());
                                             on_accept_all.call(());
                                         },
@@ -834,19 +853,13 @@ pub fn PromptTestBoard(
                                         onkeydown: {
                                             let id = view.id.clone();
                                             move |event: KeyboardEvent| {
-                                                match event.key() {
-                                                    Key::Enter => {
-                                                        event.prevent_default();
-                                                        open_case.set(Some(id.clone()));
-                                                        on_open_case.call(id.clone());
-                                                    }
-                                                    Key::Character(c) if c == " " => {
-                                                        event.prevent_default();
-                                                        open_case.set(Some(id.clone()));
-                                                        on_open_case.call(id.clone());
-                                                    }
-                                                    Key::Escape => open_case.set(None),
-                                                    _ => {}
+                                                let key = event.key();
+                                                if key == Key::Enter || key == Key::Character(" ".to_string()) {
+                                                    event.prevent_default();
+                                                    open_case.set(Some(id.clone()));
+                                                    on_open_case.call(id.clone());
+                                                } else if key == Key::Escape {
+                                                    open_case.set(None);
                                                 }
                                             }
                                         },

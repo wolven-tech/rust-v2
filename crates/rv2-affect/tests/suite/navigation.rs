@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::common;
 use common::render;
@@ -805,4 +805,61 @@ fn tree_view_marks_the_selected_row() {
     });
     assert!(html.contains("aria-selected=\"true\""));
     assert!(html.contains("aria-selected=\"false\""));
+}
+
+#[test]
+fn star_expands_every_closed_sibling_branch() {
+    let mut tree = common::Mounted::new(|| {
+        let items = vec![
+            branch("x", "x", vec![leaf("x1", "x1")]),
+            branch("y", "y", vec![leaf("y1", "y1")]),
+            branch("z", "z", vec![leaf("z1", "z1")]),
+        ];
+        rsx! { TreeView { items } }
+    });
+    tree.send("focus", 0, common::focus_data());
+    tree.settle();
+    tree.send("keydown", 0, common::key_data(Key::Character("*".into())));
+    tree.settle();
+    assert_eq!(tree.html().matches("aria-expanded=\"true\"").count(), 3);
+}
+
+/// Hydration keeps the server's ids and the client's evals look elements up by
+/// the ids it numbers itself, so another render of the same tree (the next page
+/// on the SSG server, or the browser) must number it the same.
+#[test]
+fn the_same_tree_renders_the_same_ids_every_time() {
+    fn app() -> Element {
+        rsx! {
+            TreeView { items: vec![branch("a", "a", vec![leaf("a1", "a1")])] }
+            TreeView { items: vec![leaf("b", "b")] }
+        }
+    }
+    let first = render(app);
+    let _other_page = render(|| rsx! { TreeView { items: vec![leaf("x", "x")] } });
+    let again = render(app);
+    assert!(first.contains("id=\"ui-tv-"), "{first}");
+    assert_eq!(first, again);
+}
+
+#[test]
+fn two_components_on_one_page_take_different_ids() {
+    let html = render(|| {
+        rsx! {
+            TreeView { items: vec![leaf("a", "a")] }
+            TreeView { items: vec![leaf("b", "b")] }
+        }
+    });
+    let ids: BTreeSet<&str> = html
+        .match_indices("id=\"ui-tv-")
+        .map(|(at, _)| {
+            let rest = &html[at + 4..];
+            &rest[..rest.find('"').unwrap_or(0)]
+        })
+        .collect();
+    let trees: BTreeSet<&str> = ids
+        .iter()
+        .filter_map(|id| id.strip_prefix("ui-tv-")?.split('-').next())
+        .collect();
+    assert_eq!(trees.len(), 2, "{ids:?}");
 }

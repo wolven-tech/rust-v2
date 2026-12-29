@@ -263,8 +263,6 @@ pub fn WorkspaceChat(
     let key_open = open_id.clone();
     let key_top = top_id.clone();
     let tab_count = tabs_now.len();
-    let loading = is_loading;
-    let empty = is_empty;
     let brief_title = brief
         .as_ref()
         .map(|b| b.entry_title.clone())
@@ -309,11 +307,11 @@ pub fn WorkspaceChat(
             section { class: "kit-wc__conversation", "aria-label": "Conversation",
                 "aria-hidden": sheet_open().then_some("true"),
                 "inert": sheet_open().then_some("true"),
-                div { class: "kit-wc__thread", role: "log", "aria-live": "polite", "aria-busy": loading.then_some("true"),
-                    if loading {
+                div { class: "kit-wc__thread", role: "log", "aria-live": "polite", "aria-busy": is_loading.then_some("true"),
+                    if is_loading {
                         Skeleton { width: "60%", height: "40px" }
                         Skeleton { width: "100%", height: "120px" }
-                    } else if empty {
+                    } else if is_empty {
                         div { class: "kit-wc__empty",
                             p { class: "kit-wc__note", "No chats yet. Start one to give the agents a goal." }
                             Button {
@@ -381,7 +379,7 @@ pub fn WorkspaceChat(
                         }
                     }
                 }
-                if !orchestrator_status.is_empty() && !loading && !empty {
+                if !orchestrator_status.is_empty() && !is_loading && !is_empty {
                     p { class: "kit-wc__status", "{orchestrator_status}" }
                 }
                 div { class: "kit-wc__composer",
@@ -391,7 +389,7 @@ pub fn WorkspaceChat(
                         model_options: models,
                         approval_policy: policy_for(approval_mode),
                         on_submit: move |submission: Submission| {
-                            if !empty && !loading && !submission.text.trim().is_empty() {
+                            if !is_empty && !is_loading && !submission.text.trim().is_empty() {
                                 on_send.call(submission.text);
                             }
                         },
@@ -537,7 +535,7 @@ pub fn WorkspaceChat(
                                         Button {
                                             variant: ButtonVariant::Primary,
                                             label: "Generate",
-                                            disabled: empty || loading,
+                                            disabled: is_empty || is_loading,
                                             onclick: move |_| {
                                                 if let Some(generate) = on_generate {
                                                     generate.call(());

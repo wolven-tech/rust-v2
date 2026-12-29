@@ -141,11 +141,7 @@ fn merged_values(
                 .map(|value| (name.clone(), value))
         })
         .collect();
-    merged.extend(
-        typed
-            .iter()
-            .map(|(name, value)| (name.clone(), value.clone())),
-    );
+    merged.extend(typed.clone());
     merged
 }
 

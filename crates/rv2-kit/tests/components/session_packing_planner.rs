@@ -2,9 +2,10 @@ use crate::close;
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::session_packing_planner::{
-    PackMode, ScheduledTask, SessionPackingPlanner, Slot, mode_announcement, other_mode, place,
-    split_usage,
+    PackMode, PlacedPart, ScheduledTask, SessionPackingPlanner, Slot, mode_announcement,
+    other_mode, place, split_usage,
 };
+use std::future::Future;
 
 #[test]
 fn now_line_sits_inside_the_session_in_progress_and_nowhere_else() {
@@ -151,8 +152,8 @@ fn gallery_current() -> Option<Slot> {
     })
 }
 
-#[test]
-fn gallery_auto_slotting_places_six_whole_and_splits_one_pair() {
+/// Auto placement of the gallery's unpinned tasks around the pinned Thursday booking.
+fn gallery_auto_place() -> (Vec<PlacedPart>, Vec<String>) {
     let tasks: Vec<ScheduledTask> = gallery_queue()
         .into_iter()
         .filter(|t| t.pinned_slot.is_none())
@@ -164,7 +165,12 @@ fn gallery_auto_slotting_places_six_whole_and_splits_one_pair() {
         },
         0.9,
     )];
-    let (parts, unplaced) = place(&tasks, &pinned_booking, (4, 3), 1.0, 0.2, gallery_current());
+    place(&tasks, &pinned_booking, (4, 3), 1.0, 0.2, gallery_current())
+}
+
+#[test]
+fn gallery_auto_slotting_places_six_whole_and_splits_one_pair() {
+    let (parts, unplaced) = gallery_auto_place();
     let mut placed: Vec<(String, usize, usize)> = parts
         .iter()
         .map(|p| (p.planned_task.clone(), p.day_index, p.session_index))
@@ -189,18 +195,7 @@ fn gallery_auto_slotting_places_six_whole_and_splits_one_pair() {
 
 #[test]
 fn gallery_split_task_parts_add_back_to_the_original_share() {
-    let tasks: Vec<ScheduledTask> = gallery_queue()
-        .into_iter()
-        .filter(|t| t.pinned_slot.is_none())
-        .collect();
-    let pinned_booking = [(
-        Slot {
-            day_index: 3,
-            session_index: 0,
-        },
-        0.9,
-    )];
-    let (parts, _) = place(&tasks, &pinned_booking, (4, 3), 1.0, 0.2, gallery_current());
+    let (parts, _) = gallery_auto_place();
     let split: Vec<_> = parts.iter().filter(|p| p.planned_task == "t3").collect();
     assert_eq!(split.len(), 2);
     assert!(split.iter().all(|p| p.part_count == 2));
@@ -281,4 +276,50 @@ fn gallery_at_rest_shows_split_pair_pinned_card_and_unplaceable_backlog() {
     assert_eq!(html.matches("aria-checked=\"true\"").count(), 1);
     let checked = html.find("aria-checked=\"true\"").unwrap();
     assert!(html[checked..].find(">Auto<").unwrap() < 200);
+}
+
+thread_local! {
+    static WITH_LATE_TASK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn growing_planner() -> Element {
+    let mut queue = vec![task("first", 0.4), task("second", 0.4)];
+    if WITH_LATE_TASK.with(|flag| flag.get()) {
+        queue.push(task("late arrival", 0.4));
+    }
+    rsx! {
+        SessionPackingPlanner {
+            task_queue: queue,
+            day_headers: vec!["Mon".into(), "Tue".into()],
+            row_headers: vec!["07:00".into()],
+            initial_mode: PackMode::Auto,
+            auto_delay: 10,
+        }
+    }
+}
+
+/// Runs effects and spawned tasks until they settle; `sleep` resolves at once off wasm.
+fn pump(dom: &mut VirtualDom) {
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+    for _ in 0..50 {
+        let _ = std::pin::pin!(dom.wait_for_work()).poll(&mut cx);
+        dom.render_immediate_to_vec();
+    }
+}
+
+#[test]
+fn a_task_added_after_the_auto_plan_settles_is_placed_into_the_grid() {
+    WITH_LATE_TASK.with(|flag| flag.set(false));
+    let mut dom = VirtualDom::new(growing_planner);
+    dom.rebuild_in_place();
+    pump(&mut dom);
+    let html = dioxus_ssr::render(&dom);
+    let grid = html.find("role=\"grid\"").expect("grid");
+    assert!(html[grid..].contains(">second<"));
+    WITH_LATE_TASK.with(|flag| flag.set(true));
+    dom.mark_dirty(ScopeId::APP);
+    pump(&mut dom);
+    let html = dioxus_ssr::render(&dom);
+    let grid = html.find("role=\"grid\"").expect("grid");
+    assert!(html[grid..].contains(">late arrival<"));
 }

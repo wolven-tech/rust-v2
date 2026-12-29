@@ -19,8 +19,8 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 
 use crate::agents::delegation_card_tree::accent_hue;
-use crate::internal::text::initial_of;
-use crate::internal::{KIT_CSS, class_list};
+use crate::internal::text::{initial_of, plural, toggled};
+use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/baton-pass-log.css");
 
@@ -183,9 +183,7 @@ pub fn can_hand_over(current: Option<usize>, target: usize) -> bool {
 
 /// The first pending assignment, shown as "Up next" by the first agent.
 pub fn up_next(assignments: &[Assignment]) -> Option<&Assignment> {
-    assignments
-        .iter()
-        .find(|assignment| assignment.stage == BatonStage::Todo && assignment.holder_id.is_none())
+    pending_cards(assignments).into_iter().next()
 }
 
 /// The assignment an agent holds: its unfinished one first, else any held one.
@@ -231,18 +229,20 @@ pub fn pending_cards(assignments: &[Assignment]) -> Vec<&Assignment> {
         .collect()
 }
 
+/// An agent's name, or its id when it is missing from the relay.
+fn relay_name(relay: &[RelayAgent], id: &str) -> String {
+    relay
+        .iter()
+        .find(|agent| agent.id == id)
+        .map_or_else(|| id.to_string(), |agent| agent.name.clone())
+}
+
 /// `from → to` for a transfer. An agent missing from the relay shows its id.
 pub fn route_text(transfer: &Transfer, relay: &[RelayAgent]) -> String {
-    let name = |id: &str| {
-        relay
-            .iter()
-            .find(|agent| agent.id == id)
-            .map_or_else(|| id.to_string(), |agent| agent.name.clone())
-    };
     format!(
         "{} → {}",
-        name(&transfer.from_agent_id),
-        name(&transfer.to_agent_id)
+        relay_name(relay, &transfer.from_agent_id),
+        relay_name(relay, &transfer.to_agent_id)
     )
 }
 
@@ -251,10 +251,7 @@ pub fn transfer_status(
     assignments: &[Assignment],
     relay: &[RelayAgent],
 ) -> TransferStatus {
-    let receiver = relay
-        .iter()
-        .find(|agent| agent.id == transfer.to_agent_id)
-        .map_or_else(|| transfer.to_agent_id.clone(), |agent| agent.name.clone());
+    let receiver = relay_name(relay, &transfer.to_agent_id);
     match stage_of(assignments, &transfer.task_ref) {
         Some(BatonStage::Done) => TransferStatus::LooksGood,
         Some(BatonStage::Warning) => {
@@ -291,11 +288,7 @@ pub fn preview_texts(payload: &[PayloadItem]) -> Vec<String> {
 
 /// `1 item`, `5 items`.
 pub fn items_text(count: usize) -> String {
-    if count == 1 {
-        "1 item".to_string()
-    } else {
-        format!("{count} items")
-    }
+    plural(count, "item", "items")
 }
 
 /// Connector anchors for the lane between agents `lane` and `lane + 1`, in percent
@@ -315,15 +308,6 @@ fn link_path(agents: usize, lane: usize) -> String {
     let (sender, receiver, header) = lane_links(agents, lane);
     let bar = LINK_PX / 2.0;
     format!("M {sender} 0 V {bar} H {receiver} V 0 M {header} {bar} V {LINK_PX}")
-}
-
-fn toggle(list: &mut Vec<String>, key: &str) {
-    match list.iter().position(|item| item == key) {
-        Some(index) => {
-            list.remove(index);
-        }
-        None => list.push(key.to_string()),
-    }
 }
 
 /// One agent's card, with what it holds and whether a picked card may land here.
@@ -364,6 +348,8 @@ pub fn BatonPassLog(
     let mut open_transfers = use_signal(Vec::<String>::new);
     let mut open_items = use_signal(Vec::<String>::new);
     let mount_ids = use_hook(|| transfers.iter().map(|t| t.id.clone()).collect::<Vec<_>>());
+    let scope = use_hook(|| format!("kit-baton-{}", next_id()));
+    let pending_id = format!("{scope}-pending");
 
     let hand = Rc::new({
         let relay = relay_agents.clone();
@@ -502,14 +488,15 @@ pub fn BatonPassLog(
                         div { class: "kit-baton__lane-cards",
                             for transfer in lane.cards.clone() {
                                 TransferCard {
+                                    scope: scope.clone(),
                                     route: route_text(&transfer, &relay_agents),
                                     stage: stage_of(&assignments, &transfer.task_ref),
                                     status: transfer_status(&transfer, &assignments, &relay_agents),
                                     transit: !mount_ids.contains(&transfer.id),
                                     is_open: open_transfer_ids.contains(&transfer.id),
                                     open_items: open_item_keys.clone(),
-                                    on_toggle: move |id: String| open_transfers.with_mut(|list| toggle(list, &id)),
-                                    on_toggle_item: move |key: String| open_items.with_mut(|list| toggle(list, &key)),
+                                    on_toggle: move |id: String| open_transfers.with_mut(|list| *list = toggled(list, &id)),
+                                    on_toggle_item: move |key: String| open_items.with_mut(|list| *list = toggled(list, &key)),
                                     on_reinstate,
                                     transfer,
                                 }
@@ -523,8 +510,8 @@ pub fn BatonPassLog(
                     }
                 }
             }
-            section { class: "kit-baton__pending", "aria-labelledby": "kit-baton-pending",
-                h3 { id: "kit-baton-pending", class: "kit-baton__pending-title", "Assignments" }
+            section { class: "kit-baton__pending", "aria-labelledby": "{pending_id}",
+                h3 { id: "{pending_id}", class: "kit-baton__pending-title", "Assignments" }
                 if pending.is_empty() {
                     p { class: "kit-baton__empty", "No pending assignments." }
                 }
@@ -629,6 +616,7 @@ fn PendingCard(
 #[component]
 fn TransferCard(
     transfer: Transfer,
+    scope: String,
     route: String,
     stage: Option<BatonStage>,
     status: TransferStatus,
@@ -640,7 +628,7 @@ fn TransferCard(
     on_reinstate: Option<EventHandler<(Transfer, PayloadItem)>>,
 ) -> Element {
     let id = transfer.id.clone();
-    let body_id = format!("kit-baton-transfer-{id}");
+    let body_id = format!("{scope}-transfer-{id}");
     let count = transfer.payload.len();
     let head = format!("{route} · {}", items_text(count));
     let caption = transfer.task_ref.clone();
@@ -707,7 +695,6 @@ fn PayloadRow(
 ) -> Element {
     let text = item.text.clone();
     let dropped = item.dropped;
-    let dropped_label = if dropped { "dropped" } else { "" };
     let kind = item.entry_type.map(|kind| kind.label());
     let reason = item.drop_reason.clone();
     let toggle_key = item_key.clone();
@@ -724,7 +711,7 @@ fn PayloadRow(
                     span { class: "kit-baton__kind", "{label}" }
                 }
                 if dropped {
-                    span { class: "kit-baton__dropped", "{dropped_label}" }
+                    span { class: "kit-baton__dropped", "dropped" }
                 }
             }
             if dropped && is_open {

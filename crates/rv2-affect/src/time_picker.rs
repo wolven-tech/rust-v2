@@ -12,6 +12,8 @@
 
 use dioxus::prelude::*;
 
+use crate::date_picker::ChevronIcon;
+
 use crate::dom::{class_list, next_id};
 use crate::segmented_control::js_string;
 
@@ -814,24 +816,6 @@ fn ClockIcon() -> Element {
             "aria-hidden": "true",
             circle { cx: "12", cy: "12", r: "10" }
             path { d: "M12 8V12L14 14" }
-        }
-    }
-}
-
-#[component]
-fn ChevronIcon() -> Element {
-    rsx! {
-        svg {
-            view_box: "0 0 24 24",
-            width: "14",
-            height: "14",
-            fill: "none",
-            stroke: "currentColor",
-            stroke_width: "1.8",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
-            "aria-hidden": "true",
-            path { d: "M18 9C18 9 13.58 15 12 15C10.42 15 6 9 6 9" }
         }
     }
 }

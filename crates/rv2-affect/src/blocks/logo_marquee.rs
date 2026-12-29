@@ -9,7 +9,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::next_id;
+use crate::dom::{class_list, next_id};
 
 const CSS: Asset = asset!("/assets/logo-marquee.css");
 
@@ -335,11 +335,7 @@ pub fn LogoMarquee(
     let plan = row_plan(logos.len(), rows, direction);
     let reduced_now = reduced();
     let style = format!("--ui-lm-gap: {gap}px");
-    let class = if class.is_empty() {
-        "ui-lm".to_string()
-    } else {
-        format!("ui-lm {class}")
-    };
+    let class = class_list("ui-lm", &class);
     let tab_stop = (!has_links && !reduced_now).then_some("0");
     let speed_attr = format!("{speed}");
     let pause_attr = if pause_on_hover { "true" } else { "false" };

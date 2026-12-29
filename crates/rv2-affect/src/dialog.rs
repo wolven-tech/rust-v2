@@ -11,7 +11,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep, use_open_state};
 use crate::popover::{listen, listen_js, release_js};
 
 const CSS: Asset = asset!("/assets/dialog.css");
@@ -112,6 +112,20 @@ cleanup.forEach((undo) => handlers.push(undo));"#,
     )
 }
 
+/// The control that opens a dialog, in a `display: contents` span that reports the dialog's state.
+fn trigger_span(
+    trigger: Option<Element>,
+    is_open: bool,
+    mut open: impl FnMut() + 'static,
+) -> Element {
+    let Some(trigger) = trigger else {
+        return rsx! {};
+    };
+    rsx! {
+        span { style: "display: contents", aria_haspopup: "dialog", aria_expanded: "{is_open}", onclick: move |_| open(), {trigger} }
+    }
+}
+
 #[component]
 fn Layer(
     open: bool,
@@ -125,7 +139,6 @@ fn Layer(
     #[props(default = true)] close_button: bool,
     #[props(default = "Close".to_string(), into)] close_label: String,
     #[props(default)] alert: bool,
-    #[props(default)] busy: bool,
     #[props(default)] footer: Option<Element>,
     #[props(default)] class: String,
     children: Element,
@@ -136,14 +149,15 @@ fn Layer(
     let desc_id = format!("{layer_id}-desc");
     let mut shown = use_signal(|| open);
     let mut leaving = use_signal(|| false);
-    let mut blocked = use_signal(|| busy);
-    use_effect(use_reactive((&busy,), move |(now_busy,)| {
-        blocked.set(now_busy)
-    }));
+    // Bumped on every open change, so an exit timer started by a close that a reopen
+    // has since undone does not hide the dialog when it fires.
+    let mut generation = use_signal(|| 0u32);
 
     use_effect(use_reactive((&open,), {
         let layer_id = layer_id.clone();
         move |(now_open,)| {
+            let token = *generation.peek() + 1;
+            generation.set(token);
             if now_open {
                 shown.set(true);
                 leaving.set(false);
@@ -156,6 +170,9 @@ fn Layer(
             let layer_id = layer_id.clone();
             spawn(async move {
                 sleep(EXIT_MS).await;
+                if *generation.peek() != token {
+                    return;
+                }
                 document::eval(&release_js(&layer_id));
                 shown.set(false);
                 leaving.set(false);
@@ -183,7 +200,6 @@ fn Layer(
             aria_modal: contained.then_some("true"),
             aria_labelledby: title_id.clone(),
             aria_describedby: describedby,
-            aria_busy: busy.then_some("true"),
             "data-contained": contained.then_some("true"),
             "data-leaving": leaving().then_some("true"),
             style: "{style}",
@@ -197,9 +213,7 @@ fn Layer(
                             if message == "backdrop" && !close_on_backdrop {
                                 return;
                             }
-                            if !blocked() {
-                                ondismiss.call(());
-                            }
+                            ondismiss.call(());
                         }
                         _ => {}
                     });
@@ -261,22 +275,9 @@ pub fn Dialog(
     #[props(default)] class: String,
     children: Element,
 ) -> Element {
-    let mut own = use_signal(|| default_open);
-    let is_open = open.unwrap_or(own());
-    let mut set_open = move |next: bool| {
-        if open.is_none() {
-            own.set(next);
-        }
-        if next != is_open
-            && let Some(handler) = onopenchange
-        {
-            handler.call(next);
-        }
-    };
+    let (is_open, mut set_open) = use_open_state(open, default_open, onopenchange);
     rsx! {
-        if let Some(trigger) = trigger {
-            span { style: "display: contents", aria_haspopup: "dialog", aria_expanded: "{is_open}", onclick: move |_| set_open(true), {trigger} }
-        }
+        {trigger_span(trigger, is_open, move || set_open(true))}
         Layer {
             open: is_open,
             ondismiss: move |_| set_open(false),
@@ -316,18 +317,7 @@ pub fn AlertDialog(
     #[props(default)] class: String,
     children: Element,
 ) -> Element {
-    let mut own = use_signal(|| default_open);
-    let is_open = open.unwrap_or(own());
-    let mut set_open = move |next: bool| {
-        if open.is_none() {
-            own.set(next);
-        }
-        if next != is_open
-            && let Some(handler) = onopenchange
-        {
-            handler.call(next);
-        }
-    };
+    let (is_open, mut set_open) = use_open_state(open, default_open, onopenchange);
     let mut cancel = move || {
         if let Some(handler) = oncancel {
             handler.call(());
@@ -335,9 +325,7 @@ pub fn AlertDialog(
         set_open(false);
     };
     rsx! {
-        if let Some(trigger) = trigger {
-            span { style: "display: contents", aria_haspopup: "dialog", aria_expanded: "{is_open}", onclick: move |_| set_open(true), {trigger} }
-        }
+        {trigger_span(trigger, is_open, move || set_open(true))}
         Layer {
             open: is_open,
             ondismiss: move |_| cancel(),

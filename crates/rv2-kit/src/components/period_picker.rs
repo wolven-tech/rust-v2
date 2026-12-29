@@ -12,6 +12,7 @@ use dioxus::prelude::*;
 use rv2_affect::button::{Button, ButtonVariant};
 use rv2_affect::date_picker::{Day, GridKey, english_long, english_title, key_target, month_grid};
 
+use crate::internal::text::MONTHS_SHORT;
 use crate::internal::{KIT_CSS, class_list, next_id};
 
 const CSS: Asset = asset!("/assets/period-picker.css");
@@ -20,9 +21,6 @@ const FALLBACK_TODAY: Day = Day {
     month: 1,
     day: 1,
 };
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 const WEEKDAYS: [&str; 7] = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 /// The preset that stands for a hand-picked span; it marks itself when no other preset matches.
 const CUSTOM_PRESET: &str = "custom";
@@ -72,7 +70,7 @@ impl ComparisonMode {
     }
 }
 
-/// `yyyy-mm-dd` or `None`.
+/// `yyyy-mm-dd`.
 pub fn format_iso(day: Day) -> String {
     day.iso()
 }
@@ -81,7 +79,7 @@ pub fn format_iso(day: Day) -> String {
 pub fn format_day(day: Day) -> String {
     format!(
         "{} {}, {}",
-        MONTHS[day.month as usize - 1],
+        MONTHS_SHORT[day.month as usize - 1],
         day.day,
         day.year
     )
@@ -414,7 +412,7 @@ pub fn PeriodPicker(
                             for (index, month) in [left, right].into_iter().enumerate() {
                                 {
                                     let title = english_title(month);
-                                    let month_name = format!("{} {}", MONTHS[month.month as usize - 1], month.year);
+                                    let month_name = format!("{} {}", MONTHS_SHORT[month.month as usize - 1], month.year);
                                     rsx! {
                                 div { key: "{index}", class: "kit-per__month", role: "grid", "aria-label": "{title}",
                                     div { class: "kit-per__month-head",

@@ -5,9 +5,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 version.workspace = true
-# Never published: internal workspace crate. Also what makes cargo-deny's
-# `allow-wildcard-paths` apply — it is skipped for publishable crates.
-publish = false
+publish.workspace = true
 
 [lints]
 workspace = true
@@ -74,4 +72,3 @@ uuid = { workspace = true, features = ["v4", "v5"] }
 [dev-dependencies]
 api = { path = ".", features = ["test-faults"] }
 reqwest.workspace = true
-serde.workspace = true

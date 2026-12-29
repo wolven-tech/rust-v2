@@ -197,8 +197,8 @@ async fn harness_with(
     }
 }
 
-/// A `Set-Cookie` value for the named cookie, if one was set and not cleared.
-fn cookie_pair(resp: &reqwest::Response, name: &str) -> Option<String> {
+/// The first `name=value` pair set (not cleared) whose name passes `wanted`.
+fn set_cookie(resp: &reqwest::Response, wanted: impl Fn(&str) -> bool) -> Option<String> {
     resp.headers()
         .get_all(header::SET_COOKIE)
         .iter()
@@ -206,24 +206,19 @@ fn cookie_pair(resp: &reqwest::Response, name: &str) -> Option<String> {
         .filter_map(|raw| {
             let pair = raw.split(';').next()?;
             let (key, value) = pair.split_once('=')?;
-            (key == name && !value.is_empty()).then(|| pair.to_string())
+            (wanted(key) && !value.is_empty()).then(|| pair.to_string())
         })
         .next()
 }
 
+/// A `Set-Cookie` value for the named cookie, if one was set and not cleared.
+fn cookie_pair(resp: &reqwest::Response, name: &str) -> Option<String> {
+    set_cookie(resp, |key| key == name)
+}
+
 /// The better-auth session cookie: any cookie set other than the pending one.
 fn session_cookie(resp: &reqwest::Response) -> Option<String> {
-    resp.headers()
-        .get_all(header::SET_COOKIE)
-        .iter()
-        .filter_map(|v| v.to_str().ok())
-        .filter_map(|raw| {
-            let pair = raw.split(';').next()?;
-            let (key, value) = pair.split_once('=')?;
-            (!key.is_empty() && key != glue::PENDING_COOKIE && !value.is_empty())
-                .then(|| pair.to_string())
-        })
-        .next()
+    set_cookie(resp, |key| !key.is_empty() && key != glue::PENDING_COOKIE)
 }
 
 fn location(resp: &reqwest::Response) -> String {
@@ -858,18 +853,7 @@ async fn a_verified_password_account_is_linked_and_keeps_its_password() {
     let id = user_by_email(&h, "owner@example.com")
         .await
         .expect("registered");
-    h.state
-        .auth
-        .database()
-        .update_user(
-            &id,
-            UpdateUser {
-                email_verified: Some(true),
-                ..Default::default()
-            },
-        )
-        .await
-        .unwrap();
+    verify_email(&h, &id).await;
 
     let started = start(&h, Some("/posts"), None).await;
     grant(&h, "c1", &started, verified_user("owner@example.com"));
@@ -925,18 +909,7 @@ async fn a_mixed_case_verified_owner_links_the_same_user() {
         .await
         .expect("stored lower-cased");
     let id = before.clone();
-    h.state
-        .auth
-        .database()
-        .update_user(
-            &id,
-            UpdateUser {
-                email_verified: Some(true),
-                ..Default::default()
-            },
-        )
-        .await
-        .unwrap();
+    verify_email(&h, &id).await;
 
     let started = start(&h, Some("/posts"), None).await;
     grant(&h, "c1", &started, verified_user("Mixed@Example.com"));

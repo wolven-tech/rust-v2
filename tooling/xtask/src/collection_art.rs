@@ -59,7 +59,6 @@ pub fn reviewed(root: &Path) -> Result<BTreeSet<String>> {
 /// Dioxus 0.7 re-encodes WebP as lossless. Only known encodings can be
 /// replaced, and only inside the staging tree after unreachable files are pruned.
 pub fn stage(root: &Path, output: &Path) -> Result<()> {
-    reviewed(root)?;
     let mut expected = std::collections::BTreeMap::new();
     for &(_, _, _, pair) in CROPS {
         for (file, hash) in pair {

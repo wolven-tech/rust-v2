@@ -1,14 +1,14 @@
 use crate::common::{render, rule_body};
 use dioxus::prelude::*;
 use rv2_kit::components::sheet_grid::{
-    Cell, CheckState, Column, ColumnKind, GridRow, History, SheetGrid, TagTone, Tone, copy_text,
-    format_number, header_check, move_cell, next_sort, parse_paste, paste_into,
+    Cell, CheckState, Column, ColumnKind, GridRow, History, SheetGrid, TagTone, Tone, cell_text,
+    copy_text, format_number, header_check, move_cell, next_sort, parse_paste, paste_into,
+    tab_cell, tag_min_width,
 };
 use std::collections::BTreeMap;
 
 #[test]
 fn tag_column_minimum_width_holds_the_widest_chip() {
-    use rv2_kit::components::sheet_grid::{Column, ColumnKind, GridRow, SheetGrid, tag_min_width};
     assert_eq!(
         tag_min_width(&["Due".to_string(), "Needs review".to_string()]),
         12 * 7 + 16
@@ -31,7 +31,6 @@ fn tag_column_minimum_width_holds_the_widest_chip() {
 
 #[test]
 fn footer_count_and_hint_sit_in_one_status_group_after_add_row() {
-    use rv2_kit::components::sheet_grid::{Column, ColumnKind, SheetGrid};
     fn app() -> Element {
         rsx! {
             SheetGrid { grid_heading: "Renewals", grid_columns: vec![Column::new("name", "Name", ColumnKind::Text)] }
@@ -132,7 +131,6 @@ fn sheet_renders_grid_roles() {
 
 #[test]
 fn sheet_edits_read_back_in_column_order() {
-    use rv2_kit::components::sheet_grid::GridRow;
     use rv2_kit::screens::decision_queue::sheet_rows_back;
     let grid = vec![GridRow {
         row_id: "r0".into(),
@@ -150,7 +148,6 @@ fn sheet_edits_read_back_in_column_order() {
 
 #[test]
 fn sheet_tab_moves_right_and_wraps_to_the_next_row() {
-    use rv2_kit::components::sheet_grid::{Cell, tab_cell};
     let at = |row, col| Cell { row, col };
     assert_eq!(tab_cell(at(0, 0), 3, 2, false), Some(at(0, 1)));
     assert_eq!(tab_cell(at(0, 1), 3, 2, false), Some(at(1, 0)));
@@ -323,4 +320,18 @@ fn sheet_grid_stylesheet_names_no_literal_colour_in_its_rules() {
     let css = include_str!("../../assets/sheet-grid.css");
     assert!(!css.contains('#'));
     assert!(!css.contains("rgb("));
+}
+
+#[test]
+fn enter_on_a_grid_with_no_columns_or_no_rows_has_no_cell_to_edit() {
+    let origin = Cell { row: 0, col: 0 };
+    assert_eq!(cell_text(&[], &[], origin), None);
+    assert_eq!(cell_text(&rows(), &[], origin), None);
+    assert_eq!(cell_text(&[], &columns(), origin), None);
+    let first = &rows()[0];
+    let key = &columns()[0].column_key;
+    assert_eq!(
+        cell_text(&rows(), &columns(), origin),
+        Some(first.values.get(key).cloned().unwrap_or_default())
+    );
 }

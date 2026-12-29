@@ -69,20 +69,20 @@ pub enum Outcome {
 }
 
 impl Outcome {
-    fn key(self) -> &'static str {
+    fn mark(self) -> MarkState {
         match self {
-            Self::Done => "done",
-            Self::NeedsYou => "needs-you",
-            Self::Failed => "failed",
+            Self::Done => MarkState::Done,
+            Self::NeedsYou => MarkState::NeedsYou,
+            Self::Failed => MarkState::Failed,
         }
     }
 
+    fn key(self) -> &'static str {
+        self.mark().key()
+    }
+
     fn word(self) -> &'static str {
-        match self {
-            Self::Done => "Done",
-            Self::NeedsYou => "Needs you",
-            Self::Failed => "Failed",
-        }
+        self.mark().word()
     }
 }
 
@@ -113,6 +113,14 @@ pub struct ScheduleRecord {
     pub is_paused: bool,
     pub history_log: Vec<HistoryEntry>,
     pub cost_per_run_label: Option<String>,
+}
+
+/// Whether a schedule is paused, counting a switch flipped on this page.
+fn paused_now_of(paused: &[(String, bool)], schedule: &ScheduleRecord) -> bool {
+    paused
+        .iter()
+        .find(|(id, _)| *id == schedule.id)
+        .map_or(schedule.is_paused, |(_, p)| *p)
 }
 
 /// Horizontal position of `at_ms` on the axis, 0 to 100 percent, centred on `now_ms`.
@@ -151,6 +159,22 @@ pub fn next_runs(
     upcoming.sort_by_key(|r| r.at_ms);
     upcoming.truncate(count);
     upcoming
+}
+
+/// The list row's Next text: minutes to the next run the person has not skipped,
+/// or `none`. `skipped` holds `(schedule id, run time)` pairs.
+pub fn next_label(schedule: &ScheduleRecord, now_ms: u64, skipped: &[(String, u64)]) -> String {
+    let skipped: Vec<u64> = skipped
+        .iter()
+        .filter(|(id, _)| *id == schedule.id)
+        .map(|(_, at)| *at)
+        .collect();
+    next_runs(schedule, now_ms, &skipped, 1)
+        .first()
+        .map_or_else(
+            || "none".to_string(),
+            |r| format!("in {} min", r.at_ms.saturating_sub(now_ms) / 60_000),
+        )
 }
 
 /// Names the run that is going now, or the next one to come.
@@ -290,6 +314,16 @@ pub fn AgentScheduleBoard(
     let paused_now = paused();
     let key_order = order.clone();
     let now_line = marker_position(now_ms, now_ms);
+    let mut set_paused = move |id: String, next_paused: bool| {
+        paused.with_mut(|list| {
+            list.retain(|(v, _)| *v != id);
+            list.push((id.clone(), next_paused));
+        });
+        announce.set(if next_paused { "Paused" } else { "Resumed" }.to_string());
+        if let Some(handler) = on_pause {
+            handler.call((id, next_paused));
+        }
+    };
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -358,7 +392,7 @@ pub fn AgentScheduleBoard(
                         }
                         for schedule in effective.iter().cloned() {
                             {
-                                let is_paused_now = paused_now.iter().find(|(id, _)| *id == schedule.id).map_or(schedule.is_paused, |(_, p)| *p);
+                                let is_paused_now = paused_now_of(&paused_now, &schedule);
                                 let skip_list: Vec<u64> = skipped_now.iter().filter(|(id, _)| *id == schedule.id).map(|(_, at)| *at).collect();
                                 let runs: Vec<RunTime> = schedule
                                     .run_times
@@ -412,10 +446,8 @@ pub fn AgentScheduleBoard(
                             {
                                 let row_id = format!("kit-asb-{uid}-row-{}", schedule.id);
                                 let row_key = schedule.id.clone();
-                                let is_paused_now = paused_now.iter().find(|(id, _)| *id == schedule.id).map_or(schedule.is_paused, |(_, p)| *p);
-                                let next_at = next_runs(&schedule, now_ms, &[], 1)
-                                    .first()
-                                    .map_or_else(|| "none".to_string(), |r| format!("in {} min", r.at_ms.saturating_sub(now_ms) / 60_000));
+                                let is_paused_now = paused_now_of(&paused_now, &schedule);
+                                let next_at = next_label(&schedule, now_ms, &skipped_now);
                                 let last = schedule.history_log.last().map(|h| (h.outcome.key(), h.outcome.word()));
                                 let (last_key, last_word) = last.unwrap_or(("none", "No runs"));
                                 let avg = schedule.cost_per_run_label.clone().unwrap_or_else(|| "—".to_string());
@@ -450,17 +482,7 @@ pub fn AgentScheduleBoard(
                                                 role: "switch",
                                                 "aria-label": "{switch_label}",
                                                 checked: switch_checked,
-                                                onchange: move |event: FormEvent| {
-                                                    let next_paused = !event.checked();
-                                                    paused.with_mut(|list| {
-                                                        list.retain(|(id, _)| *id != switch_id);
-                                                        list.push((switch_id.clone(), next_paused));
-                                                    });
-                                                    announce.set(if next_paused { "Paused" } else { "Resumed" }.to_string());
-                                                    if let Some(handler) = on_pause {
-                                                        handler.call((switch_id.clone(), next_paused));
-                                                    }
-                                                },
+                                                onchange: move |event: FormEvent| set_paused(switch_id.clone(), !event.checked()),
                                             }
                                         }
                                     }
@@ -471,7 +493,7 @@ pub fn AgentScheduleBoard(
 
                     if let Some(schedule) = open.clone() {
                         {
-                            let is_paused_now = paused_now.iter().find(|(id, _)| *id == schedule.id).map_or(schedule.is_paused, |(_, p)| *p);
+                            let is_paused_now = paused_now_of(&paused_now, &schedule);
                             let upcoming = next_runs(&schedule, now_ms, &[], 5);
                             let history = schedule.history_log.clone();
                             let title = schedule.entry_name.clone();
@@ -568,11 +590,7 @@ pub fn AgentScheduleBoard(
                                         button {
                                             r#type: "button",
                                             class: "kit-asb__ghost",
-                                            onclick: move |_| {
-                                                if let Some(handler) = on_pause {
-                                                    handler.call((pause_id.clone(), !is_paused_now));
-                                                }
-                                            },
+                                            onclick: move |_| set_paused(pause_id.clone(), !is_paused_now),
                                             "{action_label}"
                                         }
                                     }

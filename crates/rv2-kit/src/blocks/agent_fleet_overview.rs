@@ -222,18 +222,9 @@ pub fn activity_curve(
     from: u64,
     to: u64,
 ) -> Vec<(f64, usize)> {
-    let mut kept: Vec<&ActivityPoint> = points
-        .iter()
-        .filter(|p| agent_of(agents, &p.agent_id).is_some_and(|a| filter.matches(a.status)))
-        .collect();
-    kept.sort_by_key(|p| p.at);
-    let span = to.saturating_sub(from).max(1) as f64;
-    kept.iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let x = (p.at.saturating_sub(from) as f64 / span).clamp(0.0, 1.0);
-            (x, i + 1)
-        })
+    activity_markers(points, agents, filter, from, to)
+        .into_iter()
+        .map(|(x, total, _)| (x, total))
         .collect()
 }
 
@@ -347,14 +338,9 @@ pub fn AgentFleetOverview(
             .collect();
     let leads = agents.iter().filter(|a| a.parent_id.is_none()).count();
     let subs = agents.len() - leads;
-    let running = agents
-        .iter()
-        .filter(|a| a.status == AgentStatus::Running)
-        .count();
-    let waiting = agents
-        .iter()
-        .filter(|a| a.status == AgentStatus::Waiting)
-        .count();
+    let with_status = |status: AgentStatus| agents.iter().filter(|a| a.status == status).count();
+    let running = with_status(AgentStatus::Running);
+    let waiting = with_status(AgentStatus::Waiting);
     let spend: f64 = agents.iter().map(|a| a.cost_usd).sum();
     let fleet_summary = format!(
         "{leads} leads · {subs} sub-agents · {running} running · {waiting} waiting on you · ${spend:.2}"

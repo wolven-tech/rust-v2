@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use rv2_affect::date_picker::Day;
 
 use crate::components::series_trend_chart::{group_digits, non_negative};
+use crate::internal::text::{MONTHS_SHORT, plural};
 
 /// Period menu entries in order; the last opens the custom range panel.
 pub const PERIOD_MENU: [&str; 4] = [
@@ -13,9 +14,6 @@ pub const PERIOD_MENU: [&str; 4] = [
     "Last 14 days",
     "Last 30 days",
     "Custom range",
-];
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 /// Sections of the page header's tab list.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -361,19 +359,11 @@ pub fn relative_time(last_used_at: u64, now: u64) -> String {
         return "Just now".to_string();
     }
     if minutes < 60 {
-        return if minutes == 1 {
-            "1 min ago".to_string()
-        } else {
-            format!("{minutes} mins ago")
-        };
+        return format!("{} ago", plural(minutes as usize, "min", "mins"));
     }
     let hours = minutes / 60;
     if hours < 24 {
-        return if hours == 1 {
-            "1 hour ago".to_string()
-        } else {
-            format!("{hours} hours ago")
-        };
+        return format!("{} ago", plural(hours as usize, "hour", "hours"));
     }
     match hours / 24 {
         1 => "Yesterday".to_string(),
@@ -382,7 +372,7 @@ pub fn relative_time(last_used_at: u64, now: u64) -> String {
 }
 
 fn month_name(day: Day) -> &'static str {
-    MONTHS
+    MONTHS_SHORT
         .get((day.month as usize).wrapping_sub(1))
         .copied()
         .unwrap_or("?")
@@ -428,5 +418,3 @@ pub(super) fn money(symbol: &str, value: f64) -> String {
 pub(super) fn percent_text(rate: f64) -> String {
     format!("{:.0}%", non_negative(rate).min(1.0) * 100.0)
 }
-
-pub(super) use crate::internal::text::initials;

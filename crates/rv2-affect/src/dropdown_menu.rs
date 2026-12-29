@@ -9,7 +9,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, sleep};
+use crate::dom::{class_list, next_id, sleep, use_open_state};
 use crate::popover::{
     Align, Placement, Side, listen, listen_js, placed_style, refresh, release_js,
 };
@@ -73,6 +73,26 @@ pub enum FocusBack {
     Keep,
     Later,
     Now,
+}
+
+/// Applies `back` to `target`, a JS expression for the element to focus (or null). `Later` waits a
+/// beat and only moves focus if nothing else took it.
+pub(crate) fn focus_back(back: FocusBack, target: String) {
+    match back {
+        FocusBack::Keep => {}
+        FocusBack::Now => {
+            document::eval(&format!("({target})?.focus({{ preventScroll: true }});"));
+        }
+        FocusBack::Later => {
+            spawn(async move {
+                sleep(0).await;
+                document::eval(&format!(
+                    "const t = {target}; const at = document.activeElement; \
+                     if (t && (!at || at === document.body)) t.focus({{ preventScroll: true }});"
+                ));
+            });
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -160,46 +180,17 @@ pub fn DropdownMenu(
     let title_id = format!("ui-dmc-{uid}-title");
     let anchor_id = format!("ui-dmc-{uid}-anchor");
     let panel_id = format!("ui-dmc-{uid}-panel");
-    let mut own = use_signal(|| default_open);
-    let is_open = open.unwrap_or(own());
+    let (is_open, mut set_open) = use_open_state(open, default_open, onopenchange);
     let mut placed = use_signal(|| None::<Placement>);
     let mut card = use_signal(|| None::<MountedEvent>);
     let mut start_at_last = use_signal(|| false);
     let anchor = format!("document.getElementById({anchor_id:?})");
 
-    let mut set_open = move |next: bool| {
-        if open.is_none() {
-            own.set(next);
-        }
-        if next != is_open
-            && let Some(handler) = onopenchange
-        {
-            handler.call(next);
-        }
-    };
-
     let close_menu = {
         let trigger_id = trigger_id.clone();
         move |back: FocusBack| {
             set_open(false);
-            match back {
-                FocusBack::Keep => {}
-                FocusBack::Now => {
-                    document::eval(&format!(
-                        "document.getElementById({trigger_id:?})?.focus({{ preventScroll: true }});"
-                    ));
-                }
-                FocusBack::Later => {
-                    let trigger_id = trigger_id.clone();
-                    spawn(async move {
-                        sleep(0).await;
-                        document::eval(&format!(
-                            "const t = document.getElementById({trigger_id:?}); const at = document.activeElement; \
-                             if (t && (!at || at === document.body)) t.focus({{ preventScroll: true }});"
-                        ));
-                    });
-                }
-            }
+            focus_back(back, format!("document.getElementById({trigger_id:?})"));
         }
     };
 

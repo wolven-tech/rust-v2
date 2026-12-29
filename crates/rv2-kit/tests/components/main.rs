@@ -6,7 +6,6 @@ mod common;
 mod absence_digest;
 mod access_grant_prompt;
 mod agent_context_map;
-mod agent_context_map_graphs;
 mod agent_question_card;
 mod agent_tool_reach_map;
 mod annotation_sidebar;
@@ -16,7 +15,6 @@ mod branch_choice_map;
 mod candidate_race_board;
 mod case_plan_board;
 mod change_log_timeline;
-mod change_log_timeline_timelines;
 mod change_replay;
 mod charge_phase_builder;
 mod connector_picker;
@@ -25,7 +23,6 @@ mod consent_request_card;
 mod context_fill_grid;
 mod context_folding_meter;
 mod context_treemap;
-mod context_treemap_design_review_legends;
 mod daily_tool_usage_field;
 mod daily_usage_bars;
 mod data_flow_risk_map;
@@ -49,11 +46,10 @@ mod metric_trend_card;
 mod model_failover_flow;
 mod model_selector;
 mod multi_select_lookup;
-mod multi_select_lookup_multi_select_lookup_list;
 mod multi_step_wizard_form;
 mod onboarding_checklist_panel;
+mod parallel_edit_overlap_grid;
 mod parallel_work_grid;
-mod parallel_work_grid_parallel_work_grid_rest;
 mod part_of_total_card;
 mod pending_decision_stack;
 mod per_run_token_ceiling;
@@ -75,13 +71,11 @@ mod run_timing_waterfall;
 mod schedule_variance_timeline;
 mod segmented_bar_explorer;
 mod series_trend_chart;
-mod series_trend_chart_series_trend_chart_amendment;
 mod session_packing_planner;
 mod sheet_grid;
 mod source_linked_answer;
 mod spend_flow_diagram;
 mod task_assignment_board;
-mod task_assignment_board_timelines;
 mod task_relay_playback;
 mod token_readiness_net;
 mod traffic_split_router;
@@ -231,11 +225,7 @@ mod reach {
         assert!(html.contains("data-granted=\"false\""));
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod branches {
@@ -326,11 +316,7 @@ mod branches {
         );
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod causes {
@@ -428,11 +414,7 @@ mod causes {
         assert!(html.contains("Build fails"));
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod failover {
@@ -522,11 +504,7 @@ mod failover {
         assert!(html.contains("429"));
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod routing {
@@ -630,11 +608,7 @@ mod routing {
         assert!(html.contains("Policy v0"), "{html}");
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod flow {
@@ -759,11 +733,7 @@ mod flow {
         assert!(html.contains("height: 480px;"), "{html}");
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod bracket {
@@ -855,11 +825,7 @@ mod bracket {
         assert!(html.contains("Waiting"), "{html}");
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod race {
@@ -928,11 +894,7 @@ mod race {
         assert!(html.contains("Best of 2"), "{html}");
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod work {
@@ -1016,11 +978,7 @@ mod work {
         assert!(html.contains("Translate"));
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 mod territory {
@@ -1464,11 +1422,7 @@ mod territory {
         assert!(html.contains("rv2"));
     }
 
-    fn render(app: fn() -> Element) -> String {
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dioxus_ssr::render(&dom)
-    }
+    use crate::common::render;
 }
 
 fn day(year: i32, month: u8, day: u8) -> Day {

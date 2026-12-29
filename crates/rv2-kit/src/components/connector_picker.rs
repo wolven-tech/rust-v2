@@ -12,17 +12,7 @@ use rv2_affect::switch::Switch;
 
 use crate::internal::{KIT_CSS, class_list, next_id};
 
-/// Next position in a list of `len`, clamped at the ends. A `None` current starts at the first (down) or last (up).
-fn step_index(current: Option<usize>, len: usize, dir: isize) -> Option<usize> {
-    if len == 0 {
-        return None;
-    }
-    Some(match current {
-        None if dir > 0 => 0,
-        None => len - 1,
-        Some(index) => (index as isize + dir).clamp(0, len as isize - 1) as usize,
-    })
-}
+use crate::components::multi_select_lookup::step_active as step_index;
 
 const CSS: Asset = asset!("/assets/connector-picker.css");
 
@@ -198,6 +188,14 @@ pub fn ConnectorPicker(
     let ids_snapshot = all.clone();
     let show_switch = action_mode == ActionMode::Explore;
 
+    let mut toggle = move |target: String| {
+        let mut next = list();
+        if let Some(state) = toggle_connection(&mut next, &target) {
+            list.set(next);
+            on_connection_change.call((target, state));
+        }
+    };
+
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
@@ -254,12 +252,7 @@ pub fn ConnectorPicker(
                                 Key::Enter => {
                                     event.prevent_default();
                                     if let Some(index) = picked_index {
-                                        let target = ids_keys[index].connector_id.clone();
-                                        let mut next = list();
-                                        if let Some(state) = toggle_connection(&mut next, &target) {
-                                            list.set(next);
-                                            on_connection_change.call((target, state));
-                                        }
+                                        toggle(ids_keys[index].connector_id.clone());
                                     }
                                 }
                                 Key::ArrowLeft if query().is_empty() => {
@@ -354,13 +347,7 @@ pub fn ConnectorPicker(
                                     checked: item.is_connected,
                                     onchange: {
                                         let target = item.connector_id.clone();
-                                        move |_| {
-                                            let mut next = list();
-                                            if let Some(state) = toggle_connection(&mut next, &target) {
-                                                list.set(next);
-                                                on_connection_change.call((target.clone(), state));
-                                            }
-                                        }
+                                        move |_| toggle(target.clone())
                                     },
                                 }
                             }
@@ -390,13 +377,7 @@ pub fn ConnectorPicker(
                                     "data-variant": "primary",
                                     onclick: {
                                         let target = item.connector_id.clone();
-                                        move |_| {
-                                            let mut next = list();
-                                            if let Some(state) = toggle_connection(&mut next, &target) {
-                                                list.set(next);
-                                                on_connection_change.call((target.clone(), state));
-                                            }
-                                        }
+                                        move |_| toggle(target.clone())
                                     },
                                     "{action}"
                                 }

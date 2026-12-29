@@ -190,7 +190,12 @@ fn closed_card_hides_its_actions_and_steps() {
     let html = render(open_card);
     assert!(!html.contains("data-action=\"Confirm\""));
     assert!(!html.contains("kit-inbox__steps"));
-    assert!(html.contains("aria-controls=\"kit-inbox-card-w-body\""));
+    let controls = html
+        .split("aria-controls=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("toggle names its body");
+    assert!(controls.starts_with("kit-inbox-root-") && controls.ends_with("-card-w-body"));
 }
 
 #[test]
@@ -198,4 +203,18 @@ fn live_region_announces_counts_politely() {
     let html = render(board);
     assert!(html.contains("aria-live=\"polite\""));
     assert!(html.contains("1 waiting on you, 1 running."));
+}
+
+fn two_boards() -> Element {
+    rsx! {
+        {board()}
+        {board()}
+    }
+}
+
+#[test]
+fn two_inboxes_on_one_page_share_no_element_id() {
+    let html = render(two_boards);
+    assert!(html.contains("data-column=\"needs-you\""));
+    assert_eq!(crate::common::duplicate_ids(&html), Vec::<String>::new());
 }

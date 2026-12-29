@@ -1,4 +1,4 @@
-use crate::common::render;
+use crate::common::{css_rule, render};
 use dioxus::prelude::*;
 use rv2_kit::components::assistant_memory_manager::{AssistantMemoryManager, Memory};
 
@@ -62,26 +62,15 @@ fn each_group_chip_count_matches_the_rows_under_its_heading() {
 #[test]
 fn the_list_is_a_scroll_region_with_a_scroll_cue() {
     let css = include_str!("../../assets/assistant-memory-manager.css");
-    let rule = css
-        .split(".kit-memory__list {")
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .expect("list rule");
+    let rule = css_rule(css, ".kit-memory__list");
     assert!(rule.contains("overflow-y: auto"));
     assert!(rule.contains("background-attachment: local, local, scroll, scroll"));
 }
 
 #[test]
 fn memory_summary_counts_paused_only_when_present() {
-    use rv2_kit::components::assistant_memory_manager::{Memory, summary_line};
-    let mk = |id: &str, paused: bool| Memory {
-        memory_id: id.to_string(),
-        memory_text: id.to_string(),
-        memory_group: "g".to_string(),
-        source_label: None,
-        date_label: None,
-        is_paused: paused,
-    };
+    use rv2_kit::components::assistant_memory_manager::summary_line;
+    let mk = |id: &str, paused: bool| memory(id, id, "g", paused);
     assert_eq!(
         summary_line(&[mk("a", false), mk("b", false)]),
         "2 memories"

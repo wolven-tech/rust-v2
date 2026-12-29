@@ -912,11 +912,7 @@ pub fn ChatBuiltWorkflowStudio(
                                                     };
                                                     let has_rows = !rows.rows.is_empty();
                                                     let title = step.title.clone();
-                                                    let labelled_input = format!("{id}-tab-input");
-                                                    let labelled_output = format!("{id}-tab-output");
-                                                    let labelled_by = if side_index == 0 { labelled_input.clone() } else { labelled_output.clone() };
-                                                    let base_input = id.clone();
-                                                    let base_output = id.clone();
+                                                    let labelled_by = tab_dom(&id, side_index);
                                                     rsx! {
                                                         div { class: "kit-wbs__data-head",
                                                             h3 { class: "kit-wbs__data-title", dir: "auto", "{title}" }
@@ -933,41 +929,32 @@ pub fn ChatBuiltWorkflowStudio(
                                                             }
                                                         }
                                                         div { class: "kit-wbs__tabs", role: "tablist", "aria-label": "Step rows",
-                                                            button {
-                                                                r#type: "button",
-                                                                id: "{labelled_input}",
-                                                                role: "tab",
-                                                                "aria-selected": if side_index == 0 { "true" } else { "false" },
-                                                                "aria-controls": "{id}-panel",
-                                                                tabindex: if side_index == 0 { "0" } else { "-1" },
-                                                                onclick: move |_| log_side.set(LogSide::Input),
-                                                                onkeydown: move |event: KeyboardEvent| {
-                                                                    if matches!(event.key(), Key::ArrowLeft | Key::ArrowRight) {
-                                                                        event.prevent_default();
-                                                                        let next = tab_after_move(side_index, 2, event.key() == Key::ArrowRight);
-                                                                        log_side.set(side_of(next));
-                                                                        focus_after_frame(&tab_dom(&base_input, next));
+                                                            for (index, (word, count)) in [("Input", count_in), ("Output", count_out)].into_iter().enumerate() {
+                                                                {
+                                                                    let base = id.clone();
+                                                                    let selected = side_index == index;
+                                                                    rsx! {
+                                                                        button {
+                                                                            key: "{word}",
+                                                                            r#type: "button",
+                                                                            id: tab_dom(&id, index),
+                                                                            role: "tab",
+                                                                            "aria-selected": if selected { "true" } else { "false" },
+                                                                            "aria-controls": "{id}-panel",
+                                                                            tabindex: if selected { "0" } else { "-1" },
+                                                                            onclick: move |_| log_side.set(side_of(index)),
+                                                                            onkeydown: move |event: KeyboardEvent| {
+                                                                                if matches!(event.key(), Key::ArrowLeft | Key::ArrowRight) {
+                                                                                    event.prevent_default();
+                                                                                    let next = tab_after_move(side_index, 2, event.key() == Key::ArrowRight);
+                                                                                    log_side.set(side_of(next));
+                                                                                    focus_after_frame(&tab_dom(&base, next));
+                                                                                }
+                                                                            },
+                                                                            "{word} ({count})"
+                                                                        }
                                                                     }
-                                                                },
-                                                                "Input ({count_in})"
-                                                            }
-                                                            button {
-                                                                r#type: "button",
-                                                                id: "{labelled_output}",
-                                                                role: "tab",
-                                                                "aria-selected": if side_index == 1 { "true" } else { "false" },
-                                                                "aria-controls": "{id}-panel",
-                                                                tabindex: if side_index == 1 { "0" } else { "-1" },
-                                                                onclick: move |_| log_side.set(LogSide::Output),
-                                                                onkeydown: move |event: KeyboardEvent| {
-                                                                    if matches!(event.key(), Key::ArrowLeft | Key::ArrowRight) {
-                                                                        event.prevent_default();
-                                                                        let next = tab_after_move(side_index, 2, event.key() == Key::ArrowRight);
-                                                                        log_side.set(side_of(next));
-                                                                        focus_after_frame(&tab_dom(&base_output, next));
-                                                                    }
-                                                                },
-                                                                "Output ({count_out})"
+                                                                }
                                                             }
                                                         }
                                                         div { class: "kit-wbs__panel", id: "{id}-panel", role: "tabpanel", tabindex: "0", "aria-labelledby": "{labelled_by}",

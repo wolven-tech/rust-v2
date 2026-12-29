@@ -47,18 +47,19 @@ fn sales_cards() -> Vec<SalesMetric> {
     ]
 }
 
-#[test]
-fn sales_metric_cards_sit_in_order_revenue_orders_average_refund() {
-    fn app() -> Element {
-        rsx! {
-            SalesMetricsPanel {
-                metric_cards: sales_cards(),
-                periods: vec![],
-                trend_series: vec![TrendPoint { date: "Nov 1".into(), value: 1.0 }],
-            }
+fn cards_app() -> Element {
+    rsx! {
+        SalesMetricsPanel {
+            metric_cards: sales_cards(),
+            periods: vec![],
+            trend_series: vec![TrendPoint { date: "Nov 1".into(), value: 1.0 }],
         }
     }
-    let html = render(app);
+}
+
+#[test]
+fn sales_metric_cards_sit_in_order_revenue_orders_average_refund() {
+    let html = render(cards_app);
     let at = |label: &str| html.find(&format!("aria-label=\"{label}\"")).expect(label);
     assert!(at("Revenue") < at("Orders"));
     assert!(at("Orders") < at("Average order"));
@@ -67,16 +68,7 @@ fn sales_metric_cards_sit_in_order_revenue_orders_average_refund() {
 
 #[test]
 fn sales_refund_delta_reads_in_points_with_a_direction_word() {
-    fn app() -> Element {
-        rsx! {
-            SalesMetricsPanel {
-                metric_cards: sales_cards(),
-                periods: vec![],
-                trend_series: vec![TrendPoint { date: "Nov 1".into(), value: 1.0 }],
-            }
-        }
-    }
-    let html = render(app);
+    let html = render(cards_app);
     assert!(html.contains("0.3 pts"));
     assert!(html.contains("down vs last period"));
 }
@@ -188,17 +180,7 @@ fn sales_ranks_largest_first_and_scales() {
 
 #[test]
 fn ssr_sales_metric_cards_expose_pressed_state() {
-    use rv2_kit::blocks::sales_metrics_panel::{SalesMetric, SalesMetricsPanel, TrendPoint};
-    fn app() -> Element {
-        rsx! {
-            SalesMetricsPanel {
-                metric_cards: vec![SalesMetric { id: "rev".into(), label: "Revenue".into(), value: "1".into(), delta_percent: 1.0, delta_in_points: false, lower_is_better: false, series: vec![1.0, 2.0] }],
-                periods: vec![],
-                trend_series: vec![TrendPoint { date: "d".into(), value: 1.0 }],
-            }
-        }
-    }
-    let html = render(app);
+    let html = render(cards_app);
     assert!(html.contains("aria-pressed=\"true\""));
     assert!(html.contains("aria-label=\"Chart style\""));
 }
@@ -230,4 +212,13 @@ fn sales_roll_text_keeps_host_format_and_lands_on_target() {
     assert_eq!(roll_text("$48.2k", "$50.0k", 12, 12), "$50.0k");
     assert_eq!(roll_text("n/a", "612", 3, 12), "612");
     assert!(parse_amount("none").is_none());
+}
+
+#[test]
+fn sales_falling_metric_shows_a_down_arrow_in_the_tone_its_direction_earns() {
+    let html = render(cards_app);
+    assert!(html.contains("↓ 3.1%"), "orders fell");
+    assert!(!html.contains("↑ 3.1%"));
+    assert!(html.contains("↓ 0.3 pts"), "refund rate fell");
+    assert_eq!(html.matches("data-tone=\"unfavourable\"").count(), 1);
 }

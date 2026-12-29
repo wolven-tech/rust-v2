@@ -10,7 +10,7 @@
 use dioxus::prelude::*;
 
 use crate::dom::{class_list, next_id, sleep};
-use crate::dropdown_menu::{FocusBack, MenuItem, MenuLevel};
+use crate::dropdown_menu::{FocusBack, MenuItem, MenuLevel, focus_back};
 use crate::popover::{Align, Placement, Rect, Side, Size, listen, listen_js, place, placed_style};
 
 const CSS: Asset = asset!("/assets/context-menu.css");
@@ -179,24 +179,12 @@ pub fn ContextMenu(
             if let Some(handler) = onopenchange {
                 handler.call(false);
             }
-            match back {
-                FocusBack::Keep => {}
-                FocusBack::Now => {
-                    document::eval(&format!(
-                        "document.getElementById({area_id:?})?.querySelector('button, [href], input, [tabindex]')?.focus({{ preventScroll: true }});"
-                    ));
-                }
-                FocusBack::Later => {
-                    let area_id = area_id.clone();
-                    spawn(async move {
-                        sleep(0).await;
-                        document::eval(&format!(
-                            "const a = document.getElementById({area_id:?}); const at = document.activeElement; \
-                             if (a && (!at || at === document.body)) a.querySelector('button, [href], input, [tabindex]')?.focus({{ preventScroll: true }});"
-                        ));
-                    });
-                }
-            }
+            focus_back(
+                back,
+                format!(
+                    "document.getElementById({area_id:?})?.querySelector('button, [href], input, [tabindex]')"
+                ),
+            );
         }
     });
 
@@ -218,13 +206,7 @@ pub fn ContextMenu(
                 width: rect.size.width,
                 height: rect.size.height,
             };
-            let rtl = document::eval(
-                "return getComputedStyle(document.documentElement).direction === 'rtl';",
-            )
-            .await
-            .ok()
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
+            let rtl = page_layout(None).await.is_some_and(|layout| layout.rtl);
             let (x, y) = keyboard_origin(rect, rtl);
             if show_at(x, y, Opener::Keyboard) {
                 arm_suppress();

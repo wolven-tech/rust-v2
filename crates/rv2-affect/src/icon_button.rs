@@ -7,7 +7,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::class_list;
+use crate::dom::{class_list, forward};
 
 const CSS: Asset = asset!("/assets/icon-button.css");
 
@@ -81,26 +81,10 @@ pub fn IconButton(
             aria_label: "{label}",
             title,
             aria_pressed,
-            onclick: move |event| {
-                if let Some(handler) = &onclick {
-                    handler.call(event);
-                }
-            },
-            onfocus: move |event| {
-                if let Some(handler) = &onfocus {
-                    handler.call(event);
-                }
-            },
-            onblur: move |event| {
-                if let Some(handler) = &onblur {
-                    handler.call(event);
-                }
-            },
-            onkeydown: move |event| {
-                if let Some(handler) = &onkeydown {
-                    handler.call(event);
-                }
-            },
+            onclick: forward(onclick),
+            onfocus: forward(onfocus),
+            onblur: forward(onblur),
+            onkeydown: forward(onkeydown),
             ..attributes,
             span { class: "ui-icbc__icon", aria_hidden: "true", {icon} }
         }

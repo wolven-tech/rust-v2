@@ -154,19 +154,7 @@ pub fn GlowFloorBackdrop(
                                 stop { class: "kit-glow__hue-4", "offset": "0.75" }
                                 stop { class: "kit-glow__hue-5", "offset": "1" }
                             }
-                            linearGradient { id: "{a}-fade", "gradientUnits": "userSpaceOnUse",
-                                "x1": "0", "y1": "100", "x2": "0", "y2": "34",
-                                stop { class: "kit-glow__fade-0", "offset": "0" }
-                                stop { class: "kit-glow__fade-1", "offset": "0.455" }
-                                stop { class: "kit-glow__fade-2", "offset": "0.682" }
-                                stop { class: "kit-glow__fade-3", "offset": "0.833" }
-                                stop { class: "kit-glow__fade-4", "offset": "0.939" }
-                                stop { class: "kit-glow__fade-5", "offset": "1" }
-                            }
-                            mask { id: "{a}-mask", "maskUnits": "userSpaceOnUse", "mask-type": "alpha",
-                                "x": "-10", "y": "-10", "width": "120", "height": "120",
-                                path { class: "kit-glow__shape", "d": "{field}", "fill": "url(#{a}-fade)" }
-                            }
+                            {fade_mask(&a, &field)}
                         }
                         rect { class: "kit-glow__wash", "x": "-10", "y": "-10", "width": "120", "height": "120",
                             "fill": "url(#{a}-hue)", "mask": "url(#{a}-mask)" }
@@ -180,19 +168,7 @@ pub fn GlowFloorBackdrop(
                                 stop { class: "kit-glow__lift-1", "offset": "0.5" }
                                 stop { class: "kit-glow__lift-2", "offset": "1" }
                             }
-                            linearGradient { id: "{b}-fade", "gradientUnits": "userSpaceOnUse",
-                                "x1": "0", "y1": "100", "x2": "0", "y2": "34",
-                                stop { class: "kit-glow__fade-0", "offset": "0" }
-                                stop { class: "kit-glow__fade-1", "offset": "0.455" }
-                                stop { class: "kit-glow__fade-2", "offset": "0.682" }
-                                stop { class: "kit-glow__fade-3", "offset": "0.833" }
-                                stop { class: "kit-glow__fade-4", "offset": "0.939" }
-                                stop { class: "kit-glow__fade-5", "offset": "1" }
-                            }
-                            mask { id: "{b}-mask", "maskUnits": "userSpaceOnUse", "mask-type": "alpha",
-                                "x": "-10", "y": "-10", "width": "120", "height": "120",
-                                path { class: "kit-glow__shape", "d": "{field}", "fill": "url(#{b}-fade)" }
-                            }
+                            {fade_mask(&b, &field)}
                         }
                         rect { class: "kit-glow__wash kit-glow__wash--lift", "x": "-10", "y": "-10", "width": "120", "height": "120",
                             "fill": "url(#{b}-lift)", "mask": "url(#{b}-mask)" }
@@ -200,6 +176,26 @@ pub fn GlowFloorBackdrop(
                 }
                 div { class: "kit-glow__content", {children} }
             }
+        }
+    }
+}
+
+/// The upward fade and the floor-shaped mask it fills, under ids prefixed `id`; each layer masks
+/// its wash with its own copy.
+fn fade_mask(id: &str, field: &str) -> Element {
+    rsx! {
+        linearGradient { id: "{id}-fade", "gradientUnits": "userSpaceOnUse",
+            "x1": "0", "y1": "100", "x2": "0", "y2": "34",
+            stop { class: "kit-glow__fade-0", "offset": "0" }
+            stop { class: "kit-glow__fade-1", "offset": "0.455" }
+            stop { class: "kit-glow__fade-2", "offset": "0.682" }
+            stop { class: "kit-glow__fade-3", "offset": "0.833" }
+            stop { class: "kit-glow__fade-4", "offset": "0.939" }
+            stop { class: "kit-glow__fade-5", "offset": "1" }
+        }
+        mask { id: "{id}-mask", "maskUnits": "userSpaceOnUse", "mask-type": "alpha",
+            "x": "-10", "y": "-10", "width": "120", "height": "120",
+            path { class: "kit-glow__shape", "d": "{field}", "fill": "url(#{id}-fade)" }
         }
     }
 }

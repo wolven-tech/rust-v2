@@ -275,3 +275,30 @@ fn hint_false_hides_the_hint_line() {
     let html = render(no_hint);
     assert!(!html.contains("class=\"kit-wct__hint\""));
 }
+
+thread_local! {
+    static WITH_LATE_SPAN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn growing_app() -> Element {
+    let (mut spans, lanes) = chain_fixture();
+    if WITH_LATE_SPAN.with(|flag| flag.get()) {
+        spans.push(Span {
+            name: "Late arrival".into(),
+            ..step("late", "b", 1_000, &[])
+        });
+    }
+    rsx! { WaitChainTimeline { lanes, spans } }
+}
+
+#[test]
+fn a_span_the_host_adds_after_mount_renders_on_its_lane() {
+    WITH_LATE_SPAN.with(|flag| flag.set(false));
+    let mut dom = VirtualDom::new(growing_app);
+    dom.rebuild_in_place();
+    assert!(!dioxus_ssr::render(&dom).contains("Late arrival"));
+    WITH_LATE_SPAN.with(|flag| flag.set(true));
+    dom.mark_dirty(ScopeId::APP);
+    dom.render_immediate_to_vec();
+    assert!(dioxus_ssr::render(&dom).contains("Late arrival"));
+}

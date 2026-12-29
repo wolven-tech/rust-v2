@@ -2,40 +2,26 @@ use crate::common::render;
 use crate::item;
 use dioxus::prelude::*;
 use rv2_kit::components::pending_decision_stack::{
-    RequestStatus, RequestStatus as Status, StatusOverrides, blocking_counts, rotate,
-    run_state_word, top_position,
+    DecisionItem, PendingDecisionStack, RequestKind, RequestStatus, StatusOverrides,
+    blocking_counts, rotate, run_state_word, top_position,
 };
 
 fn pending_item(
     id: &str,
-    kind: rv2_kit::components::pending_decision_stack::RequestKind,
-    status: rv2_kit::components::pending_decision_stack::RequestStatus,
+    kind: RequestKind,
+    status: RequestStatus,
     waiting: &[&str],
     decided_ago: &str,
-) -> rv2_kit::components::pending_decision_stack::DecisionItem {
-    rv2_kit::components::pending_decision_stack::DecisionItem {
-        id: id.into(),
+) -> DecisionItem {
+    DecisionItem {
         requester: "Ops agent".into(),
-        requester_mark: None,
         request_kind: kind,
-        request_summary: format!("summary {id}"),
-        request_reason: "reason".into(),
-        request_status: status,
-        requested_at: None,
-        request_payload: None,
-        change_lines: Vec::new(),
-        touched_paths: Vec::new(),
-        prior_steps: Vec::new(),
-        waiting_steps: waiting.iter().map(|s| s.to_string()).collect(),
-        person_note: None,
         decided_ago: decided_ago.into(),
+        ..item(id, status, waiting)
     }
 }
 
 fn pending_history_app() -> Element {
-    use rv2_kit::components::pending_decision_stack::{
-        PendingDecisionStack, RequestKind, RequestStatus,
-    };
     let items = vec![
         pending_item(
             "a",
@@ -96,5 +82,5 @@ fn stack_rotation_wraps_and_top_follows_it() {
     assert_eq!(rotate(2, 1, 3), 0);
     assert_eq!(top_position(2, 3), Some(1));
     assert_eq!(top_position(0, 0), None);
-    assert_eq!(Status::Rejected.label(), "Rejected");
+    assert_eq!(RequestStatus::Rejected.label(), "Rejected");
 }

@@ -79,7 +79,6 @@ fn overview_product_card_shows_figure_comparisons_and_both_actions() {
 }
 
 fn metric_app() -> Element {
-    use rv2_kit::blocks::metric_overview_board::{MetricOverviewBoard, OverviewSeries, StatMetric};
     let stat = |id: &str, label: &str| StatMetric {
         id: id.into(),
         label: label.into(),

@@ -1,3 +1,4 @@
+use crate::kit::screens::{Mode, ModePick};
 use dioxus::prelude::*;
 use rv2_kit::screens::model_usage_analytics::{
     Day, DayTokens, Earlier, LineColor, Model, ModelFeed, ModelUsageAnalytics, Period,
@@ -169,18 +170,11 @@ fn demo_projects() -> Vec<ProjectOption> {
     ]
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
-    Sample,
-    Loading,
-    Empty,
-}
-
 /// Model usage analytics with sample data, a loading state and an empty state, and a readout of
 /// what the page asked its host to do.
 #[component]
 pub fn ModelUsageAnalyticsDemo() -> Element {
-    let mut mode = use_signal(|| Mode::Sample);
+    let mode = use_signal(|| Mode::Data);
     let mut last = use_signal(|| "no action yet".to_string());
     let today = demo_today();
     let now = demo_clock();
@@ -198,14 +192,7 @@ pub fn ModelUsageAnalyticsDemo() -> Element {
 
     rsx! {
         section { style: "border: 1px solid var(--kit-rule-soft);",
-            div { role: "group", "aria-label": "Demo state", style: "display: flex; gap: 8px; padding: 12px;",
-                for (label, value) in [("Sample data", Mode::Sample), ("Loading", Mode::Loading), ("Empty", Mode::Empty)] {
-                    button { key: "{label}", r#type: "button", "aria-pressed": "{mode() == value}",
-                        onclick: move |_| mode.set(value),
-                        "{label}"
-                    }
-                }
-            }
+            ModePick { slug: "model-usage-analytics", mode, last: last() }
             ModelUsageAnalytics {
                 project: "Helpdesk Assist",
                 projects: demo_projects(),
@@ -225,7 +212,6 @@ pub fn ModelUsageAnalyticsDemo() -> Element {
                 on_project_change: move |name: String| last.set(format!("Project: {name}")),
                 on_settings: move |_| last.set("Settings opened".to_string()),
             }
-            p { style: "padding: 0 12px 12px; font-size: 13px;", "Last action: {last}" }
         }
     }
 }

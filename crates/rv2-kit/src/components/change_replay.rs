@@ -60,11 +60,7 @@ pub enum ReplayKey {
 
 /// Non-numeric and negative offsets count as zero.
 pub fn sanitize(value: f64) -> f64 {
-    if value.is_finite() && value > 0.0 {
-        value
-    } else {
-        0.0
-    }
+    crate::components::series_trend_chart::non_negative(value)
 }
 
 /// Events at or before `shown_until`; all events when it is `None`.
@@ -170,15 +166,14 @@ pub fn series_points(
 
 /// Index among `visible` after a key press; `None` when there is nothing to move to.
 pub fn step_index(len: usize, current: Option<usize>, key: ReplayKey) -> Option<usize> {
-    if len == 0 {
-        return None;
-    }
-    Some(match key {
-        ReplayKey::Home => 0,
-        ReplayKey::End => len - 1,
-        ReplayKey::Left => current.map_or(len - 1, |i| i.saturating_sub(1)),
-        ReplayKey::Right => current.map_or(0, |i| (i + 1).min(len - 1)),
-    })
+    use crate::components::series_trend_chart::{IndexMove, step_index};
+    let movement = match key {
+        ReplayKey::Home => IndexMove::First,
+        ReplayKey::End => IndexMove::Last,
+        ReplayKey::Left => IndexMove::Prev,
+        ReplayKey::Right => IndexMove::Next,
+    };
+    step_index(current, len, movement)
 }
 
 /// `4800` as `4.8k`, `2_400_000` as `2.4M`; small values unchanged.
@@ -425,11 +420,7 @@ pub fn ChangeReplay(
                 for row in rows {
                     {
                         let (folder, name) = split_path(&row.path);
-                        let width = if current_totals.added == 0 {
-                            0.0
-                        } else {
-                            ((row.added + row.removed) as f64 / (current_totals.added + current_totals.removed).max(1) as f64 * 100.0).min(100.0)
-                        };
+                        let width = ((row.added + row.removed) as f64 / (current_totals.added + current_totals.removed).max(1) as f64 * 100.0).min(100.0);
                         let bar = format!("width: {width:.1}%;");
                         let first = clock(row.first_offset);
                         let path = row.path.clone();

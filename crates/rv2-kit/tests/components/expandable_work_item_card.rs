@@ -6,12 +6,7 @@ use rv2_kit::components::expandable_work_item_card::{
 };
 
 fn sub(id: &str, done: bool, who: Option<&str>) -> Subtask {
-    Subtask {
-        subtask_id: id.to_string(),
-        subtask_text: id.to_string(),
-        is_done: done,
-        assignee_name: who.map(str::to_string),
-    }
+    task(id, id, done, who)
 }
 
 #[test]

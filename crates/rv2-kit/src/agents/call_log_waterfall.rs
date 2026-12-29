@@ -235,6 +235,34 @@ fn row_view(calls: &[Call], agents: &[Agent], idx: usize, pos: usize, frame: &Fr
     }
 }
 
+/// A sortable column header; a click cycles that column's sort.
+fn sort_header(
+    mut sort: Signal<Option<(SortKey, SortDir)>>,
+    sort_now: Option<(SortKey, SortDir)>,
+    key: SortKey,
+    column: &str,
+    label: &str,
+) -> Element {
+    let glyph = sort_glyph(sort_now, key);
+    rsx! {
+        span {
+            class: "kit-cw__cell kit-cw__c--{column}",
+            role: "columnheader",
+            "aria-sort": sort_attr(sort_now, key),
+            button {
+                r#type: "button",
+                class: "kit-cw__sort",
+                onclick: move |_| {
+                    let next = next_sort(sort(), key);
+                    sort.set(next);
+                },
+                "{label}"
+                span { "aria-hidden": "true", "{glyph}" }
+            }
+        }
+    }
+}
+
 /// A list of model and tool calls from one agent run, each with a bar on the
 /// run clock, filters, search, sorting, an overview to select a time range, and
 /// a details panel for the open call.
@@ -300,7 +328,7 @@ pub fn CallLogWaterfall(
     let mut drag = use_signal(|| None::<u64>);
     let mut filter = use_signal(|| Filter::All);
     let mut query = use_signal(String::new);
-    let mut sort = use_signal(|| None::<(SortKey, SortDir)>);
+    let sort = use_signal(|| None::<(SortKey, SortDir)>);
     let mut focus_row = use_signal(|| None::<usize>);
     let local_open = use_signal(|| default_open_id.clone().unwrap_or_default());
     let mut tab = use_signal(|| DetailTab::Request);
@@ -408,9 +436,6 @@ pub fn CallLogWaterfall(
     let row_count_attr = (order.len() + 1).to_string();
     let pad_top = format!("height: {}px", first as f64 * ROW_H);
     let pad_bottom = format!("height: {}px", (order.len() - last) as f64 * ROW_H);
-    let glyph_name = sort_glyph(sort_now, SortKey::Name);
-    let glyph_size = sort_glyph(sort_now, SortKey::Size);
-    let glyph_time = sort_glyph(sort_now, SortKey::Time);
     let details_attr = open_idx.map(|_| "true");
     let details_call = open_idx.map(|idx| calls[idx].clone());
     let details_agent = details_call
@@ -534,52 +559,10 @@ pub fn CallLogWaterfall(
                     "aria-colcount": "6",
                     div { class: "kit-cw__row kit-cw__row--head", role: "row",
                         span { class: "kit-cw__cell kit-cw__c--status", role: "columnheader", "Status" }
-                        span {
-                            class: "kit-cw__cell kit-cw__c--name",
-                            role: "columnheader",
-                            "aria-sort": sort_attr(sort_now, SortKey::Name),
-                            button {
-                                r#type: "button",
-                                class: "kit-cw__sort",
-                                onclick: move |_| {
-                                    let next = next_sort(sort(), SortKey::Name);
-                                    sort.set(next);
-                                },
-                                "Name"
-                                span { "aria-hidden": "true", "{glyph_name}" }
-                            }
-                        }
+                        {sort_header(sort, sort_now, SortKey::Name, "name", "Name")}
                         span { class: "kit-cw__cell kit-cw__c--agent", role: "columnheader", "Agent" }
-                        span {
-                            class: "kit-cw__cell kit-cw__c--size",
-                            role: "columnheader",
-                            "aria-sort": sort_attr(sort_now, SortKey::Size),
-                            button {
-                                r#type: "button",
-                                class: "kit-cw__sort",
-                                onclick: move |_| {
-                                    let next = next_sort(sort(), SortKey::Size);
-                                    sort.set(next);
-                                },
-                                "Size"
-                                span { "aria-hidden": "true", "{glyph_size}" }
-                            }
-                        }
-                        span {
-                            class: "kit-cw__cell kit-cw__c--time",
-                            role: "columnheader",
-                            "aria-sort": sort_attr(sort_now, SortKey::Time),
-                            button {
-                                r#type: "button",
-                                class: "kit-cw__sort",
-                                onclick: move |_| {
-                                    let next = next_sort(sort(), SortKey::Time);
-                                    sort.set(next);
-                                },
-                                "Time"
-                                span { "aria-hidden": "true", "{glyph_time}" }
-                            }
-                        }
+                        {sort_header(sort, sort_now, SortKey::Size, "size", "Size")}
+                        {sort_header(sort, sort_now, SortKey::Time, "time", "Time")}
                         span { class: "kit-cw__cell kit-cw__c--bar", role: "columnheader",
                             Tooltip { content: LEGEND,
                                 span { class: "kit-cw__legend", tabindex: "0", "Waterfall" }

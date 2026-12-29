@@ -2,8 +2,8 @@ use crate::common::{count, render};
 use crate::domains;
 use dioxus::prelude::*;
 use rv2_kit::screens::workspace_setup_checklist::{
-    ConnectableTool, SetupValues, WorkspaceSetupChecklist, progress_line, slugify, step_hint,
-    step_status, step_valid, step_word, tool_mark, valid_invites,
+    ConnectableTool, SetupValues, WorkspaceSetupChecklist, merge_invites, progress_line, slugify,
+    step_hint, step_status, step_valid, step_word, tool_mark, valid_invites,
 };
 
 fn tool(id: &str, name: &str, connected: bool) -> ConnectableTool {
@@ -112,4 +112,34 @@ fn setup_checklist_opens_at_step_three_with_earlier_steps_done() {
     assert!(html.contains("2 of 4 done"), "{html}");
     assert!(html.contains("aria-current=\"step\""), "{html}");
     assert!(html.contains("Invite your team"), "{html}");
+}
+
+#[test]
+fn every_refused_address_is_kept_not_only_the_first() {
+    let current = vec!["ana@harbor-lane.com".to_string()];
+    let (next, rejected) = merge_invites(
+        &current,
+        "bob@harbor-lane.com bad bad2 ana@harbor-lane.com ",
+    );
+    assert_eq!(
+        next,
+        domains(&["ana@harbor-lane.com", "bob@harbor-lane.com"])
+    );
+    assert_eq!(rejected, domains(&["bad", "bad2"]));
+}
+
+fn last_step_app() -> Element {
+    rsx! {
+        WorkspaceSetupChecklist {
+            workspace_name: "Harbor lane",
+            default_step: 4usize,
+            on_complete: move |_: SetupValues| {},
+        }
+    }
+}
+
+#[test]
+fn the_last_step_offers_no_skip_button() {
+    assert!(render(setup_app).contains("Skip for now"));
+    assert!(!render(last_step_app).contains("Skip for now"));
 }

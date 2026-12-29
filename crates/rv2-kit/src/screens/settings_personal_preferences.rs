@@ -107,7 +107,7 @@ pub struct Preferences {
 
 /// `text` clipped to `limit` characters, the way the field blocks typing past it.
 pub fn clip_instruction(text: &str) -> String {
-    text.chars().take(INSTRUCTION_LIMIT).collect()
+    super::settings_profile::clip_to_limit(text, INSTRUCTION_LIMIT)
 }
 
 /// Whether a model may be chosen: the workspace allows it and its kind fits.
@@ -135,7 +135,6 @@ pub fn SettingsPersonalPreferences(
     #[props(default)] docs_href: Option<String>,
 ) -> Element {
     let uid = use_hook(|| next_id());
-    let allowed = use_signal(|| models.clone());
     let mut prefs = use_signal(|| Preferences {
         default_model: default_model.clone(),
         default_image_model: default_image_model.clone(),
@@ -153,6 +152,7 @@ pub fn SettingsPersonalPreferences(
 
     let mut apply = move |edit: &dyn Fn(&mut Preferences)| {
         prefs.with_mut(|p| edit(p));
+        last_saved.set(prefs());
         if let Some(h) = &on_save {
             h.call(prefs());
         }
@@ -210,9 +210,7 @@ pub fn SettingsPersonalPreferences(
                         "aria-label": "Default chat model",
                         onchange: move |e: FormEvent| {
                             let value = e.value();
-                            if choosable(&allowed(), &value, ModelKind::Chat) || value == "auto" {
-                                apply(&|p| p.default_model = value.clone());
-                            }
+                            apply(&|p| p.default_model = value.clone());
                         },
                         option { value: "auto", selected: snapshot.default_model == "auto", "Auto" }
                         for model in chat_models.clone() {
@@ -234,9 +232,7 @@ pub fn SettingsPersonalPreferences(
                         "aria-label": "Default image model",
                         onchange: move |e: FormEvent| {
                             let value = e.value();
-                            if choosable(&allowed(), &value, ModelKind::Image) {
-                                apply(&|p| p.default_image_model = value.clone());
-                            }
+                            apply(&|p| p.default_image_model = value.clone());
                         },
                         for model in image_models.clone() {
                             option { key: "{model.id}", value: "{model.id}", selected: snapshot.default_image_model == model.id, "{model.name}" }
@@ -300,6 +296,7 @@ pub fn SettingsPersonalPreferences(
                             rsx! {
                                 label { key: "{tool.id}", class: "kit-pref__tile", "data-enabled": tool.is_enabled.then_some("true"),
                                     input {
+                                        id: "{uid}-tool-{tool.id}",
                                         r#type: "checkbox",
                                         checked: tool.is_enabled,
                                         onchange: move |e: FormEvent| {

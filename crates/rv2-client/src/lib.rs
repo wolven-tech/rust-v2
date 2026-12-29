@@ -115,10 +115,8 @@ fn query_pairs<T: serde::Serialize>(query: &T) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Send a request and decode the response, mapping errors uniformly.
-async fn send<T: serde::de::DeserializeOwned>(
-    request: gloo_net::http::Request,
-) -> Result<T, ApiError> {
+/// Send a request and return the body of a 2xx response, mapping errors uniformly.
+async fn checked_text(request: gloo_net::http::Request) -> Result<String, ApiError> {
     let response = request.send().await?;
     let status = response.status();
     let text = response
@@ -129,7 +127,14 @@ async fn send<T: serde::de::DeserializeOwned>(
     if !(200..300).contains(&status) {
         return Err(api_error(status, text));
     }
+    Ok(text)
+}
 
+/// Send a request and decode the JSON response.
+async fn send<T: serde::de::DeserializeOwned>(
+    request: gloo_net::http::Request,
+) -> Result<T, ApiError> {
+    let text = checked_text(request).await?;
     serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()))
 }
 
@@ -315,15 +320,7 @@ pub async fn create_post(req: &CreatePostRequest) -> Result<PostView, ApiError> 
 
 /// Send a request and parse a JSONL body of A2UI messages.
 async fn send_jsonl(request: gloo_net::http::Request) -> Result<Vec<ServerMessage>, ApiError> {
-    let response = request.send().await?;
-    let status = response.status();
-    let text = response
-        .text()
-        .await
-        .map_err(|e| ApiError::Decode(e.to_string()))?;
-    if !(200..300).contains(&status) {
-        return Err(api_error(status, text));
-    }
+    let text = checked_text(request).await?;
     parse_jsonl(&text).map_err(|e| ApiError::Decode(e.to_string()))
 }
 

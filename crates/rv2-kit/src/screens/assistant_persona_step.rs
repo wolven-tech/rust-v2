@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 use rv2_affect::button::{Button, ButtonVariant};
 use rv2_affect::switch::Switch;
 
-use super::assistant_naming_step::proposed_name;
+use super::assistant_naming_step::{greeting, proposed_name};
 use super::knowledge_source_step::{DashboardPreview, FrameStyle, OnboardingShell};
 use crate::internal::{KIT_CSS, next_id};
 
@@ -193,15 +193,27 @@ pub fn AssistantPersonaStep(
         DashboardPreview {
             assistant_name: name_now.clone(),
             status_label: "Draft",
-            greeting_text: format!("Hi, I'm {name_now}. How can I help?"),
+            greeting_text: greeting(name_now.trim()),
             tags: short_forms.clone(),
             test_question: "Are you open on public holidays?".to_string(),
             test_reply: sample_reply(tone(), length()),
             handover_line: handover_line(handover_now, &email_now),
         }
     };
-    let submit_name = name_now.clone();
-    let submit_email = email_now.clone();
+    // Reports the values when they can continue; false when they cannot.
+    let submit = move || {
+        let ok = can_continue(&name.peek(), handover(), &email.peek());
+        if ok {
+            on_continue.call(PersonaValues {
+                assistant_name: name.peek().trim().to_string(),
+                voice_tone: tone(),
+                reply_length: length(),
+                handover: handover(),
+                handover_email: email.peek().trim().to_string(),
+            });
+        }
+        ok
+    };
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
@@ -229,15 +241,8 @@ pub fn AssistantPersonaStep(
                         value: "{name}",
                         oninput: move |event: FormEvent| name.set(event.value()),
                         onkeydown: move |event: KeyboardEvent| {
-                            if event.key() == Key::Enter && can_continue(&name.peek(), handover(), &email.peek()) {
+                            if event.key() == Key::Enter && submit() {
                                 event.prevent_default();
-                                on_continue.call(PersonaValues {
-                                    assistant_name: name.peek().trim().to_string(),
-                                    voice_tone: tone(),
-                                    reply_length: length(),
-                                    handover: handover(),
-                                    handover_email: email.peek().trim().to_string(),
-                                });
                             }
                         },
                     }
@@ -309,15 +314,8 @@ pub fn AssistantPersonaStep(
                             "aria-invalid": address_invalid.then_some("true"),
                             oninput: move |event: FormEvent| email.set(event.value()),
                             onkeydown: move |event: KeyboardEvent| {
-                                if event.key() == Key::Enter && can_continue(&name.peek(), handover(), &email.peek()) {
+                                if event.key() == Key::Enter && submit() {
                                     event.prevent_default();
-                                    on_continue.call(PersonaValues {
-                                        assistant_name: name.peek().trim().to_string(),
-                                        voice_tone: tone(),
-                                        reply_length: length(),
-                                        handover: handover(),
-                                        handover_email: email.peek().trim().to_string(),
-                                    });
                                 }
                             },
                         }
@@ -329,13 +327,9 @@ pub fn AssistantPersonaStep(
                         variant: ButtonVariant::Primary,
                         label: "Continue",
                         disabled: !valid_now,
-                        onclick: move |_| on_continue.call(PersonaValues {
-                            assistant_name: submit_name.trim().to_string(),
-                            voice_tone: tone(),
-                            reply_length: length(),
-                            handover: handover(),
-                            handover_email: submit_email.trim().to_string(),
-                        }),
+                        onclick: move |_| {
+                            submit();
+                        },
                     }
                 }
             }

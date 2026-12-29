@@ -13,30 +13,18 @@ fn replay_control_sits_a_gap_below_the_headline_like_the_other_demos() {
     assert!(replay.contains("margin: var(--kit-space-3) auto 0"));
 }
 
-fn flowing_app() -> Element {
-    rsx! {
-        rv2_kit::motion::flowing_gradient_text::FlowingGradientText {
-            text: "Build faster",
-            emphasis_range: 6..12,
-            replay_enabled: true,
-            gradient_token: "accent",
-        }
-    }
-}
-
 #[test]
 fn only_the_emphasised_span_carries_the_gradient_fill() {
-    let html = render(flowing_app);
+    let html = render(gradient_app);
     assert_eq!(html.matches("kit-gradient-text__fill").count(), 1);
     assert!(html.contains("faster"));
 }
 
 #[test]
 fn replay_control_has_a_dark_edge_and_a_touch_height_at_phone_width() {
-    let css = include_str!("../../assets/flowing-gradient-text.css");
-    assert!(css.contains("[data-theme=\"dark\"] .kit-gradient-text__replay"));
-    assert!(css.contains("min-height: 44px"));
-    assert!(css.contains("overflow-wrap: normal"));
+    assert!(GRADIENT_CSS.contains("[data-theme=\"dark\"] .kit-gradient-text__replay"));
+    assert!(GRADIENT_CSS.contains("min-height: 44px"));
+    assert!(GRADIENT_CSS.contains("overflow-wrap: normal"));
 }
 
 #[test]

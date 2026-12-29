@@ -15,6 +15,7 @@ use dioxus::prelude::*;
 
 use crate::agents::delegation_card_tree::accent_hue;
 use crate::agents::single_run_status_card::{format_usd, initial_of};
+use crate::internal::text::plural;
 use crate::internal::{KIT_CSS, focus_after_frame, next_id};
 
 const CSS: Asset = asset!("/assets/tool-call-network.css");
@@ -146,10 +147,6 @@ pub fn layout(entities: &[Entity], links: &[(String, String)]) -> Vec<(String, f
     ring_layout(entities, links, &WIDE)
 }
 
-fn narrow_layout(entities: &[Entity], links: &[(String, String)]) -> Vec<(String, f64, f64)> {
-    ring_layout(entities, links, &NARROW)
-}
-
 fn ring_layout(
     entities: &[Entity],
     links: &[(String, String)],
@@ -228,13 +225,15 @@ fn ring_layout(
 
 /// Exchanges with this entity as either end, in the minute ending at `now_ms`.
 pub fn exchanges_last_minute(exchanges: &[Exchange], id: &str, now_ms: u64) -> usize {
-    let since = now_ms.saturating_sub(MINUTE_MS);
     exchanges
         .iter()
-        .filter(|x| {
-            (x.from_id == id || x.to_id == id) && x.sent_at_ms >= since && x.sent_at_ms <= now_ms
-        })
+        .filter(|x| (x.from_id == id || x.to_id == id) && in_last_minute(x, now_ms))
         .count()
+}
+
+/// Whether `x` was sent in the minute ending at `now_ms`. A later exchange is not.
+fn in_last_minute(x: &Exchange, now_ms: u64) -> bool {
+    x.sent_at_ms >= now_ms.saturating_sub(MINUTE_MS) && x.sent_at_ms <= now_ms
 }
 
 /// Entities linked to `id`, directly or by any exchange.
@@ -265,9 +264,33 @@ pub fn link_width(recent: usize) -> f64 {
     1.0 + recent.min(6) as f64 * 0.5
 }
 
+/// Exchanges between `a` and `b`, either way, in the minute ending at `now_ms`,
+/// and whether any of them failed.
+pub fn link_activity(exchanges: &[Exchange], a: &str, b: &str, now_ms: u64) -> (usize, bool) {
+    let between: Vec<&Exchange> = exchanges
+        .iter()
+        .filter(|x| (x.from_id == a && x.to_id == b) || (x.from_id == b && x.to_id == a))
+        .filter(|x| in_last_minute(x, now_ms))
+        .collect();
+    (
+        between.len(),
+        between.iter().any(|x| x.result == ExchangeResult::Error),
+    )
+}
+
 /// Text equivalent: one line per entity with its condition, its exchanges in the last minute,
 /// the entities it contacted and its spend.
 pub fn text_summary(entities: &[Entity], exchanges: &[Exchange], now_ms: u64) -> Vec<String> {
+    text_summary_with(entities, exchanges, now_ms, &format_usd)
+}
+
+/// [`text_summary`] with spend written by `format`.
+pub fn text_summary_with(
+    entities: &[Entity],
+    exchanges: &[Exchange],
+    now_ms: u64,
+    format: &dyn Fn(f64) -> String,
+) -> Vec<String> {
     entities
         .iter()
         .map(|e| {
@@ -283,11 +306,19 @@ pub fn text_summary(entities: &[Entity], exchanges: &[Exchange], now_ms: u64) ->
                 line.push_str(&format!("; contacted {contacts}"));
             }
             if let Some(spend) = e.spend {
-                line.push_str(&format!("; spend {}", format_usd(spend)));
+                line.push_str(&format!("; spend {}", format(spend)));
             }
             line
         })
         .collect()
+}
+
+/// An entity's name, or its id when no entity has it.
+fn entity_name(entities: &[Entity], id: &str) -> String {
+    entities
+        .iter()
+        .find(|e| e.id == id)
+        .map_or_else(|| id.to_string(), |e| e.name.clone())
 }
 
 /// Entities `id` exchanged with in the last minute, with counts: `Researcher (2), You (1)`.
@@ -297,12 +328,8 @@ fn contacts_last_minute(
     id: &str,
     now_ms: u64,
 ) -> String {
-    let since = now_ms.saturating_sub(MINUTE_MS);
     let mut counts: Vec<(String, usize)> = Vec::new();
-    for x in exchanges
-        .iter()
-        .filter(|x| x.sent_at_ms >= since && x.sent_at_ms <= now_ms)
-    {
+    for x in exchanges.iter().filter(|x| in_last_minute(x, now_ms)) {
         let other = if x.from_id == id {
             &x.to_id
         } else if x.to_id == id {
@@ -310,10 +337,7 @@ fn contacts_last_minute(
         } else {
             continue;
         };
-        let name = entities
-            .iter()
-            .find(|e| &e.id == other)
-            .map_or_else(|| other.clone(), |e| e.name.clone());
+        let name = entity_name(entities, other);
         match counts.iter_mut().find(|(known, _)| *known == name) {
             Some((_, count)) => *count += 1,
             None => counts.push((name, 1)),
@@ -352,10 +376,7 @@ pub fn recent_exchanges(
             } else {
                 &x.from_id
             };
-            let target = entities
-                .iter()
-                .find(|e| &e.id == other)
-                .map_or_else(|| other.clone(), |e| e.name.clone());
+            let target = entity_name(entities, other);
             let duration = match (x.latency_ms, x.result) {
                 (Some(ms), _) => format!("{:.1} s", ms as f64 / 1000.0),
                 (None, ExchangeResult::Pending) => "pending".to_string(),
@@ -368,11 +389,7 @@ pub fn recent_exchanges(
 
 /// `1 exchange` or `n exchanges`.
 pub fn exchange_phrase(count: usize) -> String {
-    if count == 1 {
-        "1 exchange".to_string()
-    } else {
-        format!("{count} exchanges")
-    }
+    plural(count, "exchange", "exchanges")
 }
 
 /// Counts of entities that need the person and that have failed.
@@ -424,7 +441,6 @@ struct NodeView {
 
 #[derive(Clone, PartialEq, Debug)]
 struct LinkView {
-    key: String,
     x1: String,
     y1: String,
     x2: String,
@@ -440,7 +456,6 @@ struct LinkView {
 
 #[derive(Clone, PartialEq, Debug)]
 struct PulseView {
-    key: String,
     style: String,
     result: &'static str,
     kind: &'static str,
@@ -485,7 +500,7 @@ pub fn ToolCallNetwork(
     let now = clock_now_ms.unwrap_or(0);
 
     let placed = layout(&entities, &links);
-    let narrow_placed = narrow_layout(&entities, &links);
+    let narrow_placed = ring_layout(&entities, &links, &NARROW);
     let position = |key: &str| {
         placed
             .iter()
@@ -506,15 +521,13 @@ pub fn ToolCallNetwork(
         .iter()
         .filter(|e| e.node_role == NodeRole::Tool)
         .count();
-    let per_minute = exchanges
-        .iter()
-        .filter(|x| x.sent_at_ms + MINUTE_MS >= now && x.sent_at_ms <= now)
-        .count();
+    let per_minute = exchanges.iter().filter(|x| in_last_minute(x, now)).count();
     let spend_total: f64 = entities.iter().filter_map(|e| e.spend).sum();
-    let spend_text = match format_spend {
-        Some(format) => format.call(spend_total),
-        None => format_usd(spend_total),
+    let money = |amount: f64| match format_spend {
+        Some(format) => format.call(amount),
+        None => format_usd(amount),
     };
+    let spend_text = money(spend_total);
     let (waiting, failed) = attention_counts(&entities);
     let focus_ref = focused();
     let highlight: Vec<String> = focus_ref
@@ -574,18 +587,10 @@ pub fn ToolCallNetwork(
             let (x2, y2) = position(b)?;
             let (nx1, ny1) = narrow_position(a)?;
             let (nx2, ny2) = narrow_position(b)?;
-            let recent = exchanges
-                .iter()
-                .filter(|x| {
-                    (x.from_id == *a && x.to_id == *b) || (x.from_id == *b && x.to_id == *a)
-                })
-                .filter(|x| x.sent_at_ms + MINUTE_MS >= now)
-                .count();
-            let key = format!("{a}|{b}");
+            let (recent, flash) = link_activity(&exchanges, a, b, now);
             Some((
-                key.clone(),
+                format!("{a}|{b}"),
                 LinkView {
-                    key,
                     x1: format!("{x1:.1}"),
                     y1: format!("{y1:.1}"),
                     x2: format!("{x2:.1}"),
@@ -596,11 +601,7 @@ pub fn ToolCallNetwork(
                     ny2: format!("{ny2:.1}"),
                     width: format!("{:.1}", link_width(recent)),
                     busy: recent > 0,
-                    flash: exchanges.iter().any(|x| {
-                        ((x.from_id == *a && x.to_id == *b) || (x.from_id == *b && x.to_id == *a))
-                            && x.result == ExchangeResult::Error
-                            && x.sent_at_ms + MINUTE_MS >= now
-                    }),
+                    flash,
                 },
             ))
         })
@@ -632,7 +633,6 @@ pub fn ToolCallNetwork(
         pulses.push((
             format!("{}-out", x.id),
             PulseView {
-                key: format!("{}-out", x.id),
                 style: pulse_style(from, to, narrow_from, narrow_to),
                 result: x.result.as_str(),
                 kind: outbound_kind,
@@ -643,7 +643,6 @@ pub fn ToolCallNetwork(
             pulses.push((
                 format!("{}-back", x.id),
                 PulseView {
-                    key: format!("{}-back", x.id),
                     style: pulse_style(to, from, narrow_to, narrow_from),
                     result: x.result.as_str(),
                     kind: inbound_kind,
@@ -661,7 +660,7 @@ pub fn ToolCallNetwork(
     let card_spend = selected_entity
         .as_ref()
         .and_then(|e| e.spend)
-        .map(|amount| format_usd(amount))
+        .map(money)
         .unwrap_or_default();
     let card_name = selected_entity
         .as_ref()
@@ -674,7 +673,7 @@ pub fn ToolCallNetwork(
         .unwrap_or_default();
     let card_id = format!("{id}-card");
     let close_id = format!("{id}-close");
-    let text_lines = text_summary(&entities, &exchanges, now);
+    let text_lines = text_summary_with(&entities, &exchanges, now, &money);
     let agent_count = format!("{agents} agents");
     let tool_count = format!("{tools} tools");
     let minute_count = format!("{per_minute} exchanges / min");
@@ -802,8 +801,7 @@ pub fn ToolCallNetwork(
                             let key = node.id.clone();
                             move |_| {
                                 let next = if selected().as_deref() == Some(key.as_str()) { None } else { Some(key.clone()) };
-                                selected.set(next.clone());
-                                notify.call(next);
+                                open_node.call(next);
                             }
                         },
                         span { class: "kit-tcn__glyph", "aria-hidden": "true", {node.glyph.clone()} }
@@ -834,10 +832,7 @@ pub fn ToolCallNetwork(
                     "aria-label": "{card_name}",
                     onkeydown: move |event: KeyboardEvent| {
                         if event.key() == Key::Escape {
-                            selected.set(None);
-                            if let Some(handler) = &on_focus {
-                                handler.call(None);
-                            }
+                            open_node.call(None);
                             focus_after_frame(&format!("{id}-node-{}", entity_for_close.as_ref().map(|e| e.id.clone()).unwrap_or_default()));
                         }
                     },
@@ -856,12 +851,7 @@ pub fn ToolCallNetwork(
                                     let _ = node.set_focus(true).await;
                                 });
                             },
-                            onclick: move |_| {
-                                selected.set(None);
-                                if let Some(handler) = &on_focus {
-                                    handler.call(None);
-                                }
-                            },
+                            onclick: move |_| open_node.call(None),
                             "×"
                         }
                     }

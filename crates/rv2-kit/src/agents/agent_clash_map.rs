@@ -313,10 +313,7 @@ pub fn sync_line(names: &[String]) -> Option<String> {
 
 /// Identity slot (1..=6) per key, so one agent keeps its colour across renders.
 pub fn accent_slot(key: &str) -> u32 {
-    key.bytes().fold(0u32, |hash, b| {
-        hash.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 6
-        + 1
+    crate::internal::text::str_hash(key) % 6 + 1
 }
 
 /// First letter of a name, uppercased, for an agent without a harness mark.
@@ -548,6 +545,64 @@ struct CurveView {
     d: String,
     weight: &'static str,
     emph: Emphasis,
+}
+
+/// One person's agent chip; `side` puts it in the left or right column.
+fn chip_button(chip: &ChipView, side: &'static str, root_id: &str, hooks: &Hooks) -> Element {
+    rsx! {
+        button {
+            key: "{chip.dom_id}",
+            id: "{chip.dom_id}",
+            r#type: "button",
+            class: "kit-acm__chip",
+            "data-side": side,
+            "data-acm-node": root_id,
+            "aria-haspopup": "dialog",
+            "aria-expanded": if chip.expanded { "true" } else { "false" },
+            "aria-label": "{chip.aria}",
+            style: "top: {chip.top}px;",
+            onclick: {
+                let hooks = hooks.clone();
+                let target = chip.target.clone();
+                let dom_id = chip.dom_id.clone();
+                move |_| hooks.activate(target.clone(), dom_id.clone())
+            },
+            onkeydown: {
+                let hooks = hooks.clone();
+                move |event: KeyboardEvent| hooks.keyed(&event)
+            },
+            onfocus: {
+                let hooks = hooks.clone();
+                let target = chip.target.clone();
+                move |_| hooks.enter(target.clone())
+            },
+            onblur: {
+                let hooks = hooks.clone();
+                let target = chip.target.clone();
+                move |_| hooks.leave(&target)
+            },
+            onmouseenter: {
+                let hooks = hooks.clone();
+                let target = chip.target.clone();
+                move |_| hooks.enter(target.clone())
+            },
+            onmouseleave: {
+                let hooks = hooks.clone();
+                let target = chip.target.clone();
+                move |_| hooks.leave(&target)
+            },
+            span {
+                class: if chip.wave { "kit-acm__mark is-wave" } else { "kit-acm__mark" },
+                "aria-hidden": "true",
+                style: "--acm-slot: var(--kit-id-{chip.slot}); --acm-slot-soft: var(--kit-id-{chip.slot}-soft);",
+                "{chip.mark}"
+            }
+            span { class: "kit-acm__who",
+                span { class: "kit-acm__agent", "{chip.display}" }
+                span { class: "kit-acm__person", "{chip.person}" }
+            }
+        }
+    }
 }
 
 /// The agents of several people and the clashes between them, drawn as one map.
@@ -865,58 +920,7 @@ pub fn AgentClashMap(
                     }
                 }
                 for chip in left_chips {
-                    button {
-                        key: "{chip.dom_id}",
-                        id: "{chip.dom_id}",
-                        r#type: "button",
-                        class: "kit-acm__chip",
-                        "data-side": "left",
-                        "data-acm-node": "{root_id}",
-                        "aria-haspopup": "dialog",
-                        "aria-expanded": if chip.expanded { "true" } else { "false" },
-                        "aria-label": "{chip.aria}",
-                        style: "top: {chip.top}px;",
-                        onclick: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            let dom_id = chip.dom_id.clone();
-                            move |_| hooks.activate(target.clone(), dom_id.clone())
-                        },
-                        onkeydown: {
-                            let hooks = hooks.clone();
-                            move |event: KeyboardEvent| hooks.keyed(&event)
-                        },
-                        onfocus: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.enter(target.clone())
-                        },
-                        onblur: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.leave(&target)
-                        },
-                        onmouseenter: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.enter(target.clone())
-                        },
-                        onmouseleave: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.leave(&target)
-                        },
-                        span {
-                            class: if chip.wave { "kit-acm__mark is-wave" } else { "kit-acm__mark" },
-                            "aria-hidden": "true",
-                            style: "--acm-slot: var(--kit-id-{chip.slot}); --acm-slot-soft: var(--kit-id-{chip.slot}-soft);",
-                            "{chip.mark}"
-                        }
-                        span { class: "kit-acm__who",
-                            span { class: "kit-acm__agent", "{chip.display}" }
-                            span { class: "kit-acm__person", "{chip.person}" }
-                        }
-                    }
+                    {chip_button(chip, "left", &root_id, &hooks)}
                 }
                 for badge in badges {
                     button {
@@ -966,58 +970,7 @@ pub fn AgentClashMap(
                     }
                 }
                 for chip in right_chips {
-                    button {
-                        key: "{chip.dom_id}",
-                        id: "{chip.dom_id}",
-                        r#type: "button",
-                        class: "kit-acm__chip",
-                        "data-side": "right",
-                        "data-acm-node": "{root_id}",
-                        "aria-haspopup": "dialog",
-                        "aria-expanded": if chip.expanded { "true" } else { "false" },
-                        "aria-label": "{chip.aria}",
-                        style: "top: {chip.top}px;",
-                        onclick: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            let dom_id = chip.dom_id.clone();
-                            move |_| hooks.activate(target.clone(), dom_id.clone())
-                        },
-                        onkeydown: {
-                            let hooks = hooks.clone();
-                            move |event: KeyboardEvent| hooks.keyed(&event)
-                        },
-                        onfocus: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.enter(target.clone())
-                        },
-                        onblur: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.leave(&target)
-                        },
-                        onmouseenter: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.enter(target.clone())
-                        },
-                        onmouseleave: {
-                            let hooks = hooks.clone();
-                            let target = chip.target.clone();
-                            move |_| hooks.leave(&target)
-                        },
-                        span {
-                            class: if chip.wave { "kit-acm__mark is-wave" } else { "kit-acm__mark" },
-                            "aria-hidden": "true",
-                            style: "--acm-slot: var(--kit-id-{chip.slot}); --acm-slot-soft: var(--kit-id-{chip.slot}-soft);",
-                            "{chip.mark}"
-                        }
-                        span { class: "kit-acm__who",
-                            span { class: "kit-acm__agent", "{chip.display}" }
-                            span { class: "kit-acm__person", "{chip.person}" }
-                        }
-                    }
+                    {chip_button(chip, "right", &root_id, &hooks)}
                 }
                 if let Some((style, title, body)) = card_view {
                     section {

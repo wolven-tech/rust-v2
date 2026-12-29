@@ -79,7 +79,7 @@ pub struct FollowUpPick {
 }
 
 #[derive(Clone, PartialEq, Debug)]
-#[expect(clippy::large_enum_variant)]
+#[cfg_attr(target_pointer_width = "64", expect(clippy::large_enum_variant))]
 pub enum Selection {
     Branch {
         index: usize,
@@ -145,6 +145,18 @@ pub fn pager_step(len: usize, current: usize, delta: isize) -> usize {
         return 0;
     }
     (current as isize + delta).clamp(0, len as isize - 1) as usize
+}
+
+/// Pager move for a key on the fork: ArrowRight and J go to the next fork, ArrowLeft and K to the
+/// previous one.
+pub fn fork_step(key: &Key) -> Option<isize> {
+    match key {
+        Key::ArrowRight => Some(1),
+        Key::ArrowLeft => Some(-1),
+        Key::Character(c) if c.eq_ignore_ascii_case("j") => Some(1),
+        Key::Character(c) if c.eq_ignore_ascii_case("k") => Some(-1),
+        _ => None,
+    }
 }
 
 /// A branch set may mark at most one agent preference.
@@ -261,12 +273,12 @@ pub fn BranchChoiceMap(
             class: "{class}", "aria-labelledby": "{base}-title", "data-risk": risk_attr,
             onkeydown: move |event| {
                 let key = event.key();
+                if let Some(delta) = fork_step(&key) {
+                    position.set(pager_step(total, idx, delta));
+                    picked.set(None);
+                    return;
+                }
                 match key {
-                    Key::ArrowRight | Key::ArrowLeft => {
-                        let delta = if key == Key::ArrowRight { 1 } else { -1 };
-                        position.set(pager_step(total, idx, delta));
-                        picked.set(None);
-                    }
                     Key::Escape => {
                         if note_open().is_some() {
                             note_open.set(None);
@@ -275,14 +287,6 @@ pub fn BranchChoiceMap(
                         }
                     }
                     Key::Character(c) => match c.as_str() {
-                        "j" | "J" => {
-                            position.set(pager_step(total, idx, -1));
-                            picked.set(None);
-                        }
-                        "k" | "K" => {
-                            position.set(pager_step(total, idx, 1));
-                            picked.set(None);
-                        }
                         "f" | "F" => {
                             let next = next_flagged(flagged.len(), flag_cursor());
                             flag_cursor.set(next);
@@ -454,6 +458,9 @@ pub fn BranchChoiceMap(
                                 value: "{custom_text}",
                                 oninput: move |event| custom_text.set(event.value()),
                                 onkeydown: move |event| {
+                                    if event.key() != Key::Escape {
+                                        event.stop_propagation();
+                                    }
                                     if event.key() == Key::Enter && !event.modifiers().shift() {
                                         event.prevent_default();
                                         let text = custom_text();

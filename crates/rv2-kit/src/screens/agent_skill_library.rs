@@ -212,6 +212,20 @@ pub fn parse_definition(text: &str) -> DraftSkill {
     draft
 }
 
+/// The id of a skill created here: `own-` and its name, numbered when a listed
+/// skill already holds that id, so two skills of one name toggle apart.
+pub fn own_skill_id(name: &str, taken: &[SkillRecord]) -> String {
+    let base = format!("own-{name}");
+    let free = |id: &str| taken.iter().all(|s| s.id != id);
+    if free(&base) {
+        return base;
+    }
+    (2..)
+        .map(|n| format!("{base}-{n}"))
+        .find(|id| free(id))
+        .unwrap_or(base)
+}
+
 /// DOM id of the chip for `current`: All for `None`, else its category's chip.
 fn chip_dom(uid: impl std::fmt::Display, categories: &[String], current: Option<&str>) -> String {
     match current.and_then(|c| categories.iter().position(|x| x == c)) {
@@ -237,22 +251,13 @@ pub fn cycle_chip(categories: &[String], current: Option<&str>, delta: isize) ->
     }
 }
 
-/// Moves to the next or previous category chip, wrapping at both ends.
+/// Moves to the next or previous category, clamped at both ends.
 pub fn cycle_category(
     categories: &[String],
     current: Option<&str>,
     delta: isize,
 ) -> Option<String> {
-    if categories.is_empty() {
-        return None;
-    }
-    let last = categories.len() as isize - 1;
-    let next = match current.and_then(|c| categories.iter().position(|x| x == c)) {
-        Some(index) => (index as isize + delta).clamp(0, last),
-        None if delta >= 0 => 0,
-        None => last,
-    };
-    Some(categories[next as usize].clone())
+    super::agent_action_log::move_index(categories, current, delta)
 }
 
 /// Installed and Discover sections with a panel for the open skill and a New
@@ -338,6 +343,16 @@ pub fn AgentSkillLibrary(
     };
     let key_order = order.clone();
     let focus_search = search_id.clone();
+    let listed = skill_records.clone();
+    let mut set_enabled = move |id: String, next: bool| {
+        toggled.with_mut(|list| {
+            list.retain(|(v, _)| *v != id);
+            list.push((id.clone(), next));
+        });
+        if let Some(handler) = on_toggle {
+            handler.call((id, next));
+        }
+    };
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -387,6 +402,14 @@ pub fn AgentSkillLibrary(
                         "aria-label": "Search skills",
                         value: "{query}",
                         oninput: move |event| query.set(event.value()),
+                        // Letters typed here are the query; reaching the root
+                        // handler, j and k would move the open skill.
+                        onkeydown: move |event: KeyboardEvent| {
+                            event.stop_propagation();
+                            if event.key() == Key::Escape {
+                                query.set(String::new());
+                            }
+                        },
                     }
                     button {
                         r#type: "button",
@@ -563,13 +586,15 @@ pub fn AgentSkillLibrary(
                                     return;
                                 }
                                 let staged = draft.peek().clone();
+                                let mut taken = listed.clone();
+                                taken.extend(created.peek().iter().cloned());
                                 let next = NewSkill {
                                     entry_name: name.clone(),
                                     entry_description: staged.description.clone(),
                                     category_name: category().unwrap_or_else(|| "General".to_string()),
                                 };
                                 let record = SkillRecord {
-                                    id: format!("own-{name}"),
+                                    id: own_skill_id(&name, &taken),
                                     entry_name: name.clone(),
                                     entry_description: staged.description.clone(),
                                     category_name: next.category_name.clone(),
@@ -681,16 +706,7 @@ pub fn AgentSkillLibrary(
                                                     label: rsx! { "{state_word}" },
                                                     checked: enabled,
                                                     "aria-label": "{switch_label}",
-                                                    onchange: move |event: FormEvent| {
-                                                        let next = event.checked();
-                                                        toggled.with_mut(|list| {
-                                                            list.retain(|(id, _)| *id != toggle_id);
-                                                            list.push((toggle_id.clone(), next));
-                                                        });
-                                                        if let Some(handler) = on_toggle {
-                                                            handler.call((toggle_id.clone(), next));
-                                                        }
-                                                    },
+                                                    onchange: move |event: FormEvent| set_enabled(toggle_id.clone(), event.checked()),
                                                 }
                                             }
                                         }
@@ -785,16 +801,7 @@ pub fn AgentSkillLibrary(
                                         label: rsx! { "{switch_text}" },
                                         checked: enabled,
                                         "aria-label": "{panel_label} enabled",
-                                        onchange: move |event: FormEvent| {
-                                            let next = event.checked();
-                                            toggled.with_mut(|list| {
-                                                list.retain(|(id, _)| *id != toggle_id);
-                                                list.push((toggle_id.clone(), next));
-                                            });
-                                            if let Some(handler) = on_toggle {
-                                                handler.call((toggle_id.clone(), next));
-                                            }
-                                        },
+                                        onchange: move |event: FormEvent| set_enabled(toggle_id.clone(), event.checked()),
                                     }
                                     if removable {
                                         if confirming {

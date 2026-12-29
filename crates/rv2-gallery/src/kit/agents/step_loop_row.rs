@@ -11,34 +11,32 @@ fn tool(name: &str) -> ToolRef {
     }
 }
 
+fn model(name: &str) -> ModelRef {
+    ModelRef {
+        name: name.into(),
+        logo: None,
+    }
+}
+
 fn demo_steps() -> Vec<Step> {
     let mut draft = Step::new("draft", "Draft", StepStatus::Done);
     draft.summary = "Outlining the change set".into();
     draft.elapsed_ms = Some(48_000);
     draft.tokens = Some(4_800);
-    draft.model = ModelRef {
-        name: "Atlas 1".into(),
-        logo: None,
-    };
+    draft.model = model("Atlas 1");
 
     let mut implement = Step::new("implement", "Implement", StepStatus::Done);
     implement.summary = "Applied the migration and config changes".into();
     implement.elapsed_ms = Some(192_000);
     implement.tokens = Some(48_000);
-    implement.model = ModelRef {
-        name: "Atlas 1".into(),
-        logo: None,
-    };
+    implement.model = model("Atlas 1");
     implement.tools = vec![tool("repository"), tool("package registry")];
 
     let mut verify = Step::new("verify", "Verify", StepStatus::Failed);
     verify.summary = "Two integration checks failed".into();
     verify.elapsed_ms = Some(74_000);
     verify.tokens = Some(212_400);
-    verify.model = ModelRef {
-        name: "Forge 2".into(),
-        logo: None,
-    };
+    verify.model = model("Forge 2");
     verify.tools = vec![tool("test runner"), tool("staging preview")];
 
     let mut review = Step::new("review", "Peer review", StepStatus::Running);
@@ -51,10 +49,7 @@ fn demo_steps() -> Vec<Step> {
         name: Some("Reviewer".into()),
         color: None,
     };
-    review.model = ModelRef {
-        name: "Forge 2".into(),
-        logo: None,
-    };
+    review.model = model("Forge 2");
     review.tools = vec![tool("pull request")];
 
     let mut scan = Step::new("scan", "Scan", StepStatus::Queued);

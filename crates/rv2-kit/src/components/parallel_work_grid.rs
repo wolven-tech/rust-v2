@@ -133,38 +133,77 @@ pub fn progress_tenths(items: &[Item]) -> usize {
     settled * 10 / items.len()
 }
 
+impl StateFilter {
+    /// The one item state this filter selects.
+    pub fn state(self) -> ItemState {
+        match self {
+            Self::Done => ItemState::Done,
+            Self::InProgress => ItemState::InProgress,
+            Self::Retrying => ItemState::Retrying,
+            Self::Failed => ItemState::Failed,
+        }
+    }
+}
+
 pub fn matches_filter(item: &Item, filter: Option<StateFilter>) -> bool {
-    match filter {
-        None => true,
-        Some(StateFilter::Done) => item.item_state == ItemState::Done,
-        Some(StateFilter::InProgress) => item.item_state == ItemState::InProgress,
-        Some(StateFilter::Retrying) => item.item_state == ItemState::Retrying,
-        Some(StateFilter::Failed) => item.item_state == ItemState::Failed,
+    filter.is_none_or(|f| item.item_state == f.state())
+}
+
+/// A roving-focus key on the grid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GridMove {
+    Prev,
+    Next,
+    Up,
+    Down,
+    First,
+    Last,
+}
+
+/// The cell focus lands on. Up and Down move one row of `columns` cells; the grid auto-fills, so
+/// the caller measures `columns` from the rendered row, and 0 (unmeasured) steps one cell.
+pub fn cell_after(index: usize, step: GridMove, columns: usize, total: usize) -> usize {
+    let last = total.saturating_sub(1);
+    let row = columns.max(1);
+    match step {
+        GridMove::Prev => index.saturating_sub(1),
+        GridMove::Next => (index + 1).min(last),
+        GridMove::Up => index.checked_sub(row).unwrap_or(index),
+        GridMove::Down => (index + row).min(last),
+        GridMove::First => 0,
+        GridMove::Last => last,
+    }
+}
+
+/// Cells in the grid's first row: those sharing the first cell's top edge. 0 with no browser.
+fn grid_columns(base: &str, total: usize) -> usize {
+    #[cfg(target_arch = "wasm32")]
+    {
+        use wasm_bindgen::JsCast;
+        let Some(document) = web_sys::window().and_then(|w| w.document()) else {
+            return 0;
+        };
+        let top = |i: usize| {
+            document
+                .get_element_by_id(&format!("{base}-cell-{i}"))
+                .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
+                .map(|el| el.offset_top())
+        };
+        let Some(first) = top(0) else {
+            return 0;
+        };
+        (1..total).take_while(|&i| top(i) == Some(first)).count() + 1
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = (base, total);
+        0
     }
 }
 
 /// Duration of a finished or running item, in seconds, when both offsets are known.
 pub fn item_duration(item: &Item) -> Option<f64> {
     Some(item.end_offset? - item.start_offset?)
-}
-
-fn filter_key(filter: StateFilter) -> &'static str {
-    match filter {
-        StateFilter::Done => "Done",
-        StateFilter::InProgress => "In progress",
-        StateFilter::Retrying => "Retrying",
-        StateFilter::Failed => "Failed",
-    }
-}
-
-/// The `data-state` value of the cells this filter selects, so the chip swatch reuses their colour.
-fn filter_state(filter: StateFilter) -> &'static str {
-    match filter {
-        StateFilter::Done => "Done",
-        StateFilter::InProgress => "InProgress",
-        StateFilter::Retrying => "Retrying",
-        StateFilter::Failed => "Failed",
-    }
 }
 
 /// Fan-out grid of job items. Hovering or focusing a cell shows its details; a click pins them.
@@ -278,14 +317,13 @@ pub fn ParallelWorkGrid(
                                     }
                                 },
                                 onkeydown: move |event| {
-                                    let last = total.saturating_sub(1);
-                                    let next = match event.key() {
-                                        Key::ArrowRight => (i + 1).min(last),
-                                        Key::ArrowLeft => i.saturating_sub(1),
-                                        Key::ArrowDown => (i + 8).min(last),
-                                        Key::ArrowUp => i.saturating_sub(8),
-                                        Key::Home => 0,
-                                        Key::End => last,
+                                    let step = match event.key() {
+                                        Key::ArrowRight => GridMove::Next,
+                                        Key::ArrowLeft => GridMove::Prev,
+                                        Key::ArrowDown => GridMove::Down,
+                                        Key::ArrowUp => GridMove::Up,
+                                        Key::Home => GridMove::First,
+                                        Key::End => GridMove::Last,
                                         Key::Enter => {
                                             event.prevent_default();
                                             let next = if picked() == Some(i) { None } else { Some(i) };
@@ -303,6 +341,7 @@ pub fn ParallelWorkGrid(
                                         }
                                         _ => return,
                                     };
+                                    let next = cell_after(i, step, grid_columns(&key_base, total), total);
                                     event.prevent_default();
                                     focused.set(next);
                                     engaged.set(true);
@@ -339,8 +378,9 @@ pub fn ParallelWorkGrid(
                     for f in [StateFilter::Done, StateFilter::InProgress, StateFilter::Retrying, StateFilter::Failed] {
                         {
                             let active = filter() == Some(f);
-                            let label = filter_key(f);
-                            let swatch = filter_state(f);
+                            let label = f.state().word();
+                            // The cells' own `data-state`, so the swatch reuses their colour.
+                            let swatch = format!("{:?}", f.state());
                             rsx! {
                                 button { key: "{label}", r#type: "button", class: "kit-pwg__filter", "aria-pressed": "{active}",
                                     onclick: move |_| filter.set(if active { None } else { Some(f) }),

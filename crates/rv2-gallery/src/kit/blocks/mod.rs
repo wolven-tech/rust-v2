@@ -14,3 +14,18 @@ pub mod sales_metrics_panel;
 pub mod single_agent_dashboard;
 
 const MIN: u64 = 60_000;
+
+/// Inbox actions from `(id, label)` pairs, in order.
+fn inbox_actions(
+    pairs: &[(&str, &str)],
+) -> Vec<rv2_kit::blocks::agent_fleet_overview::InboxAction> {
+    pairs
+        .iter()
+        .map(
+            |(id, label)| rv2_kit::blocks::agent_fleet_overview::InboxAction {
+                id: id.to_string(),
+                label: label.to_string(),
+            },
+        )
+        .collect()
+}

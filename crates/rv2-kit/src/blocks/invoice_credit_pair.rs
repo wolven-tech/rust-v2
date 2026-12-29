@@ -112,16 +112,18 @@ pub fn is_valid_amount(amount: f64, line_total: f64) -> bool {
     amount > 0.0 && amount <= line_total + f64::EPSILON
 }
 
+fn valid_for_its_line(credited: &CreditedLine, lines: &[Line]) -> bool {
+    lines
+        .iter()
+        .find(|l| l.id == credited.line_id)
+        .is_some_and(|l| is_valid_amount(credited.amount, l.total))
+}
+
 /// Sum of the credited amounts that are valid for their line.
 pub fn credit_total(credited: &[CreditedLine], lines: &[Line]) -> f64 {
     credited
         .iter()
-        .filter(|c| {
-            lines
-                .iter()
-                .find(|l| l.id == c.line_id)
-                .is_some_and(|l| is_valid_amount(c.amount, l.total))
-        })
+        .filter(|c| valid_for_its_line(c, lines))
         .fold(0.0, |total, c| total + c.amount)
 }
 
@@ -138,13 +140,7 @@ pub fn full_credit(lines: &[Line]) -> Vec<CreditedLine> {
 
 /// Issue is allowed with at least one line picked and no invalid amount.
 pub fn can_issue(credited: &[CreditedLine], lines: &[Line]) -> bool {
-    !credited.is_empty()
-        && credited.iter().all(|c| {
-            lines
-                .iter()
-                .find(|l| l.id == c.line_id)
-                .is_some_and(|l| is_valid_amount(c.amount, l.total))
-        })
+    !credited.is_empty() && credited.iter().all(|c| valid_for_its_line(c, lines))
 }
 
 /// Where a credit change goes: the local draft, and the host when it listens.
@@ -161,6 +157,36 @@ impl CreditSink {
         if let Some(handler) = self.on_change {
             handler.call(next);
         }
+    }
+
+    /// Commits the amount typed into `field`, if that field is the one being edited, and
+    /// ends the edit either way.
+    fn commit_edit(
+        self,
+        mut editing: Signal<Option<(String, String)>>,
+        field: &str,
+        base: &[CreditedLine],
+    ) {
+        if let Some((id, text)) = editing() {
+            if id == field {
+                let typed: f64 = text.trim().parse().unwrap_or(0.0);
+                let next: Vec<CreditedLine> = base
+                    .iter()
+                    .map(|c| {
+                        if c.line_id == id {
+                            CreditedLine {
+                                line_id: c.line_id.clone(),
+                                amount: typed,
+                            }
+                        } else {
+                            c.clone()
+                        }
+                    })
+                    .collect();
+                self.set(next);
+            }
+        }
+        editing.set(None);
     }
 }
 
@@ -422,16 +448,7 @@ pub fn InvoiceCreditPair(
                                                         onblur: {
                                                             let field = field_id.clone();
                                                             let base = current.clone();
-                                                            move |_| {
-                                                                if let Some((id, text)) = editing() {
-                                                                    if id == field {
-                                                                        let typed: f64 = text.trim().parse().unwrap_or(0.0);
-                                                                        let next: Vec<CreditedLine> = base.iter().map(|c| if c.line_id == id { CreditedLine { line_id: c.line_id.clone(), amount: typed } } else { c.clone() }).collect();
-                                                                        sink.set(next);
-                                                                    }
-                                                                }
-                                                                editing.set(None);
-                                                            }
+                                                            move |_| sink.commit_edit(editing, &field, &base)
                                                         },
                                                         onkeydown: {
                                                             let field = field_id.clone();
@@ -439,14 +456,7 @@ pub fn InvoiceCreditPair(
                                                             move |e: KeyboardEvent| {
                                                                 if e.key() == Key::Enter {
                                                                     e.prevent_default();
-                                                                    if let Some((id, text)) = editing() {
-                                                                        if id == field {
-                                                                            let typed: f64 = text.trim().parse().unwrap_or(0.0);
-                                                                            let next: Vec<CreditedLine> = base.iter().map(|c| if c.line_id == id { CreditedLine { line_id: c.line_id.clone(), amount: typed } } else { c.clone() }).collect();
-                                                                            sink.set(next);
-                                                                        }
-                                                                    }
-                                                                    editing.set(None);
+                                                                    sink.commit_edit(editing, &field, &base);
                                                                 }
                                                                 if e.key() == Key::Escape {
                                                                     editing.set(None);

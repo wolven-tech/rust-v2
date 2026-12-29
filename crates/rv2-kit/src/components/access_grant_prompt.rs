@@ -165,9 +165,7 @@ pub use crate::internal::text::initials;
 
 /// Stable tint slot (0 to 5) for an entity, so one requester keeps one colour.
 fn tone(seed: &str) -> u32 {
-    seed.bytes().fold(0_u32, |acc, b| {
-        acc.wrapping_mul(31).wrapping_add(u32::from(b))
-    }) % 6
+    crate::internal::text::str_hash(seed) % 6
 }
 
 /// Path data for the outcome glyph: check, cross, or clock for an expiry.
@@ -383,11 +381,6 @@ pub fn AccessGrantPrompt(
         None
     };
 
-    let deny_handler = on_decision_change.clone();
-    let allow_handler = on_decision_change.clone();
-    let key_allow_handler = on_decision_change.clone();
-    let key_deny_handler = on_decision_change.clone();
-
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
@@ -403,7 +396,7 @@ pub fn AccessGrantPrompt(
                 match event.key() {
                     Key::Enter => {
                         event.prevent_default();
-                        emit(internal, &key_allow_handler, Some(Decision {
+                        emit(internal, &on_decision_change, Some(Decision {
                             allowed: true,
                             window,
                             decided_at: current_time,
@@ -412,7 +405,7 @@ pub fn AccessGrantPrompt(
                     }
                     Key::Escape => {
                         event.prevent_default();
-                        emit(internal, &key_deny_handler, Some(Decision {
+                        emit(internal, &on_decision_change, Some(Decision {
                             allowed: false,
                             window,
                             decided_at: current_time,
@@ -490,7 +483,7 @@ pub fn AccessGrantPrompt(
                 button {
                     r#type: "button",
                     class: "kit-agp__deny",
-                    onclick: move |_| emit(internal, &deny_handler, Some(Decision {
+                    onclick: move |_| emit(internal, &on_decision_change, Some(Decision {
                         allowed: false,
                         window,
                         decided_at: current_time,
@@ -504,7 +497,7 @@ pub fn AccessGrantPrompt(
                     "data-risk": risk_attr,
                     "data-destructive": destructive.then_some("true"),
                     aria_label: "{allow_text}",
-                    onclick: move |_| emit(internal, &allow_handler, Some(Decision {
+                    onclick: move |_| emit(internal, &on_decision_change, Some(Decision {
                         allowed: true,
                         window,
                         decided_at: current_time,

@@ -58,14 +58,7 @@ pub fn state_label(state: OrbState) -> &'static str {
     }
 }
 
-/// Loudness clamped to 0..=1; NaN reads as 0.
-pub fn clamp_level(level: f64) -> f64 {
-    if level.is_nan() {
-        0.0
-    } else {
-        level.clamp(0.0, 1.0)
-    }
-}
+pub use crate::motion::folded_warm_backdrop::clamp_unit as clamp_level;
 
 /// A point on the unit sphere.
 #[derive(Clone, Copy, Debug, PartialEq)]

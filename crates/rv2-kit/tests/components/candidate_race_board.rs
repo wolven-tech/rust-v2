@@ -138,10 +138,6 @@ fn race_marks_the_highest_finished_row_best_and_in_use() {
     assert_eq!(html.matches("data-best=\"true\"").count(), 1, "{html}");
     assert_eq!(html.matches("data-in-use=\"true\"").count(), 1, "{html}");
     let best_at = html.find("data-best=\"true\"").expect("best row");
-    assert!(
-        best_at < html.find("Wait for settle").expect("second row"),
-        "{html}"
-    );
     let name_at = html.find("Retry queue").expect("first row");
     assert!(
         best_at < name_at && name_at < html.find("Wait for settle").expect("second row"),

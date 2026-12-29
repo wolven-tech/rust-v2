@@ -291,18 +291,7 @@ pub fn short_count(n: u64) -> String {
     }
 }
 
-/// A count with thousands separators: `12,400`.
-pub fn full_count(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
-}
+pub use crate::internal::text::group_thousands as full_count;
 
 /// State the timer loop and the event handlers share. Refreshed on every render, so the loop
 /// reads the current props without the component re-rendering on each tick.

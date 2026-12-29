@@ -94,3 +94,18 @@ fn change_replay_renders_status_for_in_progress() {
     let html = render(app);
     assert!(html.contains("Editing src/main.rs"));
 }
+
+#[test]
+fn a_file_with_only_removals_still_gets_a_bar() {
+    fn app() -> Element {
+        rsx! {
+            ChangeReplay {
+                author: ReplayAuthor { author_id: "agent-1".into(), author_name: "Builder".into() },
+                change_events: vec![event(5.0, "a.rs", 0, 3), event(9.0, "b.rs", 0, 1)],
+            }
+        }
+    }
+    let html = render(app);
+    assert!(html.contains("width: 75.0%;"), "{html}");
+    assert!(html.contains("width: 25.0%;"), "{html}");
+}

@@ -279,9 +279,7 @@ mod tests {
     /// moment someone puts a vendor round-trip back on the request path.
     #[test]
     fn tracking_while_disabled_is_a_silent_no_op() {
-        let analytics = Analytics::Disabled;
-        assert!(!analytics.is_enabled());
-        analytics.track(TrackedEvent::new("post_published").actor("user-1"));
+        Analytics::Disabled.track(TrackedEvent::new("post_published").actor("user-1"));
     }
 
     /// `shutdown` must be callable without a branch at the call site, including

@@ -14,14 +14,11 @@
 
 use dioxus::prelude::*;
 
-use crate::blocks::metric_overview_board::ROLL_STEPS;
+use crate::blocks::metric_overview_board::use_roll;
 use crate::blocks::sales_metrics_panel::roll_text;
-use crate::internal::motion_allowed;
-
-use crate::internal::{KIT_CSS, class_list, focus_after_frame, sleep};
+use crate::internal::{KIT_CSS, class_list, focus_after_frame};
 
 const CSS: Asset = asset!("/assets/plan-comparison-section.css");
-const ROLL_FRAME_MS: u32 = 30;
 
 pub const MONTHLY: &str = "monthly";
 pub const YEARLY: &str = "yearly";
@@ -224,38 +221,9 @@ pub fn PlanComparisonSection(
         .iter()
         .map(|p| format_price(price_for(p, &current)))
         .collect();
-    let mut shown = use_signal(|| targets.clone());
-    let mut roll_run = use_signal(|| 0_u32);
-    use_effect(use_reactive((&targets,), move |(to,): (Vec<String>,)| {
-        let from = shown.peek().clone();
-        if from == to || from.len() != to.len() {
-            shown.set(to);
-            return;
-        }
-        let run = *roll_run.peek() + 1;
-        roll_run.set(run);
-        spawn(async move {
-            let mut shown = shown;
-            if !motion_allowed(false) {
-                shown.set(to);
-                return;
-            }
-            for step in 1..=ROLL_STEPS {
-                if *roll_run.peek() != run {
-                    return;
-                }
-                shown.set(
-                    from.iter()
-                        .zip(&to)
-                        .map(|(a, b)| roll_text(a, b, step, ROLL_STEPS))
-                        .collect(),
-                );
-                sleep(ROLL_FRAME_MS).await;
-            }
-            shown.set(to);
-        });
-    }));
-    let shown_now = shown();
+    let shown_now = use_roll(targets, |a: &String, b: &String, step, steps| {
+        roll_text(a, b, step, steps)
+    });
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }

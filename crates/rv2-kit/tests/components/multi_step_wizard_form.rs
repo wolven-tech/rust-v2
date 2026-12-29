@@ -2,7 +2,7 @@ use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::components::multi_step_wizard_form::{
     FormValues, MultiStepWizardForm, ReviewRow, StepContext, Task, WizardField, WizardReview,
-    WizardStep, add_chip, compact_line, split_chips,
+    WizardStep, active_index, add_chip, compact_line, split_chips,
 };
 
 #[test]
@@ -198,4 +198,12 @@ fn wizard_last_step_shows_final_label_and_review_rows_with_edit_links() {
     assert!(html.contains(">Back<"));
     assert_eq!(html.matches("class=\"kit-wiz__review-row\"").count(), 3);
     assert_eq!(html.matches(">Edit<").count(), 3);
+}
+
+#[test]
+fn a_controlled_index_decides_which_step_next_validates() {
+    assert_eq!(active_index(Some(2), 0, 4), 2);
+    assert_eq!(active_index(None, 1, 4), 1);
+    assert_eq!(active_index(Some(9), 0, 4), 3);
+    assert_eq!(active_index(None, 5, 0), 0);
 }

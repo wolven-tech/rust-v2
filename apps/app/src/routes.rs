@@ -1,9 +1,8 @@
 //! Routing (§6.3).
 //!
-//! `AppShell` is the auth gate: a `use_resource` over `GET /auth/get-session`
-//! that redirects to `/login` when it resolves to `None`. That is the direct
-//! analogue of rust-v1's Next.js `proxy.ts` middleware redirect (§7 item 4),
-//! moved client-side.
+//! [`Shell`] is the auth gate: a `use_resource` over `GET /me`
+//! (`rv2_client::get_session`) that redirects to `/login` when it resolves to
+//! `None`. Better Auth's own `/auth/get-session` is not mounted.
 
 use dioxus::prelude::*;
 use uuid::Uuid;

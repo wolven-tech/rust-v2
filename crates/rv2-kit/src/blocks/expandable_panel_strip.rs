@@ -82,10 +82,6 @@ fn tile_id(strip: &str, index: usize) -> String {
     format!("{strip}-tile-{index}")
 }
 
-fn focus_tile(id: &str) {
-    focus_id_quiet(id);
-}
-
 #[component]
 pub fn ExpandablePanelStrip(
     panels: Vec<StripPanel>,
@@ -107,9 +103,6 @@ pub fn ExpandablePanelStrip(
     let open_at = open_index(&ids, current_open.as_deref());
     let len = panels.len();
     let root_class = class_list("kit-strip", &extra_classes);
-    let swipe_ids = ids.clone();
-    let prev_ids = ids.clone();
-    let next_ids = ids.clone();
 
     let select = PanelSelect {
         disabled,
@@ -147,9 +140,9 @@ pub fn ExpandablePanelStrip(
                         if open {
                             let prev_at = wrap_index(len, index, -1);
                             let next_at = wrap_index(len, index, 1);
-                            let prev_pick = prev_ids.get(prev_at).cloned();
-                            let next_pick = next_ids.get(next_at).cloned();
-                            let swipe_for = swipe_ids.clone();
+                            let prev_pick = ids.get(prev_at).cloned();
+                            let next_pick = ids.get(next_at).cloned();
+                            let swipe_for = ids.clone();
                             rsx! {
                                 section {
                                     key: "{panel.id}",
@@ -230,7 +223,7 @@ pub fn ExpandablePanelStrip(
                                         };
                                         if let Some(target) = target {
                                             e.prevent_default();
-                                            focus_tile(&tile_id(&key_strip, target));
+                                            focus_id_quiet(&tile_id(&key_strip, target));
                                         }
                                     },
                                     span { class: "kit-strip__artwork", "aria-hidden": "true" }

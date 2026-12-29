@@ -266,27 +266,35 @@ fn forecast_continuation_joins_the_last_actual_point() {
 
 #[test]
 fn split_parts_add_to_the_column_total_and_picks_clamp() {
-    let group = SplitGroup {
-        entry_name: "EMEA".into(),
-        parts: vec![
-            SplitPart {
-                entry_name: "Web".into(),
-                entry_value: 120.0,
-            },
-            SplitPart {
-                entry_name: "Partners".into(),
-                entry_value: 80.0,
-            },
-            SplitPart {
-                entry_name: "Refunds".into(),
-                entry_value: -5.0,
-            },
-        ],
-    };
+    let group = region("EMEA", 120.0, 80.0, -5.0);
     assert_eq!(split_total(&group), 200.0);
     assert_eq!(clamp_range(0, 9, 3), (0, 2));
     let labels: Vec<String> = vec!["Mon".into(), "Tue".into(), "Wed".into()];
     let picked: FocusRange = line_focus("trend", 2, 0, &labels);
     assert_eq!(picked.label_text, "Mon to Wed");
     assert_eq!(picked.detail_text, "3 points");
+}
+
+fn chat_asked_app() -> Element {
+    rsx! {
+        RevenueChatAnalyst {
+            turn_list: vec![
+                Turn::Question { id: "q1".into(), text: "How did revenue move?".into(), quoted_focus: None },
+            ],
+        }
+    }
+}
+
+#[test]
+fn a_thread_ending_on_an_unanswered_question_reads_as_working() {
+    let html = render(chat_asked_app);
+    assert!(html.contains("kit-rca__working"), "{html}");
+    assert!(html.contains("aria-busy=\"true\""));
+}
+
+#[test]
+fn a_thread_ending_on_an_answer_is_not_working() {
+    let html = render(chat_loaded_app);
+    assert!(!html.contains("kit-rca__working"));
+    assert!(html.contains("aria-busy=\"false\""));
 }

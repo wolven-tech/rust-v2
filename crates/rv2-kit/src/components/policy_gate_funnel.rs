@@ -23,6 +23,9 @@
 
 use dioxus::prelude::*;
 
+use super::series_trend_chart::step_index;
+use crate::blocks::expandable_panel_strip::wrap_index;
+use crate::internal::text::group_thousands;
 use crate::internal::{KIT_CSS, class_list, focus_id, next_id};
 
 const CSS: Asset = asset!("/assets/policy-gate-funnel.css");
@@ -214,15 +217,7 @@ pub fn percent_text(value: f64) -> String {
 
 /// Digits with thousands separators, for example `12,400`.
 pub fn group_count(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
+    group_thousands(n)
 }
 
 /// The row's bands as `(kind, share of intake)`, left to right, zero bands left out.
@@ -267,35 +262,15 @@ pub fn resolve_pick(
 }
 
 /// Where a movement inside the stage list lands. Movements clamp at both ends.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Move {
-    Prev,
-    Next,
-    First,
-    Last,
-}
+pub use super::series_trend_chart::IndexMove as Move;
 
 pub fn moved_index(current: usize, len: usize, movement: Move) -> usize {
-    if len == 0 {
-        return 0;
-    }
-    match movement {
-        Move::Prev => current.saturating_sub(1),
-        Move::Next => (current + 1).min(len - 1),
-        Move::First => 0,
-        Move::Last => len - 1,
-    }
+    step_index(Some(current), len, movement).unwrap_or(0)
 }
 
 /// The next range along the radio group, wrapping at both ends.
 pub fn range_step(current: usize, len: usize, forward: bool) -> usize {
-    if len == 0 {
-        0
-    } else if forward {
-        (current + 1) % len
-    } else {
-        (current + len - 1) % len
-    }
+    wrap_index(len, current, if forward { 1 } else { -1 })
 }
 
 /// The text a catch card shows, and the span of it to highlight. A redacted example shows the
@@ -671,9 +646,6 @@ pub fn PolicyGateFunnel(
                         let option_ids = option_ids.clone();
                         move |event: KeyboardEvent| {
                             let len = ids.len();
-                            if len == 0 {
-                                return;
-                            }
                             let movement = match event.key() {
                                 Key::ArrowDown => Some(Move::Next),
                                 Key::ArrowUp => Some(Move::Prev),

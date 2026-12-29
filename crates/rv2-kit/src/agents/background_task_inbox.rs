@@ -19,6 +19,7 @@
 use dioxus::prelude::*;
 
 use crate::agents::delegation_card_tree::accent_hue;
+use crate::internal::text::{initial_of, toggled};
 use crate::internal::{
     KIT_CSS, class_list, focus_after_frame, next_id, use_element_width, use_now_ms,
 };
@@ -261,12 +262,11 @@ fn stage_line(stage: JobStage, seconds: u64) -> String {
     }
 }
 
-fn toggle_open(list: &mut Vec<String>, id: &str) {
-    match list.iter().position(|open| open == id) {
-        Some(index) => {
-            list.remove(index);
-        }
-        None => list.push(id.to_string()),
+/// `job`, timed from `mounted_at` when the host gave no start.
+fn anchored(job: &Job, mounted_at: u64) -> Job {
+    Job {
+        started_at: job.started_at.or(Some(mounted_at)),
+        ..job.clone()
     }
 }
 
@@ -300,11 +300,7 @@ pub fn BackgroundTaskInbox(
     let rows: Vec<InboxRow> = jobs
         .iter()
         .map(|job| {
-            let anchored = Job {
-                started_at: job.started_at.or(Some(mounted_at)),
-                ..job.clone()
-            };
-            let (stage, seconds) = resolve(&anchored, &current, now);
+            let (stage, seconds) = resolve(&anchored(job, mounted_at), &current, now);
             InboxRow {
                 job: job.clone(),
                 stage,
@@ -341,11 +337,7 @@ pub fn BackgroundTaskInbox(
         match handler {
             Some(handler) => handler.call(job),
             None => {
-                let anchored = Job {
-                    started_at: job.started_at.or(Some(mounted_at)),
-                    ..job.clone()
-                };
-                let (_, seconds) = resolve(&anchored, &overrides.peek(), now);
+                let (_, seconds) = resolve(&anchored(&job, mounted_at), &overrides.peek(), now);
                 if let Some(next) = override_for(&job.id, seconds, action, now) {
                     overrides.with_mut(|list| {
                         list.retain(|o| o.id != next.id);
@@ -355,7 +347,7 @@ pub fn BackgroundTaskInbox(
             }
         }
     };
-    let on_toggle = move |id: String| open.with_mut(|list| toggle_open(list, &id));
+    let on_toggle = move |id: String| open.with_mut(|list| *list = toggled(list, &id));
     let class = class_list("kit-inbox", &extra_class);
     let root_id = use_hook(|| format!("kit-inbox-root-{}", next_id()));
     let narrow = use_element_width(root_id.clone()).is_some_and(|w| w < NARROW_WIDTH_PX);
@@ -401,29 +393,20 @@ pub fn BackgroundTaskInbox(
             div { class: "kit-inbox__sr", role: "status", "aria-live": "polite", "{summary}" }
             if shown == InboxLayout::Board {
                 div { class: "kit-inbox__board",
-                    InboxColumn {
-                        column: JobColumn::NeedsYou,
-                        rows: needs_rows,
-                        open_ids: open_ids.clone(),
-                        has_inspect,
-                        on_toggle,
-                        on_action,
-                    }
-                    InboxColumn {
-                        column: JobColumn::Running,
-                        rows: running_rows,
-                        open_ids: open_ids.clone(),
-                        has_inspect,
-                        on_toggle,
-                        on_action,
-                    }
-                    InboxColumn {
-                        column: JobColumn::Done,
-                        rows: done_rows,
-                        open_ids: open_ids.clone(),
-                        has_inspect,
-                        on_toggle,
-                        on_action,
+                    for (column, rows) in [
+                        (JobColumn::NeedsYou, needs_rows),
+                        (JobColumn::Running, running_rows),
+                        (JobColumn::Done, done_rows),
+                    ] {
+                        InboxColumn {
+                            column,
+                            rows,
+                            scope: root_id.clone(),
+                            open_ids: open_ids.clone(),
+                            has_inspect,
+                            on_toggle,
+                            on_action,
+                        }
                     }
                 }
             } else {
@@ -445,6 +428,7 @@ pub fn BackgroundTaskInbox(
                             li {
                                 InboxCard {
                                     is_open: open_ids.contains(&row.job.id),
+                                    scope: root_id.clone(),
                                     has_inspect,
                                     on_toggle,
                                     on_action,
@@ -463,13 +447,14 @@ pub fn BackgroundTaskInbox(
 fn InboxColumn(
     column: JobColumn,
     rows: Vec<InboxRow>,
+    scope: String,
     open_ids: Vec<String>,
     has_inspect: bool,
     on_toggle: EventHandler<String>,
     on_action: EventHandler<(Job, JobAction)>,
 ) -> Element {
     let key = column.as_str();
-    let heading_id = format!("kit-inbox-col-{key}");
+    let heading_id = format!("{scope}-col-{key}");
     let title = column.title();
     let count = rows.len();
     let empty = column.empty_text();
@@ -485,6 +470,7 @@ fn InboxColumn(
             for row in rows {
                 InboxCard {
                     is_open: open_ids.contains(&row.job.id),
+                    scope: scope.clone(),
                     has_inspect,
                     on_toggle,
                     on_action,
@@ -499,12 +485,13 @@ fn InboxColumn(
 fn InboxCard(
     row: InboxRow,
     is_open: bool,
+    scope: String,
     has_inspect: bool,
     on_toggle: EventHandler<String>,
     on_action: EventHandler<(Job, JobAction)>,
 ) -> Element {
     let job_id = row.job.id.clone();
-    let card_id = format!("kit-inbox-card-{job_id}");
+    let card_id = format!("{scope}-card-{job_id}");
     let body_id = format!("{card_id}-body");
     let stage = row.stage;
     let stage_key = stage.as_str();
@@ -530,13 +517,7 @@ fn InboxCard(
     let esc_card = card_id.clone();
     let toggle_id = job_id.clone();
     let action_job = row.job.clone();
-    let mark = row
-        .job
-        .owner_id
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().to_string())
-        .unwrap_or_default();
+    let mark = initial_of(&row.job.owner_id);
     let hue = accent_hue(&row.job.owner_id);
     rsx! {
         article {

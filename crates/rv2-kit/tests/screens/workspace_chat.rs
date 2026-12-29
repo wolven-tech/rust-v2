@@ -1,4 +1,4 @@
-use crate::common::render;
+use crate::common::{css_block, render};
 use dioxus::prelude::*;
 use rv2_kit::screens::workspace_chat::{
     ActivityEntry, AgentMessage, AgentState, AgentStatus, Brief, BriefField, BriefFile, FieldType,
@@ -9,10 +9,6 @@ use rv2_kit::screens::workspace_chat::{
 const WORKSPACE_CHAT_CSS: &str = include_str!("../../assets/workspace-chat.css");
 
 fn chat_app() -> Element {
-    use rv2_kit::screens::workspace_chat::{
-        ActivityEntry, AgentMessage, AgentState, AgentStatus, Brief, BriefField, BriefFile,
-        FieldType, FileKind, WorkspaceChat,
-    };
     rsx! {
         WorkspaceChat {
             message_list: vec![AgentMessage::User { id: "u1".into(), text: "Launch the spring offer".into() }],
@@ -49,14 +45,6 @@ fn open_tag<'a>(html: &'a str, class: &str) -> &'a str {
     let start = html[..at].rfind('<').expect("tag start");
     let end = at + html[at..].find('>').expect("tag end");
     &html[start..=end]
-}
-
-fn css_block<'a>(css: &'a str, selector: &str) -> &'a str {
-    let at = css
-        .find(&format!("{selector} {{"))
-        .unwrap_or_else(|| panic!("no rule {selector}"));
-    let body = &css[at..];
-    &body[..body.find('}').expect("rule end")]
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! Agent context map: an agent at the centre, what it knows on the left and the tools it reaches on the right.
 //!
-//! Also the home of the lane's shared layout maths (`arc_positions`, `tree_positions`,
-//! `bracket_centres`, `treemap`), reused by the tree, bracket, ring and territory diagrams.
+//! Also the home of the lane's shared layout maths (`bracket_centres`, `treemap`), reused by the
+//! bracket and territory diagrams.
 //!
 //! Design choice: marks are text glyphs (`*_mark: Option<String>`), not nodes, so the data stays comparable.
 //! Design choice: no wall-clock default. `clock_ms` unset omits relative ages, keeping SSR deterministic
@@ -13,6 +13,7 @@
 
 use dioxus::prelude::*;
 
+use crate::internal::text::MONTHS_SHORT;
 use crate::internal::*;
 
 const CSS: Asset = asset!("/assets/agent-context-map.css");
@@ -77,10 +78,9 @@ pub struct Tool {
     pub is_disabled: bool,
 }
 
-/// Points `n` items evenly along one half of an ellipse, top to bottom.
-/// `left` picks the left arc (x <= cx), otherwise the right arc.
 /// Slots stacked evenly down one side of an ellipse: `n` centres at equal vertical steps, each pushed out
 /// by the ellipse's x at that height, so the column hugs the hub without crowding its top and bottom slots.
+/// `left` picks the left side (x <= cx), otherwise the right.
 pub fn side_slots(n: usize, left: bool, cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<(f64, f64)> {
     (0..n)
         .map(|i| {
@@ -92,6 +92,8 @@ pub fn side_slots(n: usize, left: bool, cx: f64, cy: f64, rx: f64, ry: f64) -> V
         .collect()
 }
 
+/// Points `n` items evenly along one half of an ellipse, top to bottom.
+/// `left` picks the left arc (x <= cx), otherwise the right arc.
 pub fn arc_positions(n: usize, left: bool, cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<(f64, f64)> {
     use std::f64::consts::PI;
     (0..n)
@@ -365,40 +367,16 @@ pub fn relative_age(clock_ms: Option<f64>, then_ms: Option<f64>) -> String {
     let (Some(now), Some(then)) = (clock_ms, then_ms) else {
         return String::new();
     };
-    let secs = ((now - then) / 1000.0).max(0.0) as u64;
-    match secs {
-        0..=59 => "just now".to_string(),
-        60..=3599 => format!("{}m ago", secs / 60),
-        3600..=86_399 => format!("{}h ago", secs / 3600),
-        _ => format!("{}d ago", secs / 86_400),
-    }
+    crate::agents::reversible_change_log::relative_time(now as u64, then as u64)
 }
 
 /// Short month and day for a Unix-epoch millisecond value, in UTC.
 pub fn short_date(ms: f64) -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
     if !ms.is_finite() {
         return "–".to_string();
     }
-    let days = (ms / 86_400_000.0).floor() as i64;
-    let (_, month, day) = civil_from_days(days);
-    format!("{} {day}", MONTHS[(month - 1) as usize])
-}
-
-/// Days since 1970-01-01 to (year, month, day). Howard Hinnant's civil-calendar algorithm.
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    (year, month, day)
+    let day = rv2_affect::date_picker::Day::from_ordinal((ms / 86_400_000.0).floor() as i64);
+    format!("{} {}", MONTHS_SHORT[usize::from(day.month) - 1], day.day)
 }
 
 /// Next index for an arrow key on a list of `len` items; `None` when the list is empty or the key is not a list key.

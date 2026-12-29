@@ -1,5 +1,3 @@
-//! Lane screens-a: SSR and pure-logic tests for the assistant and workspace screens.
-
 use crate::common::render;
 use dioxus::prelude::*;
 use rv2_kit::screens::assistant_persona_step::{
@@ -62,4 +60,23 @@ fn persona_step_defaults_to_neutral_balanced_and_handover_on() {
         html.contains("Harbor Assistant") || html.contains("Harbor lane Assistant"),
         "{html}"
     );
+}
+
+#[test]
+fn an_empty_name_greets_as_your_assistant_in_the_preview() {
+    fn app() -> Element {
+        rsx! {
+            rv2_kit::screens::assistant_persona_step::AssistantPersonaStep {
+                website_domain: "harbor-lane.com",
+                default_name: Some(String::new()),
+                on_continue: move |_| {},
+            }
+        }
+    }
+    let html = render(app);
+    assert!(
+        !html.contains("Hi, I&#39;m . How") && !html.contains("Hi, I'm . How"),
+        "{html}"
+    );
+    assert!(html.contains("your assistant. How can I help?"), "{html}");
 }

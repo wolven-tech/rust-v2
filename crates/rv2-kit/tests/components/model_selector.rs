@@ -5,17 +5,9 @@ use rv2_kit::components::model_selector::{
 };
 
 fn selector_app() -> Element {
-    use rv2_kit::components::model_selector::{ModelOption, ModelSelector};
     let options = vec![ModelOption {
-        option_id: "fast".into(),
-        option_name: "Fast model".into(),
-        option_note: None,
-        option_icon: None,
-        speed_rank: Some(5),
-        quality_rank: Some(2),
-        cost_rank: Some(1),
-        first_token_time: Some(0.4),
         price_per_million: Some(3.0),
+        ..rated("fast", "Fast model", [5, 2, 1], 0.4)
     }];
     rsx! {
         ModelSelector { model_options: options, initial_open: true }
@@ -50,7 +42,7 @@ fn model_bars_clamp_and_router_text() {
 
 #[test]
 fn model_selector_renders_trigger_and_no_menu_when_closed() {
-    let html = render(|| rsx! { rv2_kit::components::model_selector::ModelSelector {} });
+    let html = render(|| rsx! { ModelSelector {} });
     assert!(html.contains("aria-haspopup=\"listbox\""));
     assert!(!html.contains("role=\"listbox\""));
 }

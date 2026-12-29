@@ -4,7 +4,6 @@
 mod common;
 
 mod agent_fleet_overview;
-mod agent_fleet_overview_blocks;
 mod agent_team_session;
 mod agent_timeline_overview;
 mod chart_answer_chat;
@@ -27,12 +26,7 @@ const NOW: u64 = 10_000_000_000;
 
 const MIN: u64 = 60_000;
 
-fn css_rule<'a>(css: &'a str, selector: &str) -> &'a str {
-    css.split(&format!("{selector} {{"))
-        .nth(1)
-        .and_then(|rest| rest.split('}').next())
-        .unwrap_or_else(|| panic!("rule {selector} missing"))
-}
+use common::css_rule;
 
 fn item(id: &str, kind: ItemKind, text: &str, at: u64, refs: Vec<Reference>) -> TimelineItem {
     TimelineItem {

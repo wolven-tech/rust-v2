@@ -132,7 +132,11 @@ pub fn finite_or_zero(value: f64) -> f64 {
 
 /// Usage-style value: non-finite and negative inputs count as zero.
 pub fn non_negative(value: f64) -> f64 {
-    finite_or_zero(value).max(0.0)
+    if value.is_finite() && value > 0.0 {
+        value
+    } else {
+        0.0
+    }
 }
 
 /// Lower and upper bound of the finite values. Anchored at zero when `from_zero`.

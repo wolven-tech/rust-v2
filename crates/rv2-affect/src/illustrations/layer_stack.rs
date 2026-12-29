@@ -8,7 +8,8 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, prefers_motion_script, sleep};
+use crate::dom::{class_list, next_id, sleep};
+use crate::illustrations::lead_sourcing::use_prefers_motion;
 
 const CSS: Asset = asset!("/assets/layer-stack.css");
 
@@ -113,16 +114,7 @@ pub fn LayerStack(
     let mut active = use_signal(|| default_index.min(last));
     let mut paused = use_signal(|| false);
     let mut touched = use_signal(|| false);
-    let mut motion = use_signal(|| false);
-
-    use_effect(move || {
-        let mut channel = document::eval(&format!("dioxus.send({});", prefers_motion_script()));
-        spawn(async move {
-            if let Ok(prefers) = channel.recv::<bool>().await {
-                motion.set(prefers);
-            }
-        });
-    });
+    let motion = use_prefers_motion(false);
 
     let count = list.len();
     use_effect(move || {

@@ -191,15 +191,9 @@ pub fn parse_ratchet(text: &str) -> Vec<String> {
 pub fn check(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mut offending = Vec::new();
     let mut detail = Vec::new();
-    let mut names: Vec<_> = std::fs::read_dir(root.join(ASSETS))?
-        .filter_map(Result::ok)
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .filter(|name| name.ends_with(".css") && name != "kit.css")
-        .collect();
-    names.sort();
-    for name in &names {
-        let css = std::fs::read_to_string(root.join(ASSETS).join(name))?;
-        let lines = offending_lines(&css);
+    let sheets = crate::kit_prefixes::component_sheets(root)?;
+    for (name, css) in &sheets {
+        let lines = offending_lines(css);
         if !lines.is_empty() {
             offending.push(name.clone());
             for (line, text) in lines {
@@ -213,7 +207,7 @@ pub fn check(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     if problems.is_empty() {
         println!(
             "clean ({} stylesheets, {} still on the ratchet)",
-            names.len(),
+            sheets.len(),
             ratchet.len()
         );
         return Ok(());

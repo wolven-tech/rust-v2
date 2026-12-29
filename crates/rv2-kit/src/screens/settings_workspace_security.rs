@@ -121,20 +121,34 @@ pub fn valid_range(range: &str) -> bool {
         None => (range.trim(), None),
     };
     let octets: Vec<&str> = addr.split('.').collect();
-    let octets_ok = octets.len() == 4
-        && octets
-            .iter()
-            .all(|o| o.parse::<u8>().is_ok() && !o.is_empty());
-    let prefix_ok = match prefix {
-        None => true,
-        Some(p) => p.parse::<u8>().is_ok_and(|n| n <= 32),
+    // `u8::from_str` accepts a leading `+`, so digits are checked first.
+    let number = |part: &str| {
+        part.bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| part.parse::<u8>().ok())
+            .flatten()
     };
+    let octets_ok = octets.len() == 4 && octets.iter().all(|o| number(o).is_some());
+    let prefix_ok = prefix.is_none_or(|p| number(p).is_some_and(|n| n <= 32));
     octets_ok && prefix_ok
 }
 
 /// The TXT record the admin adds to prove a domain: a fixed key and the domain.
 pub fn txt_record_for(domain: &str) -> String {
     format!("rv2-verification={}", domain.trim().to_lowercase())
+}
+
+/// Adds `name` as an unverified domain with its TXT record. False, and nothing added, when it is already listed.
+pub fn add_domain(domains: &mut Vec<EmailDomain>, name: &str) -> bool {
+    if domains.iter().any(|d| d.name == name) {
+        return false;
+    }
+    domains.push(EmailDomain {
+        name: name.to_string(),
+        verified: false,
+        txt_record: txt_record_for(name),
+    });
+    true
 }
 
 /// Whether any domain is verified: the precondition for joining by domain and SSO.
@@ -248,8 +262,13 @@ pub fn SettingsWorkspaceSecurity(
                                 status.set("Enter a domain such as company.com.".to_string());
                                 return;
                             }
-                            let record = txt_record_for(&name);
-                            apply(&|v| v.email_domains.push(EmailDomain { name: name.clone(), verified: false, txt_record: record.clone() }));
+                            if values.peek().email_domains.iter().any(|d| d.name == name) {
+                                status.set(format!("{name} is already listed."));
+                                return;
+                            }
+                            apply(&|v| {
+                                add_domain(&mut v.email_domains, &name);
+                            });
                             domain_draft.set(None);
                             status.set(format!("Added {name}. Add the TXT record, then verify."));
                         },

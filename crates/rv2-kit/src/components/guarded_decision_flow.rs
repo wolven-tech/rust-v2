@@ -19,7 +19,8 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 
-use crate::internal::{KIT_CSS, class_list, focus_after_frame, next_id, sleep};
+use crate::internal::text::group_thousands;
+use crate::internal::{KIT_CSS, class_list, focus_after_frame, motion_allowed, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/guarded-decision-flow.css");
 
@@ -307,20 +308,8 @@ pub fn format_count(count: u64) -> String {
     } else if count >= COMPACT_COUNT_FROM {
         format!("{:.1}K", count as f64 / 1_000.0)
     } else {
-        group_digits(count)
+        group_thousands(count)
     }
-}
-
-fn group_digits(value: u64) -> String {
-    let digits = value.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
 }
 
 /// Status word, status key and glyph for one rule line. The word is always shown, so state is never colour alone.
@@ -397,14 +386,6 @@ fn card_rows(via: Option<&str>, count: &str) -> Vec<CardRow> {
         icon: None,
     });
     rows
-}
-
-/// `false` when the viewer asked for reduced motion; `None` with no browser.
-fn prefers_motion() -> Option<bool> {
-    #[cfg(target_arch = "wasm32")]
-    return Some(!crate::internal::prefers_reduced_motion());
-    #[cfg(not(target_arch = "wasm32"))]
-    None
 }
 
 /// Routes `events[index]` to `on_route`, if both exist.
@@ -520,9 +501,7 @@ pub fn GuardedDecisionFlow(
             return;
         }
         spawn(async move {
-            if let Some(allowed) = prefers_motion() {
-                motion.set(allowed);
-            }
+            motion.set(motion_allowed(true));
             let mut held = 0_u8;
             loop {
                 sleep(TICK_MS).await;
@@ -576,6 +555,13 @@ pub fn GuardedDecisionFlow(
     });
 
     let current_threshold = clamp_threshold(threshold.unwrap_or_else(|| internal_threshold()));
+    // The autoplay task outlives renders, so it reads the threshold through a signal that follows
+    // the controlled prop as well as local nudges.
+    use_effect(use_reactive((&current_threshold,), move |(now,)| {
+        if *live_threshold.peek() != now {
+            live_threshold.set(now);
+        }
+    }));
 
     if let Err(message) = validate_events(&events, &actions) {
         return rsx! {
@@ -603,7 +589,6 @@ pub fn GuardedDecisionFlow(
         if threshold.is_none() {
             internal_threshold.set(next);
         }
-        live_threshold.set(next);
         if step() >= 2 {
             if motion() {
                 step.set(1);

@@ -22,7 +22,7 @@ use dioxus::prelude::*;
 use crate::components::series_trend_chart::{
     compact_number, group_digits, nice_axis, non_negative, tick_values,
 };
-use crate::internal::{KIT_CSS, class_list, next_id};
+use crate::internal::{KIT_CSS, class_list, focus_on_mount, next_id};
 
 const CSS: Asset = asset!("/assets/segmented-bar-explorer.css");
 
@@ -166,9 +166,9 @@ pub fn SegmentedBarExplorer(
         .find(|a| a.axis_key == start_axis)
         .or_else(|| grouping_axes.first())
         .and_then(|a| a.axis_values.iter().position(|v| *v == start_focus));
-    let mut metric_key = use_signal(|| start_metric.clone());
-    let mut axis_key = use_signal(|| start_axis.clone());
-    let mut stack_key = use_signal(|| start_stack.clone());
+    let metric_key = use_signal(|| start_metric.clone());
+    let axis_key = use_signal(|| start_axis.clone());
+    let stack_key = use_signal(|| start_stack.clone());
     let mut hidden = use_signal(move || start_hidden.iter().cloned().collect::<BTreeSet<String>>());
     let mut open = use_signal(|| None::<Picker>);
     let mut highlight = use_signal(|| 0usize);
@@ -281,7 +281,6 @@ pub fn SegmentedBarExplorer(
     let shapes: Vec<(
         usize,
         f64,
-        f64,
         Vec<(String, f64, f64, f64, &'static str)>,
         String,
         bool,
@@ -309,7 +308,7 @@ pub fn SegmentedBarExplorer(
                 bar.axis_value,
                 group_digits(bar.total)
             );
-            (i, x, bar.total, parts, label, focus.is_some_and(|f| f != i))
+            (i, x, parts, label, focus.is_some_and(|f| f != i))
         })
         .collect();
     let axis_labels: Vec<(usize, f64, String)> = bars
@@ -393,6 +392,14 @@ pub fn SegmentedBarExplorer(
     let grand_total = group_digits(total);
 
     let chart_label = format!("Bars by {}", axis.axis_label);
+    let pick = move |which: Picker, key: String| {
+        let (mut metric_pick, mut axis_pick, mut stack_pick) = (metric_key, axis_key, stack_key);
+        match which {
+            Picker::Metric => metric_pick.set(key),
+            Picker::Axis => axis_pick.set(key),
+            Picker::Stack => stack_pick.set(key),
+        }
+    };
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -428,6 +435,8 @@ pub fn SegmentedBarExplorer(
                                 role: "listbox",
                                 "aria-label": "{label}",
                                 tabindex: "-1",
+                                // The keys below only reach the list once it holds focus.
+                                onmounted: focus_on_mount,
                                 onkeydown: {
                                     let options = open_options.clone();
                                     let button_id = format!("{key_base}-{label}");
@@ -445,11 +454,7 @@ pub fn SegmentedBarExplorer(
                                             Key::Enter => {
                                                 event.prevent_default();
                                                 if let Some((key, _)) = options.get(highlight()).cloned() {
-                                                    match which {
-                                                        Picker::Metric => metric_key.set(key),
-                                                        Picker::Axis => axis_key.set(key),
-                                                        Picker::Stack => stack_key.set(key),
-                                                    }
+                                                    pick(which, key);
                                                 }
                                                 open.set(None);
                                                 crate::internal::focus_id(&button_id);
@@ -473,11 +478,7 @@ pub fn SegmentedBarExplorer(
                                         onclick: {
                                             let key = key.clone();
                                             move |_| {
-                                                match which {
-                                                    Picker::Metric => metric_key.set(key.clone()),
-                                                    Picker::Axis => axis_key.set(key.clone()),
-                                                    Picker::Stack => stack_key.set(key.clone()),
-                                                }
+                                                pick(which, key.clone());
                                                 open.set(None);
                                             }
                                         },
@@ -503,7 +504,7 @@ pub fn SegmentedBarExplorer(
                             }
                         }
                         svg { class: "kit-seg__svg kit-seg__svg--bars", view_box: format!("0 0 {WIDTH} {HEIGHT}"), "aria-hidden": "true",
-                            for (i, x, _total, parts, label, dim) in shapes.clone() {
+                            for (i, x, parts, label, dim) in shapes.clone() {
                                 g {
                                     key: "{i}",
                                     class: "kit-seg__bar",

@@ -2,8 +2,8 @@ use crate::common::render;
 use crate::sales_breakdown_app;
 use dioxus::prelude::*;
 use rv2_kit::blocks::kanban_task_board::{
-    KanbanTaskBoard, StatusColumn, WorkItem, due_words, filter_items, move_column, move_to_status,
-    reorder_in_column,
+    KanbanTaskBoard, StatusColumn, WorkItem, due_words, filter_items, keyboard_move_words,
+    move_column, move_to_status, reorder_in_column,
 };
 
 fn work_item(
@@ -130,7 +130,7 @@ fn kanban_due_words_and_search() {
 
 #[test]
 fn ssr_kanban_columns_and_no_drop_line_at_rest() {
-    use rv2_kit::blocks::kanban_task_board::{KanbanTaskBoard, ViewMode};
+    use rv2_kit::blocks::kanban_task_board::ViewMode;
     fn app() -> Element {
         rsx! {
             KanbanTaskBoard {
@@ -150,7 +150,6 @@ fn ssr_kanban_columns_and_no_drop_line_at_rest() {
 
 #[test]
 fn ssr_motion_layers_render_at_rest() {
-    use rv2_kit::blocks::kanban_task_board::{KanbanTaskBoard, StatusColumn};
     use rv2_kit::blocks::metric_overview_board::{MetricOverviewBoard, OverviewSeries, PickOption};
     fn kanban() -> Element {
         rsx! {
@@ -208,7 +207,6 @@ fn kanban_radio_arrows_clamp_at_both_ends() {
 
 #[test]
 fn ssr_kanban_star_is_pressed_only_for_starred_cards() {
-    use rv2_kit::blocks::kanban_task_board::KanbanTaskBoard;
     fn app() -> Element {
         rsx! {
             KanbanTaskBoard {
@@ -232,4 +230,26 @@ fn ssr_kanban_star_is_pressed_only_for_starred_cards() {
     assert!(!pressed(stars[0]), "card a is not starred");
     assert!(pressed(stars[1]), "card b is starred");
     assert!(html.contains("aria-label=\"Star b\""));
+}
+
+#[test]
+fn kanban_keyboard_move_announces_the_column_and_place_not_the_card_id() {
+    let columns = vec![
+        StatusColumn {
+            id: "todo".into(),
+            label: "To do".into(),
+        },
+        StatusColumn {
+            id: "review".into(),
+            label: "In review".into(),
+        },
+    ];
+    let items = vec![
+        work_item("ST-188", "ST-188", "review", None, None),
+        work_item("ST-214", "ST-214", "todo", None, None),
+    ];
+    let moved = move_column(&items, &columns, "ST-214", 1).expect("moves right");
+    let words = keyboard_move_words(&moved, &columns, "ST-214");
+    assert_eq!(words, "Moved to In review, position 2 of 2");
+    assert!(!words.contains("ST-214"));
 }

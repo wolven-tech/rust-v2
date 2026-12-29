@@ -141,3 +141,13 @@ fn action_log_empty_shows_the_note_and_permissions_action() {
 fn action_log_empty_app() -> Element {
     rsx! { AgentActionLog { is_empty: true } }
 }
+
+#[test]
+fn arrow_keys_move_the_open_row_like_j_and_k() {
+    use rv2_kit::screens::agent_action_log::row_delta;
+    assert_eq!(row_delta(&Key::ArrowDown), Some(1));
+    assert_eq!(row_delta(&Key::ArrowUp), Some(-1));
+    assert_eq!(row_delta(&Key::Character("j".into())), Some(1));
+    assert_eq!(row_delta(&Key::Character("k".into())), Some(-1));
+    assert_eq!(row_delta(&Key::Character("u".into())), None);
+}

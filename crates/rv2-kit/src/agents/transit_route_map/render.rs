@@ -309,9 +309,9 @@ fn stop_views(
     (0..model.stations.len())
         .map(|si| {
             let station = &model.stations[si];
-            let through: Vec<&RouteModel> = visits(model, si)
+            let through: Vec<&RouteModel> = routes_through(model, si)
                 .into_iter()
-                .map(|(r, _)| &model.routes[r])
+                .map(|r| &model.routes[r])
                 .collect();
             let color = through
                 .iter()
@@ -339,6 +339,18 @@ fn stop_views(
             }
         })
         .collect()
+}
+
+/// Marks the coming click as keyboard-made, so closing its card refocuses the opener.
+fn note_key_activation(event: &KeyboardEvent, mut via_key: Signal<bool>) {
+    let activates = match event.key() {
+        Key::Enter => true,
+        Key::Character(c) => c == " ",
+        _ => false,
+    };
+    if activates {
+        via_key.set(true);
+    }
 }
 
 fn stop_el(
@@ -370,16 +382,7 @@ fn stop_el(
             "aria-label": view.aria.clone(),
             "aria-haspopup": "dialog",
             onmousedown: move |_| via_key.set(false),
-            onkeydown: move |event: KeyboardEvent| {
-                let activates = match event.key() {
-                    Key::Enter => true,
-                    Key::Character(c) => c == " ",
-                    _ => false,
-                };
-                if activates {
-                    via_key.set(true);
-                }
-            },
+            onkeydown: move |event: KeyboardEvent| note_key_activation(&event, via_key),
             onclick: move |event: MouseEvent| {
                 event.stop_propagation();
                 let refocus = *via_key.peek();
@@ -426,16 +429,7 @@ fn pill_el(
             "aria-expanded": view.expanded.to_string(),
             "aria-label": view.aria.clone(),
             onmousedown: move |_| via_key.set(false),
-            onkeydown: move |event: KeyboardEvent| {
-                let activates = match event.key() {
-                    Key::Enter => true,
-                    Key::Character(c) => c == " ",
-                    _ => false,
-                };
-                if activates {
-                    via_key.set(true);
-                }
-            },
+            onkeydown: move |event: KeyboardEvent| note_key_activation(&event, via_key),
             onclick: move |event: MouseEvent| {
                 event.stop_propagation();
                 let refocus = *via_key.peek();

@@ -7,7 +7,7 @@ use rv2_kit::components::task_relay_playback::{
     LinkState, RelayAgent, RelayCrossing, RelayEvent, RelayOutcome, TaskRelayPlayback, TileKey,
     TileState, accent_for, advance, agent_steps, clock_text, crossings, default_cost, doing_text,
     effective_speed, holder_index, link_states, mark_shape, outcome_at, receive_at, run_length,
-    sorted_events, tile_states, tile_step, total_cost,
+    sorted_events, steps_cost, tile_states, tile_step, total_cost,
 };
 
 fn agent(id: &str, name: &str, role: &str, model: &str) -> RelayAgent {
@@ -395,4 +395,15 @@ fn footer_text_falls_back_to_the_latest_step_of_the_holder() {
         "Classified the request; handing to the investigator"
     );
     assert_eq!(doing_text(&agents[1], &sorted, 2_000.0), "Holds the task");
+}
+
+#[test]
+fn an_agent_card_total_skips_a_step_whose_cost_is_not_a_number() {
+    let events = vec![
+        handoff(100.0, "a", "b", "Hands over", 0.25),
+        handoff(200.0, "a", "b", "Hands over again", f64::NAN),
+    ];
+    let sorted = sorted_events(&events);
+    let steps = agent_steps(&sorted, "a");
+    assert_eq!(default_cost(steps_cost(&steps)), "$0.25");
 }

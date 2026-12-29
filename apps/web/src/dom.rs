@@ -15,7 +15,13 @@ pub(crate) fn element(id: &str) -> Option<web_sys::Element> {
 }
 
 pub(crate) fn focus(id: &str) {
-    if let Some(el) = element(id).and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok()) {
+    if let Some(el) = element(id) {
+        focus_element(&el);
+    }
+}
+
+pub(crate) fn focus_element(el: &web_sys::Element) {
+    if let Some(el) = el.dyn_ref::<web_sys::HtmlElement>() {
         let _ = el.focus();
     }
 }
@@ -35,13 +41,6 @@ pub(crate) fn storage() -> Option<web_sys::Storage> {
 pub(crate) fn navigate(href: &str) {
     if let Some(window) = web_sys::window() {
         let _ = window.location().assign(href);
-    }
-}
-
-pub(crate) fn copy_text(text: &str) {
-    if let Some(window) = web_sys::window() {
-        // The promise is dropped, so a refused write still reads as copied.
-        let _ = window.navigator().clipboard().write_text(text);
     }
 }
 

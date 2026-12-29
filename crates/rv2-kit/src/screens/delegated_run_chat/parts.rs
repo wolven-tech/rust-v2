@@ -97,7 +97,7 @@ pub fn SideItem(
     disabled: bool,
     on_navigate: Option<EventHandler<String>>,
 ) -> Element {
-    let glyph = icon_letter(&label);
+    let glyph = initial_of(&label);
     let target = label.clone();
     rsx! {
         li {
@@ -114,19 +114,64 @@ pub fn SideItem(
     }
 }
 
+/// An agent's steps, each with its glyph and state word.
+fn step_rows(class: &'static str, steps: &[Step]) -> Element {
+    rsx! {
+        ol { class,
+            for (index, step) in steps.iter().enumerate() {
+                li { key: "{index}", class: "kit-drc__step", "data-state": step.state.key(),
+                    span { class: "kit-drc__glyph", "aria-hidden": "true", {step.state.glyph()} }
+                    span { class: "kit-drc__step-label", "{step.label}" }
+                    span { class: "kit-drc__step-word", {step.state.word()} }
+                }
+            }
+        }
+    }
+}
+
+/// The answer groups of the blocks open on an agent, in their card wording.
+fn open_answers(
+    view: &NodeView,
+    tabbable: bool,
+    answered: Signal<Vec<(String, String, String)>>,
+    records: Signal<Vec<String>>,
+    on_resolve: Option<EventHandler<(String, String, String)>>,
+) -> Element {
+    let group = format!("Answers for {}", view.agent.role);
+    rsx! {
+        for block in view.open_blocks.iter().cloned() {
+            {
+                let picked = block.clone();
+                rsx! {
+                    AnswerGroup {
+                        key: "{block.id}",
+                        group_label: group.clone(),
+                        message: block.message,
+                        tone: block.tone,
+                        answer_list: block.answer_list,
+                        short: true,
+                        tabbable,
+                        on_answer: move |answer: Answer| {
+                            resolve_block(answered, records, on_resolve, &picked, &answer)
+                        },
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// An agent card and the block open on it, joined by a connector from the team bar.
 #[component]
 pub fn TeamNode(
     view: NodeView,
     root_id: String,
-    roving: Signal<Option<String>>,
-    open_agent: Signal<Option<String>>,
+    mut roving: Signal<Option<String>>,
+    mut open_agent: Signal<Option<String>>,
     answered: Signal<Vec<(String, String, String)>>,
     records: Signal<Vec<String>>,
     on_resolve: Option<EventHandler<(String, String, String)>>,
 ) -> Element {
-    let mut roving = roving;
-    let mut open_agent = open_agent;
     let agent = view.agent.clone();
     let id = agent.id.clone();
     let card_id = card_dom(&root_id, &id);
@@ -210,50 +255,13 @@ pub fn TeamNode(
                 if state == AgentState::Idle {
                     p { class: "kit-drc__idle", "{idle_text}" }
                 } else {
-                    ol { class: "kit-drc__steps",
-                        for (index, step) in agent.step_list.iter().cloned().enumerate() {
-                            {
-                                let step_key = step.state.key();
-                                let glyph = step.state.glyph();
-                                let word = step.state.word();
-                                let text = step.label.clone();
-                                rsx! {
-                                    li { key: "{index}", class: "kit-drc__step", "data-state": "{step_key}",
-                                        span { class: "kit-drc__glyph", "aria-hidden": "true", "{glyph}" }
-                                        span { class: "kit-drc__step-label", "{text}" }
-                                        span { class: "kit-drc__step-word", "{word}" }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    {step_rows("kit-drc__steps", &agent.step_list)}
                 }
             }
             if light {
                 span { class: "kit-drc__light", "aria-hidden": "true" }
             }
-            for block in view.open_blocks.iter().cloned() {
-                {
-                    let key = block.id.clone();
-                    let group = format!("Answers for {}", agent.role);
-                    let picked = block.clone();
-                    let tabbable = view.roving;
-                    rsx! {
-                        AnswerGroup {
-                            key: "{key}",
-                            group_label: group,
-                            message: block.message.clone(),
-                            tone: block.tone,
-                            answer_list: block.answer_list.clone(),
-                            short: true,
-                            tabbable: tabbable,
-                            on_answer: move |answer: Answer| {
-                                resolve_block(answered, records, on_resolve, &picked, &answer)
-                            },
-                        }
-                    }
-                }
-            }
+            {open_answers(&view, view.roving, answered, records, on_resolve)}
         }
     }
 }
@@ -263,12 +271,11 @@ pub fn TeamNode(
 pub fn StepsPanel(
     view: NodeView,
     panel_id: String,
-    open_agent: Signal<Option<String>>,
+    mut open_agent: Signal<Option<String>>,
     answered: Signal<Vec<(String, String, String)>>,
     records: Signal<Vec<String>>,
     on_resolve: Option<EventHandler<(String, String, String)>>,
 ) -> Element {
-    let mut open_agent = open_agent;
     let agent = view.agent.clone();
     let title_id = format!("{panel_id}-title");
     let state_word = view.state.word();
@@ -313,44 +320,8 @@ pub fn StepsPanel(
             if show_idle {
                 p { class: "kit-drc__idle", "{idle}" }
             }
-            ol { class: "kit-drc__panel-steps",
-                for (index, step) in agent.step_list.iter().cloned().enumerate() {
-                    {
-                        let step_key = step.state.key();
-                        let glyph = step.state.glyph();
-                        let word = step.state.word();
-                        let text = step.label.clone();
-                        rsx! {
-                            li { key: "{index}", class: "kit-drc__step", "data-state": "{step_key}",
-                                span { class: "kit-drc__glyph", "aria-hidden": "true", "{glyph}" }
-                                span { class: "kit-drc__step-label", "{text}" }
-                                span { class: "kit-drc__step-word", "{word}" }
-                            }
-                        }
-                    }
-                }
-            }
-            for block in view.open_blocks.iter().cloned() {
-                {
-                    let key = block.id.clone();
-                    let group = format!("Answers for {}", agent.role);
-                    let picked = block.clone();
-                    rsx! {
-                        AnswerGroup {
-                            key: "{key}",
-                            group_label: group,
-                            message: block.message.clone(),
-                            tone: block.tone,
-                            answer_list: block.answer_list.clone(),
-                            short: true,
-                            tabbable: true,
-                            on_answer: move |answer: Answer| {
-                                resolve_block(answered, records, on_resolve, &picked, &answer)
-                            },
-                        }
-                    }
-                }
-            }
+            {step_rows("kit-drc__panel-steps", &agent.step_list)}
+            {open_answers(&view, true, answered, records, on_resolve)}
         }
     }
 }

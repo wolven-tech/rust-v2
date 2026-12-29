@@ -60,9 +60,7 @@ pub fn HourlyLatencyBandDemo() -> Element {
             .last()
             .and_then(|hour| hour.label.parse::<u32>().ok())
             .unwrap_or(0);
-        if !list.is_empty() {
-            list.remove(0);
-        }
+        list.remove(0);
         list.push(point(newest + 1));
     };
 

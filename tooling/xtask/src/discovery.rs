@@ -404,22 +404,10 @@ pub fn parse_public_asset_url(name: &str, origin: &str, value: &str) -> Fallible
     Ok(value.to_string())
 }
 
-fn validate_date(value: &str) -> Fallible {
-    let bytes = value.as_bytes();
-    let shape = bytes.len() == 10
-        && bytes[4] == b'-'
-        && bytes[7] == b'-'
-        && bytes
-            .iter()
-            .enumerate()
-            .all(|(index, byte)| index == 4 || index == 7 || byte.is_ascii_digit());
-    if !shape {
-        return Err("PUBLIC_LAST_MODIFIED must use YYYY-MM-DD".into());
-    }
-    let month: u8 = value[5..7].parse()?;
-    let day: u8 = value[8..10].parse()?;
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return Err("PUBLIC_LAST_MODIFIED contains an invalid month or day".into());
+pub fn validate_date(value: &str) -> Fallible {
+    // chrono alone accepts "2026-1-01"; the sitemap needs the padded form.
+    if value.len() != 10 || chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").is_err() {
+        return Err("PUBLIC_LAST_MODIFIED must be a real YYYY-MM-DD date".into());
     }
     Ok(())
 }

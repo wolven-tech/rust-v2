@@ -9,10 +9,8 @@ use dioxus::prelude::*;
 /// A link in the kit's navigation: a header route, a rail entry, a footer
 /// link, a header call-to-action.
 ///
-/// One record for all of them. There used to be three — `NavItem`,
-/// `ProductNavItem` and `ProductHeaderAction` — each carrying the same label,
-/// href and external flag with its own constructors, so a footer link and a
-/// header link could not be the same value.
+/// One record for all of them, so a footer link and a header link can be the
+/// same value.
 ///
 /// `key` is the stable route identity that `current` is matched against, so a
 /// label or URL can change without breaking current-page state. A link that is
@@ -61,6 +59,18 @@ impl NavLink {
 
 fn is_current(item: &NavLink, current: Option<&str>) -> bool {
     item.key.is_some() && item.key.as_deref() == current
+}
+
+fn nav_anchor(item: &NavLink, current: Option<&str>) -> Element {
+    rsx! {
+        a {
+            href: "{item.href}",
+            aria_current: is_current(item, current).then_some("page"),
+            target: item.external.then_some("_blank"),
+            rel: item.external.then_some("noopener noreferrer"),
+            "{item.label}"
+        }
+    }
 }
 
 fn render_header_action(action: &NavLink) -> Element {
@@ -117,13 +127,7 @@ pub fn ProductHeader(
                     ul {
                         for item in items.iter() {
                             li {
-                                a {
-                                    href: "{item.href}",
-                                    aria_current: is_current(item, current).then_some("page"),
-                                    target: item.external.then_some("_blank"),
-                                    rel: item.external.then_some("noopener noreferrer"),
-                                    "{item.label}"
-                                }
+                                {nav_anchor(item, current)}
                             }
                         }
                     }
@@ -142,13 +146,7 @@ pub fn ProductHeader(
                         ul {
                             for item in items.iter() {
                                 li {
-                                    a {
-                                        href: "{item.href}",
-                                        aria_current: is_current(item, current).then_some("page"),
-                                        target: item.external.then_some("_blank"),
-                                        rel: item.external.then_some("noopener noreferrer"),
-                                        "{item.label}"
-                                    }
+                                    {nav_anchor(item, current)}
                                 }
                             }
                             if let Some(action) = action.as_ref() {
@@ -182,13 +180,7 @@ pub fn NavigationRail(
             ul {
                 for item in items.iter() {
                     li {
-                        a {
-                            href: "{item.href}",
-                            aria_current: is_current(item, current).then_some("page"),
-                            target: item.external.then_some("_blank"),
-                            rel: item.external.then_some("noopener noreferrer"),
-                            "{item.label}"
-                        }
+                        {nav_anchor(item, current)}
                     }
                 }
             }

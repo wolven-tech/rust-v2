@@ -217,8 +217,7 @@ fn diamond_fill(phase: Phase) -> &'static str {
 }
 
 fn clock_text(ms: u64) -> String {
-    let seconds = ms / 1000;
-    format!("{}:{:02}", seconds / 60, seconds % 60)
+    crate::internal::text::clock_secs(ms / 1000)
 }
 
 fn timing_text(run: &TaskRun) -> String {

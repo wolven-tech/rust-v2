@@ -8,15 +8,7 @@ use rv2_kit::components::schedule_variance_timeline::{
 
 #[test]
 fn running_step_variance_is_projected_finish_against_plan() {
-    let step = |start: Option<f64>| PlanStep {
-        step_key: "s".into(),
-        step_label: "Step".into(),
-        planned_span: 10.0,
-        waits_for: vec![],
-        actual_start: start,
-        actual_end: None,
-        step_mark: None,
-    };
+    let step = |start: Option<f64>| pstep("s", 10.0, &[], start, None);
     let early = project(&[step(Some(0.0))], 3.0);
     assert_eq!(early[0].state, StepState::Running);
     assert!(close(early[0].variance, 0.0), "{}", early[0].variance);

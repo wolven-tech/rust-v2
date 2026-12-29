@@ -285,7 +285,7 @@ pub fn ContextTreemap(
         free_rect.x, free_rect.y, free_rect.w, free_rect.h
     );
     let free_present = free_rect.w * free_rect.h > 0.0;
-    let free_label = format!("Free space, {:.0}%", free_rect.w);
+    let free_label = format!("Free space, {:.0}%", free_rect.w * free_rect.h / 100.0);
     let card_view = card_block.map(|b| {
         let rows = b.sub_items.clone();
         (

@@ -2,13 +2,13 @@ use crate::common::render;
 use crate::{MIN, NOW, item};
 use dioxus::prelude::*;
 use rv2_kit::blocks::client_workspace::{
-    ItemKind, Reference, insert_reference, mention_matches, relative_age, visible_items,
+    ItemKind, Reference, insert_reference, mention_matches, note_references, relative_age,
+    visible_items,
 };
 
 fn workspace_app() -> Element {
     use rv2_kit::blocks::client_workspace::{
-        ClientWorkspace, ItemKind, Reference, StatCard, TimelineItem, WorkspaceInfo,
-        WorkspaceOption, WorkspaceSection,
+        ClientWorkspace, StatCard, TimelineItem, WorkspaceInfo, WorkspaceOption, WorkspaceSection,
     };
     let stat = |id: &str, label: &str| StatCard {
         id: id.into(),
@@ -186,4 +186,26 @@ fn ssr_client_workspace_loading_shows_skeleton_regions() {
     assert!(html.contains("aria-busy=\"true\""));
     assert!(html.contains("Loading…"));
     assert!(!html.contains("Nothing here yet"));
+}
+
+#[test]
+fn workspace_note_cites_the_report_each_at_word_names() {
+    let mut report = item("r", ItemKind::Report, "Q3 cash", 1, vec![]);
+    report.title = Some("Q3 cash report".into());
+    let items = vec![item("n", ItemKind::Note, "Q3 notes", 2, vec![]), report];
+    let refs = note_references(&items, "see @Q3 cash report today");
+    assert_eq!(
+        refs,
+        vec![Reference {
+            label: "Q3 cash report".into(),
+            target: "r".into()
+        }]
+    );
+}
+
+#[test]
+fn workspace_note_with_a_bare_at_sign_cites_nothing() {
+    let mut report = item("r", ItemKind::Report, "Q3 cash", 1, vec![]);
+    report.title = Some("Q3 cash report".into());
+    assert!(note_references(&[report], "email me @ 5pm").is_empty());
 }

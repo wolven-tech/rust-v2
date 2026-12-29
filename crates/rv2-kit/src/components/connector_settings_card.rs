@@ -46,6 +46,12 @@ pub fn is_dirty(saved: &ConnectorValues, draft: &ConnectorValues) -> bool {
     saved != draft
 }
 
+/// The enabled state Discard restores, when it differs from the draft's. The switch already told
+/// the host about the draft state, so the host must hear about the reversal too.
+pub fn discarded_enabled(saved: &ConnectorValues, draft: &ConnectorValues) -> Option<bool> {
+    (saved.is_enabled != draft.is_enabled).then_some(saved.is_enabled)
+}
+
 /// Bullets with the last four characters visible.
 pub fn mask_key(key: &str) -> String {
     let count = key.chars().count();
@@ -111,11 +117,7 @@ pub fn ConnectorSettingsCard(
     let field_id = format!("{id}-url");
     let hint_id = format!("{id}-url-hint");
     let url_message = url_error();
-    let initial: String = service_name
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_default();
+    let initial = crate::internal::text::initial_of(&service_name);
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -229,6 +231,9 @@ pub fn ConnectorSettingsCard(
                         variant: ButtonVariant::Secondary,
                         label: "Discard",
                         onclick: move |_| {
+                            if let Some(enabled) = discarded_enabled(&saved(), &draft()) {
+                                on_enabled_change.call(enabled);
+                            }
                             draft.set(saved());
                             url_error.set(None);
                         },

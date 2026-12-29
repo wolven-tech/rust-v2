@@ -4,14 +4,21 @@ use rv2_kit::screens::agent_skill_library::{
     AgentSkillLibrary, NewSkill, Requirement, SkillRecord, SkillSource, SkillUsage,
 };
 
-fn skill(id: &str, name: &str, installed: bool, source: SkillSource) -> SkillRecord {
+fn demo_skill(
+    id: &'static str,
+    name: &'static str,
+    category: &'static str,
+    installed: bool,
+    source: SkillSource,
+    author: Option<&'static str>,
+) -> SkillRecord {
     SkillRecord {
         id: id.into(),
         entry_name: name.into(),
         entry_description: format!("{name} for weekly work"),
-        category_name: if id == "d" { "Sales" } else { "Ops" }.into(),
+        category_name: category.into(),
         source_kind: source,
-        author_name: None,
+        author_name: author.map(str::to_string),
         version_label: Some("1.2".into()),
         is_installed: installed,
         is_enabled: installed,
@@ -29,20 +36,6 @@ fn skill(id: &str, name: &str, installed: bool, source: SkillSource) -> SkillRec
         }],
         daily_run_counts: vec![1, 0, 2, 3, 1, 0, 2, 2, 4, 1, 0, 3, 2, 1],
     }
-}
-
-fn demo_skill(
-    id: &'static str,
-    name: &'static str,
-    category: &'static str,
-    installed: bool,
-    source: SkillSource,
-    author: Option<&'static str>,
-) -> SkillRecord {
-    let mut record = skill(id, name, installed, source);
-    record.category_name = category.into();
-    record.author_name = author.map(str::to_string);
-    record
 }
 
 #[component]

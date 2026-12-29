@@ -630,7 +630,7 @@ mod web {
         draw(inner, true);
         let draws = inner.draws.get() + 1;
         inner.draws.set(draws);
-        if draws % RESOLVE_EVERY_DRAWS == 0 {
+        if draws.is_multiple_of(RESOLVE_EVERY_DRAWS) {
             inner.resolve();
         }
         request(inner);

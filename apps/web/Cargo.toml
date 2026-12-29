@@ -5,9 +5,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 version.workspace = true
-# Never published: internal workspace crate. Also what makes cargo-deny's
-# `allow-wildcard-paths` apply — it is skipped for publishable crates.
-publish = false
+publish.workspace = true
 
 [lints]
 workspace = true
@@ -39,7 +37,6 @@ serde_json.workspace = true
 # The DOM calls in `src/dom.rs` and the collection's focus handling. `Location`
 # is also what `dioxus-web` calls without enabling it itself.
 web-sys = { workspace = true, features = [
-    "Clipboard",
     "Document",
     "DomRect",
     "Element",
@@ -49,7 +46,6 @@ web-sys = { workspace = true, features = [
     "HtmlInputElement",
     "KeyboardEvent",
     "Location",
-    "Navigator",
     "NodeList",
     "Storage",
     "Window",

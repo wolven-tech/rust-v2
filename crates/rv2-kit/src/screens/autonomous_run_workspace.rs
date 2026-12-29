@@ -525,6 +525,7 @@ pub fn AutonomousRunWorkspace(
                                 span { class: "kit-arw__state", "data-state": "{state_key}", "{state_label}" }
                                 if run_state.is_live() && !*stop_asked.read() {
                                     button {
+                                        id: "kit-arw-stop",
                                         r#type: "button",
                                         class: "kit-arw__ghost",
                                         onclick: move |_| stop_asked.set(true),

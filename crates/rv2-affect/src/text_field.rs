@@ -12,7 +12,7 @@
 
 use dioxus::prelude::*;
 
-use crate::dom::{class_list, next_id, sleep};
+use crate::dom::{class_list, forward, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/text-field.css");
 
@@ -196,21 +196,9 @@ pub fn TextField(
                             handler.call(event);
                         }
                     },
-                    onchange: move |event| {
-                        if let Some(handler) = &onchange {
-                            handler.call(event);
-                        }
-                    },
-                    onfocus: move |event| {
-                        if let Some(handler) = &onfocus {
-                            handler.call(event);
-                        }
-                    },
-                    onblur: move |event| {
-                        if let Some(handler) = &onblur {
-                            handler.call(event);
-                        }
-                    },
+                    onchange: forward(onchange),
+                    onfocus: forward(onfocus),
+                    onblur: forward(onblur),
                     ..attributes,
                 }
                 if let Some(suffix) = suffix {

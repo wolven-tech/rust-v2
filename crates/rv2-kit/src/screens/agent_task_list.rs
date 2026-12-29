@@ -27,6 +27,9 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
+use rv2_affect::date_picker::Day;
+
+use crate::internal::text;
 use crate::internal::{KIT_CSS, focus_after_frame, next_id, sleep};
 
 const CSS: Asset = asset!("/assets/agent-task-list.css");
@@ -56,6 +59,16 @@ pub enum TaskTab {
     #[default]
     Active,
     Done,
+}
+
+impl TaskTab {
+    /// The tab the left and right arrows move to from this one.
+    pub fn other(self) -> Self {
+        match self {
+            Self::Active => Self::Done,
+            Self::Done => Self::Active,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,39 +181,23 @@ pub fn status_text(task: &TaskRecord) -> String {
 
 /// `3 min ago`, `2 h ago`, `4 d ago`, or `now`.
 pub fn ago_text(now_ms: u64, then_ms: u64) -> String {
-    let seconds = now_ms.saturating_sub(then_ms) / 1000;
-    match seconds {
-        0..=59 => "now".to_string(),
-        60..=3599 => format!("{} min ago", seconds / 60),
-        3600..=86_399 => format!("{} h ago", seconds / 3600),
-        _ => format!("{} d ago", seconds / 86_400),
-    }
+    super::agent_memory_manager::ago_text(now_ms, Some(then_ms))
 }
 
 /// `1 task`, `2 tasks`.
 pub fn count_text(count: usize, singular: &str, plural: &str) -> String {
-    if count == 1 {
-        format!("1 {singular}")
-    } else {
-        format!("{count} {plural}")
-    }
+    text::plural(count, singular, plural)
 }
 
 /// `12 Nov 2026` for an epoch-millisecond instant, in UTC.
 pub fn day_label(ms: u64) -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let z = (ms / 86_400_000) as i64 + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!("{day} {} {year}", MONTHS[(month - 1) as usize])
+    let date = Day::from_ordinal((ms / 86_400_000) as i64);
+    format!(
+        "{} {} {}",
+        date.day,
+        text::MONTHS_SHORT[usize::from(date.month) - 1],
+        date.year
+    )
 }
 
 /// Visible tree stops in order: each group heading, then its rows while the
@@ -378,7 +375,7 @@ pub fn AgentTaskList(
         .collect();
     let tree_stops = keys.clone();
 
-    let create = move || {
+    let mut create = move || {
         let title = line_text().trim().to_string();
         if title.is_empty() {
             return;
@@ -397,7 +394,6 @@ pub fn AgentTaskList(
         }
         line_text.set(String::new());
     };
-    let mut create = create;
 
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
@@ -441,6 +437,11 @@ pub fn AgentTaskList(
                     p { class: "kit-atl__meta", "{needs_text}" }
                 }
                 div { class: "kit-atl__tabs", role: "tablist", "aria-label": "Show",
+                    onkeydown: move |event: KeyboardEvent| {
+                        if matches!(event.key(), Key::ArrowLeft | Key::ArrowRight) {
+                            tab.set(tab().other());
+                        }
+                    },
                     button {
                         r#type: "button",
                         role: "tab",
@@ -456,11 +457,6 @@ pub fn AgentTaskList(
                         class: "kit-atl__tab",
                         "aria-selected": (current_tab == TaskTab::Done).to_string(),
                         onclick: move |_| tab.set(TaskTab::Done),
-                        onkeydown: move |event: KeyboardEvent| {
-                            if matches!(event.key(), Key::ArrowLeft | Key::ArrowRight) {
-                                tab.set(TaskTab::Active);
-                            }
-                        },
                         "Done "
                         span { class: "kit-atl__count", "{done_count}" }
                     }

@@ -26,7 +26,7 @@ fn catch(
 }
 
 /// Stage figures for one range. The 24h set is the gallery's at-rest state.
-fn stages_for(range: &str) -> Vec<Stage> {
+pub fn stages_for(range: &str) -> Vec<Stage> {
     // (requests, stopped at input, changed by mask, stopped at tool, stopped at reply)
     let (total, input_blocked, changed, tool_blocked, reply_blocked) = match range {
         "1h" => (1_040, 49, 94, 32, 16),
@@ -37,6 +37,9 @@ fn stages_for(range: &str) -> Vec<Stage> {
     let mask_passed = input_passed;
     let tool_passed = mask_passed - tool_blocked;
     let reply_passed = tool_passed - reply_blocked;
+    // The mask parts split what was masked, so they add up on every range.
+    let mail = changed * 53 / 100;
+    let phone = changed * 28 / 100;
     vec![
         Stage {
             id: "requests".into(),
@@ -93,19 +96,19 @@ fn stages_for(range: &str) -> Vec<Stage> {
                 Part {
                     id: "mail".into(),
                     label: "Email addresses".into(),
-                    value: 1_000,
+                    value: mail,
                     note: Some("Replaced with a placeholder".into()),
                 },
                 Part {
                     id: "phone".into(),
                     label: "Phone numbers".into(),
-                    value: 520,
+                    value: phone,
                     note: None,
                 },
                 Part {
                     id: "card".into(),
                     label: "Card numbers".into(),
-                    value: mask_passed - 1_000 - 520,
+                    value: changed - mail - phone,
                     note: Some("Last four kept".into()),
                 },
             ],

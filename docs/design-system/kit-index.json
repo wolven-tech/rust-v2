@@ -683,7 +683,7 @@
       ],
       "example": {
         "file": "apps/web/src/library/page.rs",
-        "line": 139,
+        "line": 138,
         "code": "ArrowLink { href: index, \"Back to the library\" }"
       },
       "guarantees": [],
@@ -2800,7 +2800,7 @@
       "in_isa": true,
       "intent": "Market",
       "emits": "composites (UI6)",
-      "docs": "Above-the-fold headline block.\n\nThe heading is a literal `<h1>` — a marketing page has exactly one, and it\nbelongs here.",
+      "docs": "Above-the-fold headline block.\n\nThe heading is an `<h1>` unless `level` says otherwise: a marketing page has\nexactly one, and it belongs here.",
       "props": [
         {
           "name": "headline",
@@ -5954,7 +5954,7 @@
       ],
       "example": {
         "file": "crates/rv2-ui/tests/suite/catalogue.rs",
-        "line": 158,
+        "line": 154,
         "code": "TimerReadout { label: \"Section\", elapsed_secs: 130, planned_secs: 120, direction: ClockDirection::Down }"
       },
       "guarantees": [
@@ -6890,7 +6890,7 @@
       "crate_name": "rv2-ui",
       "module": "product_shell",
       "kind": "struct",
-      "docs": "A link in the kit's navigation: a header route, a rail entry, a footer\nlink, a header call-to-action.\n\nOne record for all of them. There used to be three — `NavItem`,\n`ProductNavItem` and `ProductHeaderAction` — each carrying the same label,\nhref and external flag with its own constructors, so a footer link and a\nheader link could not be the same value.\n\n`key` is the stable route identity that `current` is matched against, so a\nlabel or URL can change without breaking current-page state. A link that is\nnever \"the current page\" — a footer link, a call-to-action — has no key.",
+      "docs": "A link in the kit's navigation: a header route, a rail entry, a footer\nlink, a header call-to-action.\n\nOne record for all of them, so a footer link and a header link can be the\nsame value.\n\n`key` is the stable route identity that `current` is matched against, so a\nlabel or URL can change without breaking current-page state. A link that is\nnever \"the current page\" — a footer link, a call-to-action — has no key.",
       "variants": [],
       "signatures": [
         "fn new(label: impl Into<String>, href: impl Into<String>) -> Self",

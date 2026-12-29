@@ -7,7 +7,8 @@
 //! restores it at its old index. `on_forget` fires with the id; `on_restore`
 //! fires with the memory and its index when the notice is used.
 //! Design choice: the tree is a list of group buttons (`aria-expanded`) and row
-//! buttons rather than `role=tree`. Up and down arrows move through both.
+//! buttons rather than `role=tree`. Up and down arrows, like J and K, move through
+//! the rows; headings are reached with Tab.
 //! Design choice: a recall is detected when `last_used_at` moves forward between
 //! renders; that row flashes for 1.6 s.
 //! Design choice: "ago" times read from `clock_ms`; without it they read "now".
@@ -167,18 +168,15 @@ pub fn tree_order(
     ids
 }
 
-/// The id `delta` rows from `current` in `order`, clamped at both ends.
-pub fn move_index(order: &[String], current: Option<&str>, delta: isize) -> Option<String> {
-    if order.is_empty() {
-        return None;
-    }
-    let last = order.len() as isize - 1;
-    let next = match current.and_then(|id| order.iter().position(|o| o == id)) {
-        Some(index) => (index as isize + delta).clamp(0, last),
-        None if delta >= 0 => 0,
-        None => last,
-    };
-    Some(order[next as usize].clone())
+pub use super::agent_action_log::{move_index, row_delta};
+
+/// The id for a memory made on the Remember line. `created` counts the memories
+/// this screen has made, so a forget or a double submit never reuses an id.
+pub fn new_memory_id(list: &[MemoryRecord], created: usize) -> String {
+    (list.len() + created + 1..)
+        .map(|n| format!("new-{n}"))
+        .find(|id| list.iter().all(|m| m.id != *id))
+        .unwrap_or_default()
 }
 
 pub fn memory_noun(count: usize) -> &'static str {
@@ -225,6 +223,7 @@ pub fn AgentMemoryManager(
     let mut seen_use = use_signal(Vec::<(String, Option<u64>)>::new);
     let mut announce = use_signal(String::new);
     let mut sheet_open = use_signal(|| false);
+    let mut created_count = use_signal(|| 0usize);
 
     // A recall moves `last_used_at` forward between renders: flash that row once.
     let current_use: Vec<(String, Option<u64>)> = memory_list
@@ -320,7 +319,19 @@ pub fn AgentMemoryManager(
             "aria-busy": is_loading.then_some("true"),
             "data-sheet": sheet_now.then_some("open"),
             onkeydown: move |event: KeyboardEvent| {
-                let Key::Character(c) = event.key() else {
+                let key = event.key();
+                if let Some(delta) = row_delta(&key) {
+                    event.prevent_default();
+                    if let Some(next) = move_index(&key_order, open_id().as_deref(), delta) {
+                        open_id.set(Some(next.clone()));
+                        edit.set(None);
+                        if let Some(handler) = on_select {
+                            handler.call(next);
+                        }
+                    }
+                    return;
+                }
+                let Key::Character(c) = key else {
                     return;
                 };
                 match c.as_str() {
@@ -331,15 +342,6 @@ pub fn AgentMemoryManager(
                     "n" => {
                         remember_open.set(true);
                         focus_after_frame(&remember_input_focus);
-                    }
-                    "j" | "k" => {
-                        let delta = if c == "j" { 1 } else { -1 };
-                        if let Some(next) = move_index(&key_order, open_id().as_deref(), delta) {
-                            open_id.set(Some(next.clone()));
-                            if let Some(handler) = on_select {
-                                handler.call(next);
-                            }
-                        }
                     }
                     _ => {}
                 }
@@ -408,7 +410,7 @@ pub fn AgentMemoryManager(
                             return;
                         }
                         let created = MemoryRecord {
-                            id: format!("new-{}", plain.len() + 1),
+                            id: new_memory_id(&memory_list, created_count()),
                             text,
                             project_id: None,
                             source_info: SourceInfo {
@@ -423,6 +425,7 @@ pub fn AgentMemoryManager(
                             usage_log: Vec::new(),
                             is_pending_review: false,
                         };
+                        created_count.with_mut(|n| *n += 1);
                         if let Some(handler) = on_create {
                             handler.call(created);
                         }

@@ -18,13 +18,22 @@ fn app(label: &str) -> FlowApp {
     }
 }
 
-fn sources() -> Vec<FlowSource> {
-    let mut lookup = FlowSource {
-        id: "lookup".into(),
-        label: "Lookup results".into(),
-        kind: SourceKind::Tool,
+fn source(id: &str, label: &str, kind: SourceKind) -> FlowSource {
+    FlowSource {
+        id: id.into(),
+        label: label.into(),
+        kind,
         color: None,
         avatar: None,
+        apps: Vec::new(),
+        total: None,
+        file: None,
+    }
+}
+
+fn sources() -> Vec<FlowSource> {
+    let lookup = FlowSource {
+        color: Some(SeriesTone::Series3),
         apps: vec![
             app("Help desk"),
             app("Orders"),
@@ -32,61 +41,19 @@ fn sources() -> Vec<FlowSource> {
             app("Shipping"),
         ],
         total: Some(5),
-        file: None,
+        ..source("lookup", "Lookup results", SourceKind::Tool)
     };
-    lookup.color = Some(SeriesTone::Series3);
+    let file = FlowSource {
+        file: Some("PDF".into()),
+        ..source("file", "Attached file", SourceKind::File)
+    };
     vec![
-        FlowSource {
-            id: "instructions".into(),
-            label: "Instructions".into(),
-            kind: SourceKind::System,
-            color: None,
-            avatar: None,
-            apps: Vec::new(),
-            total: None,
-            file: None,
-        },
-        FlowSource {
-            id: "customer".into(),
-            label: "Customer message".into(),
-            kind: SourceKind::User,
-            color: None,
-            avatar: None,
-            apps: Vec::new(),
-            total: None,
-            file: None,
-        },
-        FlowSource {
-            id: "agent".into(),
-            label: "Agent steps".into(),
-            kind: SourceKind::Agent,
-            color: None,
-            avatar: None,
-            apps: Vec::new(),
-            total: None,
-            file: None,
-        },
+        source("instructions", "Instructions", SourceKind::System),
+        source("customer", "Customer message", SourceKind::User),
+        source("agent", "Agent steps", SourceKind::Agent),
         lookup,
-        FlowSource {
-            id: "file".into(),
-            label: "Attached file".into(),
-            kind: SourceKind::File,
-            color: None,
-            avatar: None,
-            apps: Vec::new(),
-            total: None,
-            file: Some("PDF".into()),
-        },
-        FlowSource {
-            id: "notes".into(),
-            label: "Saved notes".into(),
-            kind: SourceKind::Memory,
-            color: None,
-            avatar: None,
-            apps: Vec::new(),
-            total: None,
-            file: None,
-        },
+        file,
+        source("notes", "Saved notes", SourceKind::Memory),
     ]
 }
 

@@ -413,11 +413,7 @@ pub fn TreeView(
                 TreeAction::Focus(id) => key_ctx.focus_row(&id),
                 TreeAction::Expand { id, open } => key_ctx.set_open(&id, open),
                 TreeAction::Select(id) => key_ctx.select(&id),
-                TreeAction::ExpandAll(ids) => {
-                    for id in ids {
-                        key_ctx.set_open(&id, true);
-                    }
-                }
+                TreeAction::ExpandAll(ids) => key_ctx.open_all(&ids),
                 TreeAction::Type(ch) => {
                     if let Some(from) = at {
                         key_ctx.type_ahead(ch, key_nav.clone(), from);
@@ -473,6 +469,16 @@ struct Ctx {
 }
 
 impl Ctx {
+    /// Opens every one of `ids` in one change. Calling `set_open` per id would
+    /// build each change from the same render-time `open`, so only the last stuck.
+    fn open_all(&self, ids: &[String]) {
+        let mut next = self.open.clone();
+        next.extend(ids.iter().filter(|id| !self.open.contains(id)).cloned());
+        if next.len() != self.open.len() {
+            self.commit_open(next);
+        }
+    }
+
     fn set_open(&self, id: &str, to: bool) {
         if self.open.iter().any(|x| x == id) == to {
             return;
@@ -488,6 +494,10 @@ impl Ctx {
                 .cloned()
                 .collect()
         };
+        self.commit_open(next);
+    }
+
+    fn commit_open(&self, next: Vec<String>) {
         if !self.open_controlled {
             let mut inner = self.inner_open;
             inner.set(next.clone());
@@ -516,18 +526,10 @@ impl Ctx {
 
     fn type_ahead(&self, key: char, nav: Vec<Row>, from: usize) {
         let mut typed = self.typed;
-        let ctx = self.clone();
-        spawn(async move {
-            let now = document::eval("return Date.now();")
-                .await
-                .ok()
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0);
-            let query = typed.write().push(key, now);
-            if let Some(i) = type_ahead_target(&nav, &query, from) {
-                ctx.focus_row(&nav[i].id);
-            }
-        });
+        let query = typed.write().push(key, crate::dom::now_ms());
+        if let Some(i) = type_ahead_target(&nav, &query, from) {
+            self.focus_row(&nav[i].id);
+        }
     }
 }
 

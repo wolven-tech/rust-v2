@@ -127,6 +127,17 @@ pub fn AssistantNamingStep(
     let short_forms: Vec<String> = list.iter().skip(1).cloned().collect();
     let line = names_line(&list);
     let submit_ready = can_continue(&list) || !typed_now.trim().is_empty();
+    // Adds the typed names as chips; false when nothing was typed.
+    let mut add_draft = move || {
+        let typed = draft.peek().clone();
+        if typed.trim().is_empty() {
+            return false;
+        }
+        let next = add_names(&names.peek(), &split_chips(&typed));
+        draft.set(String::new());
+        names.set(next);
+        true
+    };
     let card_name = if primary.is_empty() {
         "Your assistant".to_string()
     } else {
@@ -198,16 +209,11 @@ pub fn AssistantNamingStep(
                             match event.key() {
                                 Key::Enter => {
                                     event.prevent_default();
-                                    let typed = draft.peek().clone();
-                                    if typed.trim().is_empty() {
+                                    if !add_draft() {
                                         let current = names.peek().clone();
                                         if can_continue(&current) {
                                             on_continue.call(current);
                                         }
-                                    } else {
-                                        let next = add_names(&names.peek(), &split_chips(&typed));
-                                        draft.set(String::new());
-                                        names.set(next);
                                     }
                                 }
                                 Key::Backspace if draft.peek().is_empty() => {
@@ -222,12 +228,7 @@ pub fn AssistantNamingStep(
                         class: "kit-nm__plus",
                         "aria-label": "Add name",
                         onclick: move |_| {
-                            let typed = draft.peek().clone();
-                            if !typed.trim().is_empty() {
-                                let next = add_names(&names.peek(), &split_chips(&typed));
-                                draft.set(String::new());
-                                names.set(next);
-                            }
+                            add_draft();
                         },
                         svg { class: "kit-nm__glyph", view_box: "0 0 16 16", fill: "none", stroke: "currentColor", stroke_width: "1.75", stroke_linecap: "round", "aria-hidden": "true",
                             path { d: "M8 3v10M3 8h10" }

@@ -1,8 +1,8 @@
 //! Charge phase builder: one billing phase of a contract, with product lines, an optional discount,
 //! an optional minimum, and running totals.
 //!
-//! Design choice: the discount applies to the recurring subtotal and is capped at it; the minimum
-//! raises the phase sum after the discount. `initial_charge` is the sum of up-front product lines
+//! Design choice: every discount line applies to the subtotal and their sum is capped at it; the
+//! highest minimum raises the phase sum after the discount. `initial_charge` is the sum of up-front product lines
 //! before discount, which is what the summary reports as due on day one.
 //!
 //! Browser checks: menus and the calendar come from `rv2_affect` (Select, DatePicker); the remove
@@ -174,8 +174,8 @@ fn quantity(text: &str) -> Option<f64> {
 pub fn totals(lines: &[Line]) -> Totals {
     let mut subtotal = 0.0;
     let mut up_front = 0.0;
-    let mut discount_input = None;
-    let mut minimum = None;
+    let mut discounts = Vec::new();
+    let mut minimum: Option<f64> = None;
     for line in lines {
         match &line.kind {
             LineKind::Product(product) => {
@@ -189,17 +189,26 @@ pub fn totals(lines: &[Line]) -> Totals {
                 }
             }
             LineKind::Discount { percent, amount } => {
-                discount_input = parse_amount(amount).map(|value| (*percent, value));
+                discounts.extend(parse_amount(amount).map(|value| (*percent, value)));
             }
-            LineKind::Minimum { amount } => minimum = parse_amount(amount),
+            LineKind::Minimum { amount } => {
+                if let Some(floor) = parse_amount(amount) {
+                    minimum = Some(minimum.map_or(floor, |m| m.max(floor)));
+                }
+            }
         }
     }
-    let discount = match discount_input {
-        Some((true, pct)) => subtotal * pct / 100.0,
-        Some((false, fixed)) => fixed,
-        None => 0.0,
-    }
-    .min(subtotal);
+    let discount = discounts
+        .iter()
+        .map(|&(percent, value)| {
+            if percent {
+                subtotal * value / 100.0
+            } else {
+                value
+            }
+        })
+        .sum::<f64>()
+        .min(subtotal);
     let after_discount = subtotal - discount;
     let phase_sum = minimum.map_or(after_discount, |floor| after_discount.max(floor));
     Totals {
@@ -564,6 +573,17 @@ pub fn ChargePhaseBuilder(
         .map(|(i, item)| option(&i.to_string(), &item.option_name))
         .collect();
 
+    let mut add_line = move |kind: LineKind| {
+        let id = next_line();
+        next_line.set(id + 1);
+        let mut next = lines();
+        next.push(Line {
+            line_id: id.to_string(),
+            kind,
+        });
+        lines.set(next.clone());
+        notify(on_schedule_change, label(), start(), duration(), next);
+    };
     rsx! {
         document::Link { rel: "stylesheet", href: KIT_CSS }
         document::Link { rel: "stylesheet", href: CSS }
@@ -663,19 +683,13 @@ pub fn ChargePhaseBuilder(
                         onchange: move |option: SelectOption| {
                             let index: usize = option.value.parse().unwrap_or(0);
                             if let Some(item) = item_options.get(index) {
-                                let id = next_line();
-                                next_line.set(id + 1);
-                                let product = ProductLine {
+                                add_line(LineKind::Product(ProductLine {
                                     name: item.option_name.clone(),
                                     recurrence: item.recurrence,
                                     timing: Timing::UpFront,
                                     amount: format!("{:.2}", item.unit_amount),
                                     quantity: "1".to_string(),
-                                };
-                                let mut next = lines();
-                                next.push(Line { line_id: id.to_string(), kind: LineKind::Product(product) });
-                                lines.set(next.clone());
-                                notify(on_schedule_change, label(), start(), duration(), next);
+                                }));
                             }
                         },
                     }
@@ -683,26 +697,12 @@ pub fn ChargePhaseBuilder(
                 div { class: "kit-cpb__add-buttons",
                     button {
                         r#type: "button",
-                        onclick: move |_| {
-                            let id = next_line();
-                            next_line.set(id + 1);
-                            let mut next = lines();
-                            next.push(Line { line_id: id.to_string(), kind: LineKind::Discount { percent: true, amount: "10".to_string() } });
-                            lines.set(next.clone());
-                            notify(on_schedule_change, label(), start(), duration(), next);
-                        },
+                        onclick: move |_| add_line(LineKind::Discount { percent: true, amount: "10".to_string() }),
                         "Include adjustment"
                     }
                     button {
                         r#type: "button",
-                        onclick: move |_| {
-                            let id = next_line();
-                            next_line.set(id + 1);
-                            let mut next = lines();
-                            next.push(Line { line_id: id.to_string(), kind: LineKind::Minimum { amount: "0".to_string() } });
-                            lines.set(next.clone());
-                            notify(on_schedule_change, label(), start(), duration(), next);
-                        },
+                        onclick: move |_| add_line(LineKind::Minimum { amount: "0".to_string() }),
                         "Include floor"
                     }
                 }

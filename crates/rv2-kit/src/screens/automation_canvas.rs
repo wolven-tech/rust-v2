@@ -74,18 +74,32 @@ fn picker_dom(base: usize, index: usize) -> String {
     format!("kit-ac-{base}-pick-{index}")
 }
 
+/// A new, unconfigured step at `pos`, kept on the board's positive quadrant.
+fn blank_step(id: &str, kind: NodeKind, title: &str, pos: (f64, f64)) -> CanvasNode {
+    CanvasNode {
+        id: id.to_string(),
+        node_type: kind,
+        node_title: title.to_string(),
+        subtitle: None,
+        pos_x: pos.0.max(0.0),
+        pos_y: pos.1.max(0.0),
+        node_status: NodeStatus::Unset,
+        chip: None,
+    }
+}
+
 /// The board's client rectangle, in CSS pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Board {
+pub(crate) struct Board {
     x: f64,
     y: f64,
-    w: f64,
-    h: f64,
+    pub(crate) w: f64,
+    pub(crate) h: f64,
 }
 
 /// Runs `f` with the board's client rectangle once the browser has laid it out. Layout is read here, in an event
 /// handler, never during render.
-fn with_board(mount: Signal<Option<Rc<MountedData>>>, f: impl FnOnce(Board) + 'static) {
+pub(crate) fn with_board(mount: Signal<Option<Rc<MountedData>>>, f: impl FnOnce(Board) + 'static) {
     let Some(data) = mount() else {
         return;
     };
@@ -426,6 +440,13 @@ pub fn AutomationCanvas(
         on_change.call((next_nodes, next_edges));
     };
 
+    let mut remove_link = move |link: &str| {
+        let next: Vec<CanvasEdge> = edges().into_iter().filter(|x| x.id != link).collect();
+        focus_link.set(None);
+        announce.set("Link removed".to_string());
+        commit(nodes(), next);
+    };
+
     let mut select_node = move |id: String| {
         selected.set(Some(id.clone()));
         focus_link.set(None);
@@ -445,16 +466,7 @@ pub fn AutomationCanvas(
         let mut list = nodes();
         let id = next_step_id(&list);
         let mut next_edges = edges();
-        list.push(CanvasNode {
-            id: id.clone(),
-            node_type: kind,
-            node_title: title.to_string(),
-            subtitle: None,
-            pos_x: pos.0.max(0.0),
-            pos_y: pos.1.max(0.0),
-            node_status: NodeStatus::Unset,
-            chip: None,
-        });
+        list.push(blank_step(&id, kind, title, pos));
         if let Some((from, port)) = link_from {
             if let Some(linked) = connect(&next_edges, &from, port, &id) {
                 next_edges = linked;
@@ -577,7 +589,7 @@ pub fn AutomationCanvas(
                 announce.set(format!("Linked {} to {id}", port.word()));
                 commit(nodes(), next);
             }
-            None => announce.set("Those steps are already linked".to_string()),
+            None => announce.set(link_refusal(&from, &id).to_string()),
         }
     };
 
@@ -1017,11 +1029,7 @@ pub fn AutomationCanvas(
             Key::Delete | Key::Backspace if !read_only => {
                 e.prevent_default();
                 if let Some(link) = focus_link() {
-                    let next: Vec<CanvasEdge> =
-                        edges().into_iter().filter(|x| x.id != link).collect();
-                    focus_link.set(None);
-                    announce.set("Link removed".to_string());
-                    commit(nodes(), next);
+                    remove_link(&link);
                     return;
                 }
                 if let Some(id) = current {
@@ -1123,16 +1131,7 @@ pub fn AutomationCanvas(
                     return;
                 };
                 let id = next_step_id(&list);
-                let step = CanvasNode {
-                    id: id.clone(),
-                    node_type: kind,
-                    node_title: title.to_string(),
-                    subtitle: None,
-                    pos_x: (at.0 - NODE_W / 2.0).max(0.0),
-                    pos_y: (at.1 - NODE_H / 2.0).max(0.0),
-                    node_status: NodeStatus::Unset,
-                    chip: None,
-                };
+                let step = blank_step(&id, kind, title, (at.0 - NODE_W / 2.0, at.1 - NODE_H / 2.0));
                 if let Some((next_nodes, next_edges)) = insert_between(&list, &edges(), &edge, step)
                 {
                     nodes.set(next_nodes.clone());
@@ -1327,13 +1326,9 @@ pub fn AutomationCanvas(
             }
             Key::Delete | Key::Backspace if !read_only => {
                 e.prevent_default();
-                let next: Vec<CanvasEdge> =
-                    edges().into_iter().filter(|x| x.id != edge_id).collect();
                 let remaining: Vec<String> =
                     siblings.into_iter().filter(|x| *x != edge_id).collect();
-                focus_link.set(None);
-                announce.set("Link removed".to_string());
-                commit(nodes(), next);
+                remove_link(&edge_id);
                 match remaining.first() {
                     Some(id) => focus_after_frame(&link_dom(base, id)),
                     None => focus_after_frame(&node_dom(base, &source)),
@@ -2195,11 +2190,7 @@ pub fn AutomationCanvas(
                                                         class: "kit-ac__btn",
                                                         r#type: "button",
                                                         "aria-label": "{remove_label}",
-                                                        onclick: move |_| {
-                                                            let next: Vec<CanvasEdge> = edges().into_iter().filter(|e| e.id != remove_id).collect();
-                                                            announce.set("Link removed".to_string());
-                                                            commit(nodes(), next);
-                                                        },
+                                                        onclick: move |_| remove_link(&remove_id),
                                                         "Remove"
                                                     }
                                                 }
