@@ -103,43 +103,29 @@ invoice) and the batch brief:
 
 ## Cost ledger
 
-Source: `fly apps list --json` (81 apps, 6 orgs) and `fly machines list` / `fly volumes list` per app, read 2026-12-19. Prices: https://docs.fly.io/about/pricing (fetched 2026-12-19), iad basis: shared CPU $0.69 per vCPU + $6.00 per GB RAM per month (matches the page's shared-cpu-1x 256MB $2.19 and 512MB $3.69; the page prints 1GB as $6.70, the formula gives $6.69, and the ledger uses $6.69), performance $21 per vCPU + $6/GB (performance-1x 2GB $33.00). Stopped or suspended machines bill only rootfs at $0.15/GB-month (not counted: rootfs size not in the API). Volumes $0.15/GB-month. lhr/ams/cdg cost more than iad (page: fra +15%); not stated for those regions, so every figure here is a lower bound. Not an invoice.
+Source: `fly apps list --json` and `fly machines list` / `fly volumes list` per app in the personal org, which holds the product bets, read 2026-12-19. Prices: https://docs.fly.io/about/pricing (fetched 2026-12-19), iad basis: shared CPU $0.69 per vCPU + $6.00 per GB RAM per month (the page's shared-cpu-1x 256MB $2.19, 512MB $3.69, 1GB $6.70; the formula gives $6.69 for 1GB, which the ledger uses). Stopped or suspended machines bill only rootfs at $0.15/GB-month (not counted: rootfs size is not in the API). Volumes $0.15/GB-month. lhr costs more than iad, so every figure here is a lower bound. Not an invoice. The other orgs on the account are out of this template's scope and not listed here.
 
 "Always-on" = started and either autostop off, `min_machines_running >= 1`, or no services section (Fly's proxy can only stop machines it routes to).
 
-### Totals, $/month lower bound
+### Personal org, $/month lower bound
 
-| org | always-on | started at read time | volumes |
-|---|---|---|---|
-| personal (bets) | 20.76 | 38.40 | 1.35 |
-| allsource | 104.16 | 107.85 | 1.95 |
-| longhand | 74.76 | 74.76 | 0 |
-| jbt-fit | 7.38 | 7.38 | 0 |
-| mantiscrab | 2.19 | 2.19 | 0.60 |
-| thaw-651 | 2.19 | 2.19 | 0.15 |
-| all | 211.44 | 232.77 | 4.05 |
+| always-on | started at read time | volumes |
+|---|---|---|
+| 20.76 | 38.40 | 1.35 |
 
 ### Always-on machines
 
-| app | org | machine | why it stays on | $/mo | action |
-|---|---|---|---|---|---|
-| allsource-core | allsource | shared 6x 12GB iad | no services | 76.14 | platform; right-size review (not this batch) |
-| allsource-embed | allsource | shared 2x 2GB iad | no services | 13.38 | platform |
-| allsource-control-plane, -query, -auth, -prime, -bandwidth-alerts | allsource | 1x256–512MB | min 1 / no services | 14.64 | platform |
-| longhand-control-plane-api | longhand | 2× performance-1x 2GB + 1× shared 256MB cron | min 2 | 68.19 | client infra, flag only |
-| longhand-web, -admin, -legitscript-mcp | longhand | 1x256MB each | min 1 | 6.57 | client; web is a Cloudflare candidate |
-| jbt-fit-api | jbt-fit | 2× 1x512MB ams | min 2, recorded as deliberate (apps/api/fly.toml:73) | 7.38 | keep |
-| ready-play-days-api-preview | personal | 1x1GB lhr | autostop off, min 1 | 6.69 | production API (docs/CORE_RESTORE.md); keep unless owner says |
-| rendergate-core | personal | 1x1GB lhr | no services: can never auto-stop | 6.69 | cf-warm follow-up: Flycast/internal service so it can stop, or stop while bet is parked |
-| wolventech-web | personal | 1x512MB iad | min 1 | 3.69 | cf-static queue: Cloudflare static assets |
-| decebal-newsletter-cron | personal | 1x512MB lhr | no services | 3.69 | scheduled machine or Cloudflare Cron Trigger |
-| mantis-crab-web | mantiscrab | 1x256MB | min 1 | 2.19 | flag |
-| thaw-db | thaw-651 | 1x256MB | no autostop | 2.19 | flag |
+| app | machine | why it stays on | $/mo | action |
+|---|---|---|---|---|
+| ready-play-days-api-preview | 1x1GB lhr | autostop off, min 1 | 6.69 | production API (docs/CORE_RESTORE.md); keep unless owner says |
+| rendergate-core | 1x1GB lhr | no services: can never auto-stop | 6.69 | Flycast service so it can stop, or stop while the bet is parked |
+| wolventech-web | 1x512MB iad | min 1 | 3.69 | Cloudflare static assets, or min 0 |
+| decebal-newsletter-cron | 1x512MB lhr | no services | 3.69 | scheduled machine or Cloudflare Cron Trigger |
 
 ### Correction to the starting assumption
 
-`founder-mode/docs/STATIC_HOSTING_COST_ANALYSIS.md` (2026-09-10) listed sponsor-ledger-uk, edit-scope-ledger-uk and talk-run-card-uk with api + core at `min_machines_running = 1` ($30.24/mo). On 2026-12-19 all 12 of their machines are at min 0, api + core stopped, web/app suspended, and the repo configs on main match (cf-warm live read; commits 2649694, dbc533e, 8312381). That saving was already taken.
+`founder-mode/docs/STATIC_HOSTING_COST_ANALYSIS.md` (2026-09-10) listed sponsor-ledger-uk, edit-scope-ledger-uk and talk-run-card-uk with api + core at `min_machines_running = 1` ($30.24/mo). On 2026-12-19 all 12 of their machines are at min 0, api + core stopped, web/app suspended, and the repo configs on main match (commits 2649694, dbc533e, 8312381). That saving was already taken.
 
 ### Static sites on Fly that were started at read time (auto-stop, so billed only while serving)
 
-chargewindow-app, solarquote-check-uk-app, solarquote-check-uk-web (1x512MB each), logo-handoff-card-uk-app, logo-handoff-card-uk-web, talk-run-card-uk-app (1x256MB each): $17.64/mo if they stayed up all month (3 × $3.69 + 3 × $2.19). This is the gap between the always-on and started columns of the personal row above ($38.40 − $20.76). Cloudflare static assets: $0.
+chargewindow-app, solarquote-check-uk-app, solarquote-check-uk-web (1x512MB each), logo-handoff-card-uk-app, logo-handoff-card-uk-web, talk-run-card-uk-app (1x256MB each): $17.64/mo if they stayed up all month (3 × $3.69 + 3 × $2.19). This is the gap between the always-on and started columns above ($38.40 − $20.76). Cloudflare static assets: $0.
